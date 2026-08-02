@@ -1413,6 +1413,7 @@ func UpdateUserSetting(c *gin.Context) {
 		UpstreamModelUpdateNotifyEnabled: upstreamModelUpdateNotifyEnabled,
 		AcceptUnsetRatioModel:            req.AcceptUnsetModelRatioModel,
 		RecordIpLog:                      req.RecordIpLog,
+		RatioOverride:                    existingSettings.RatioOverride, // P0-3: Preserve admin-set ratio override
 	}
 
 	// 如果是webhook类型,添加webhook相关设置

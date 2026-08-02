@@ -70,12 +70,19 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 	}
 
 	// 从 metadata 中提取额外参数（metadata 优先级高于后缀解析）
+	// P0-2: 只允许白名单内的 metadata key，且校验值合法性
 	if taskReq.Metadata != nil {
 		if v, ok := taskReq.Metadata["resolution"].(string); ok {
-			videoReq.Resolution = v
+			// 只允许 720P 和 1080P
+			if v == Resolution720P || v == Resolution1080P {
+				videoReq.Resolution = v
+			}
 		}
 		if v, ok := taskReq.Metadata["ratio"].(string); ok {
-			videoReq.Ratio = v
+			// 只允许常见比例格式（16:9, 9:16, 1:1）
+			if v == "16:9" || v == "9:16" || v == "1:1" {
+				videoReq.Ratio = v
+			}
 		}
 	}
 
