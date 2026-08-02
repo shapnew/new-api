@@ -121,6 +121,17 @@ func PreWssConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, usag
 		actualGroupRatio = userGroupRatio
 	}
 
+	// check per-user ratio override (stored in user setting)
+	if relayInfo.UserId > 0 {
+		userSetting, err := model.GetUserSetting(relayInfo.UserId, false)
+		if err == nil && userSetting.RatioOverride != nil {
+			override := dto.GetUserModelRatioOverride(userSetting.RatioOverride, modelName)
+			if override > 0 {
+				actualGroupRatio = actualGroupRatio * override
+			}
+		}
+	}
+
 	quotaInfo := QuotaInfo{
 		InputDetails: TokenDetails{
 			TextTokens:  textInputTokens,

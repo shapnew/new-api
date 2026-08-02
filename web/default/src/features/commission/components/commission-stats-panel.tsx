@@ -52,36 +52,20 @@ export function CommissionStatsPanel({ maxLevel = 3 }: CommissionStatsPanelProps
         {loading ? (
           <div className='space-y-3'>{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className='h-16 rounded-lg' />)}</div>
         ) : (
-          <>
-            <div className='mb-4 grid grid-cols-3 gap-3'>
-              <div className='bg-background rounded-lg border p-3 text-center'>
-                <div className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>{t('总返佣')}</div>
-                <div className='mt-0.5 text-lg font-semibold tabular-nums'>{formatQuota(stats?.total_commission ?? 0)}</div>
-              </div>
-              <div className='bg-background rounded-lg border p-3 text-center'>
-                <div className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>{t('邀请人数')}</div>
-                <div className='mt-0.5 text-lg font-semibold tabular-nums'>{stats?.total_invites ?? 0}</div>
-              </div>
-              <div className='bg-background rounded-lg border p-3 text-center'>
-                <div className='text-muted-foreground text-[10px] font-medium tracking-wider uppercase'>{t('总消费')}</div>
-                <div className='mt-0.5 text-lg font-semibold tabular-nums">{formatQuota(stats?.total_consumption ?? 0)}</div>
-              </div>
-            </div>
-            <div className='space-y-2'>
-              {levelEntries.map(({ key, level }) => {
-                const lv = stats?.stats?.[key]
-                return (
-                  <div key={level} className='bg-background flex items-center justify-between rounded-lg border px-3 py-2.5'>
-                    <div className='flex items-center gap-2'>
-                      <Badge variant='outline' className='text-xs'>L{level}</Badge>
-                      <span className='text-muted-foreground text-xs'>{t('邀请人数')}: {lv?.count ?? 0}</span>
-                    </div>
-                    <span className='text-xs font-semibold tabular-nums'>{t('返佣')}: {formatQuota(lv?.total_commission ?? 0)}</span>
+          <div className='space-y-2'>
+            {levelEntries.map(({ key, level }) => {
+              const lv = stats?.stats?.[key]
+              return (
+                <div key={level} className='bg-background flex items-center justify-between rounded-lg border px-3 py-2.5'>
+                  <div className='flex items-center gap-2'>
+                    <Badge variant='outline' className='text-xs'>L{level}</Badge>
+                    <span className='text-muted-foreground text-xs'>{t('邀请人数')}: {lv?.count ?? 0}</span>
                   </div>
-                )
-              })}
-            </div>
-          </>
+                  <span className='text-xs font-semibold tabular-nums'>{t('返佣')}: {formatQuota(lv?.total_commission ?? 0)}</span>
+                </div>
+              )
+            })}
+          </div>
         )}
       </CardContent>
     </Card>

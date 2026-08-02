@@ -12,7 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { listCommissionRules, createCommissionRule, updateCommissionRule, deleteCommissionRule, toggleCommissionRule, type CommissionRule, type CommissionRuleForm } from './rule-api'
+import { listCommissionRules, createCommissionRule, updateCommissionRule, deleteCommissionRule, toggleCommissionRule, type CommissionRule, type CommissionRuleForm } from '../../commission/rule-api'
 
 interface RulesSectionProps { maxLevel?: number }
 

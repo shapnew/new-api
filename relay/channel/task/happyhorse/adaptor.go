@@ -61,12 +61,15 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 		upstreamModel = info.UpstreamModelName
 	}
 
+	// 解析模型名中的分辨率后缀（如 happyhorse-1.1-t2v-720p → base + 720P）
+	baseModel, suffixResolution := common.SplitModelResolution(upstreamModel)
+
 	videoReq := VideoRequest{
-		Model:  upstreamModel,
+		Model:  baseModel,
 		Prompt: taskReq.Prompt,
 	}
 
-	// 从 metadata 中提取额外参数
+	// 从 metadata 中提取额外参数（metadata 优先级高于后缀解析）
 	if taskReq.Metadata != nil {
 		if v, ok := taskReq.Metadata["resolution"].(string); ok {
 			videoReq.Resolution = v
@@ -74,6 +77,11 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 		if v, ok := taskReq.Metadata["ratio"].(string); ok {
 			videoReq.Ratio = v
 		}
+	}
+
+	// 若 metadata 未提供 resolution，使用后缀解析结果
+	if videoReq.Resolution == "" && suffixResolution != "" {
+		videoReq.Resolution = suffixResolution
 	}
 
 	// duration

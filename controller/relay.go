@@ -21,6 +21,7 @@ import (
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/service/relay_convert"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/types"
@@ -123,6 +124,23 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		return
 	}
 
+	// 模态兼容性检查（红线②：跨模态只报错，不硬转）
+	// 注意：此处 ChannelMeta 尚未初始化，不能访问 relayInfo.ChannelType，
+	// 改用纯模型名查表（model.GetModelSupportEndpointTypes）避免 nil panic。
+	if relayInfo.OriginModelName != "" {
+		modelModality := common.GetModelModalityFromEndpoints(model.GetModelSupportEndpointTypes(relayInfo.OriginModelName), relayInfo.OriginModelName)
+		formatModality := types.RelayFormatModality(relayFormat)
+		// 只拦截能明确判定为非 text-llm 的模型；默认回退 text-llm 的未登记模型不拦截
+		if modelModality != "" && modelModality != constant.ModalityTextLLM && modelModality != formatModality {
+			suggested := constant.SuggestedEndpoint(modelModality)
+			msg := fmt.Sprintf("模型 %s 属于 %s 类型,不能通过当前端点调用;请使用 %s",
+				relayInfo.OriginModelName, constant.ModalityLabel(modelModality), suggested)
+			newAPIError = types.NewError(errors.New(msg), types.ErrorCodeModelEndpointMismatch,
+				types.ErrOptionWithStatusCode(http.StatusBadRequest))
+			return
+		}
+	}
+
 	needSensitiveCheck := setting.ShouldCheckPromptSensitive()
 	needCountToken := constant.CountToken
 	// Avoid building huge CombineText (strings.Join) when token counting and sensitive check are both disabled.
@@ -210,7 +228,29 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 		c.Request.Body = io.NopCloser(bodyStorage)
 
-		switch relayFormat {
+		// 文本族同族格式转换（Part C：入站格式 ≠ 渠道首选格式时自动转换）
+		currentFormat := relayFormat
+		if relayInfo.OriginModelName != "" && relayFormat != types.RelayFormatClaude &&
+			relayFormat != types.RelayFormatGemini && relayFormat != types.RelayFormatOpenAIRealtime {
+			endpointTypes := common.GetEndpointTypesByChannelType(channel.Type, relayInfo.OriginModelName)
+			if len(endpointTypes) > 0 {
+				preferredFormat := endpointTypeToRelayFormat(endpointTypes[0])
+				if preferredFormat != "" && preferredFormat != currentFormat {
+					bodyBytes, readErr := io.ReadAll(c.Request.Body)
+					if readErr == nil {
+						converted, convErr := relay_convert.ConvertRequestFormat(bodyBytes, currentFormat, preferredFormat)
+						if convErr == nil && converted != nil {
+							logger.LogDebug(c, fmt.Sprintf("format converted: %s → %s for model %s", currentFormat, preferredFormat, relayInfo.OriginModelName))
+							c.Request.Body = io.NopCloser(converted)
+							currentFormat = preferredFormat
+							relayInfo.RelayMode = relayconstant.RelayModeChatCompletions
+						}
+					}
+				}
+			}
+		}
+
+		switch currentFormat {
 		case types.RelayFormatOpenAIRealtime:
 			newAPIError = relay.WssHelper(c, relayInfo)
 		case types.RelayFormatClaude:
@@ -246,6 +286,31 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			perfmetrics.RecordRelaySample(relayInfo, false, 0)
 		})
 	}
+}
+
+// endpointTypeToRelayFormat 将端点类型映射到 RelayFormat（用于格式转换判定）
+func endpointTypeToRelayFormat(et constant.EndpointType) types.RelayFormat {
+	switch et {
+	case constant.EndpointTypeOpenAI:
+		return types.RelayFormatOpenAI
+	case constant.EndpointTypeOpenAIResponse:
+		return types.RelayFormatOpenAIResponses
+	case constant.EndpointTypeOpenAIResponseCompact:
+		return types.RelayFormatOpenAIResponsesCompaction
+	case constant.EndpointTypeAnthropic:
+		return types.RelayFormatClaude
+	case constant.EndpointTypeGemini:
+		return types.RelayFormatGemini
+	case constant.EndpointTypeImageGeneration:
+		return types.RelayFormatOpenAIImage
+	case constant.EndpointTypeEmbeddings:
+		return types.RelayFormatEmbedding
+	case constant.EndpointTypeJinaRerank:
+		return types.RelayFormatRerank
+	case constant.EndpointTypeOpenAIVideo:
+		return types.RelayFormatTask
+	}
+	return ""
 }
 
 var upgrader = websocket.Upgrader{

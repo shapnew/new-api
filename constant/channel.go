@@ -56,7 +56,7 @@ const (
 	ChannelTypeReplicate      = 56
 	ChannelTypeCodex          = 57
 	ChannelTypeAdvancedCustom = 58
-	ChannelTypeHappyHorse     = 59
+	ChannelTypeHappyHorse     = 60
 	ChannelTypeDummy          // this one is only for count, do not add any channel after this
 
 )
@@ -121,7 +121,8 @@ var ChannelBaseURLs = []string{
 	"https://api.replicate.com",                 //56
 	"https://chatgpt.com",                       //57
 	"",                                          //58
-	"https://api.silievo.com",                   //59 HappyHorse
+	"",                                          //59 (reserved)
+	"https://api.silievo.com",                   //60 HappyHorse
 }
 
 var ChannelTypeNames = map[int]string{

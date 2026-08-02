@@ -232,5 +232,8 @@ func SeedCommissionRules() {
 	}
 	for _, r := range GetDefaultCommissionRules() {
 		DB.Create(&r)
+		// GORM 把 IsActive=false 当零值跳过，数据库 default:true 会生效，
+		// 导致种子规则意外启用。创建后显式改回 false。
+		DB.Model(&CommissionRule{}).Where("rule_code = ?", r.RuleCode).Update("is_active", false)
 	}
 }

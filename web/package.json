@@ -18,5 +18,11 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "sse.js": "^2.8.0"
+  },
+  "overrides": {
+    "date-fns": "3.6.0"
+  },
+  "dependencies": {
+    "date-fns-tz": "^3.2.0"
   }
 }

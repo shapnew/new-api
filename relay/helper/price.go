@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
@@ -59,6 +60,20 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) types.
 	} else {
 		// normal group ratio
 		groupRatioInfo.GroupRatio = ratio_setting.GetGroupRatio(relayInfo.UsingGroup)
+	}
+
+	// check per-user ratio override (stored in user setting)
+	if relayInfo.UserId > 0 {
+		userSetting, err := model.GetUserSetting(relayInfo.UserId, false)
+		if err == nil && userSetting.RatioOverride != nil {
+			override := dto.GetUserModelRatioOverride(userSetting.RatioOverride, relayInfo.OriginModelName)
+			if override > 0 {
+				groupRatioInfo.GroupRatio = groupRatioInfo.GroupRatio * override
+				if groupRatioInfo.HasSpecialRatio {
+					groupRatioInfo.GroupSpecialRatio = groupRatioInfo.GroupSpecialRatio * override
+				}
+			}
+		}
 	}
 
 	return groupRatioInfo

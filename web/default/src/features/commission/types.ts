@@ -18,9 +18,9 @@ export interface CommissionLog {
   username: string
   level: number
   model_name: string
-  consumption: number
-  rate: number
-  commission: number
+  consumption_quota: number
+  commission_rate: number
+  commission_quota: number
   status: 'pending' | 'settled' | 'refunded'
   created_at: number
   settled_at?: number
@@ -42,9 +42,6 @@ export interface CommissionStatsResponse {
     level2?: CommissionLevelStats
     level3?: CommissionLevelStats
   }
-  total_commission: number
-  total_invites: number
-  total_consumption: number
 }
 
 export interface ConsumptionLog {

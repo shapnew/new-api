@@ -17,7 +17,7 @@ import { getOperationsSectionNavItems } from '@/features/system-settings/operati
 import { getSecuritySectionNavItems } from '@/features/system-settings/security/section-registry.tsx'
 import { getSiteSectionNavItems } from '@/features/system-settings/site/section-registry.tsx'
 import { getCommissionSectionNavItems } from '@/features/system-settings/commission/section-registry.tsx'
-import { type NavGroup } from '../types'
+import { type NavGroup, type SidebarView } from '../types'
 
 /**
  * System settings sidebar configuration
@@ -74,4 +74,14 @@ export function getSystemSettingsNavGroups(t: TFunction): NavGroup[] {
       ],
     },
   ]
+}
+
+export const SYSTEM_SETTINGS_VIEW: SidebarView = {
+  id: 'system-settings',
+  pathPattern: /^\/system-settings/,
+  parent: {
+    to: '/dashboard/overview',
+    label: 'Back to Dashboard',
+  },
+  getNavGroups,
 }

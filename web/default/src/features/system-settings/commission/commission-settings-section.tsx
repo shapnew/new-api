@@ -8,8 +8,8 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { updateSystemOption } from '../../api'
-import type { CommissionSettings } from '../../types'
+import { updateSystemOption } from '../api'
+import type { CommissionSettings } from '../types'
 
 interface CommissionSettingsSectionProps {
   defaultValues: CommissionSettings

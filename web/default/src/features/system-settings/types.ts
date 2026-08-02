@@ -444,3 +444,13 @@ export type UpstreamRatiosResponse = {
     test_results: TestResult[]
   }
 }
+
+export type CommissionSettings = {
+  CommissionEnabled: boolean
+  CommissionMaxLevel: number
+  CommissionRealTimeSettleEnabled: boolean
+  CommissionAntiSpamEnabled: boolean
+  CommissionMaxDailyInvites: number
+  CommissionSameIPLimit: number
+  CommissionGlobalIPLimit: number
+}
