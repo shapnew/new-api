@@ -57,7 +57,7 @@ const (
 	ChannelTypeCodex          = 57
 	ChannelTypeAdvancedCustom = 58
 	ChannelTypeHappyHorse     = 60
-	ChannelTypeDummy          // this one is only for count, do not add any channel after this
+	ChannelTypeDummy          = 61 // this one is only for count, do not add any channel after this
 
 )
 

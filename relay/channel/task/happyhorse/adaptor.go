@@ -69,26 +69,35 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 		Prompt: taskReq.Prompt,
 	}
 
-	// 从 metadata 中提取额外参数（metadata 优先级高于后缀解析）
-	// P0-2: 只允许白名单内的 metadata key，且校验值合法性
+	// 从 metadata 中提取额外参数
+	// P0-3: Validate metadata.resolution against model name suffix to prevent arbitrage
+	var metadataResolution string
 	if taskReq.Metadata != nil {
 		if v, ok := taskReq.Metadata["resolution"].(string); ok {
-			// 只允许 720P 和 1080P
+			// Only allow valid resolutions
 			if v == Resolution720P || v == Resolution1080P {
-				videoReq.Resolution = v
+				metadataResolution = v
 			}
 		}
 		if v, ok := taskReq.Metadata["ratio"].(string); ok {
-			// 只允许常见比例格式（16:9, 9:16, 1:1）
+			// Only allow common ratio formats
 			if v == "16:9" || v == "9:16" || v == "1:1" {
 				videoReq.Ratio = v
 			}
 		}
 	}
 
-	// 若 metadata 未提供 resolution，使用后缀解析结果
-	if videoReq.Resolution == "" && suffixResolution != "" {
+	// P0-3: Resolution must come from model name suffix, not metadata
+	// If metadata provides resolution that conflicts with suffix, reject
+	if metadataResolution != "" && suffixResolution != "" && metadataResolution != suffixResolution {
+		return nil, fmt.Errorf("resolution %q conflicts with model name suffix %q; specify resolution via model name suffix (e.g. -1080p) instead", metadataResolution, suffixResolution)
+	}
+
+	// Use suffix resolution if available, otherwise use metadata
+	if suffixResolution != "" {
 		videoReq.Resolution = suffixResolution
+	} else if metadataResolution != "" {
+		videoReq.Resolution = metadataResolution
 	}
 
 	// duration
@@ -153,12 +162,14 @@ func (a *TaskAdaptor) DoRequest(c *gin.Context, info *relaycommon.RelayInfo, req
 }
 
 func (a *TaskAdaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo) (taskID string, taskData []byte, taskErr *dto.TaskError) {
+	// P0-4: Ensure body is closed on all return paths to prevent leak
+	defer func() { _ = resp.Body.Close() }()
+
 	responseBody, err := io.ReadAll(resp.Body)
 	if err != nil {
 		taskErr = service.TaskErrorWrapper(err, "read_response_body_failed", http.StatusInternalServerError)
 		return
 	}
-	_ = resp.Body.Close()
 
 	var sResp VideoResponse
 	if err := common.Unmarshal(responseBody, &sResp); err != nil {
@@ -189,9 +200,14 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 		return nil
 	}
 
+	// P0-2: Use same duration resolution logic as BuildRequestBody
 	seconds := taskReq.Duration
 	if seconds <= 0 {
-		seconds = DefaultDuration
+		if sec, _ := strconv.Atoi(taskReq.Seconds); sec > 0 {
+			seconds = sec
+		} else {
+			seconds = DefaultDuration
+		}
 	}
 
 	otherRatios := map[string]float64{

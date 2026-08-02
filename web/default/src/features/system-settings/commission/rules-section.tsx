@@ -16,6 +16,7 @@ import { listCommissionRules, createCommissionRule, updateCommissionRule, delete
 
 interface RulesSectionProps { maxLevel?: number }
 
+// P1-11: Form fields matching backend JSON tags
 const EMPTY_FORM: CommissionRuleForm = {
   rule_code: '', rule_name: '', rule_type: 'percentage',
   level1_rate: 0, level2_rate: 0, level3_rate: 0,
@@ -71,8 +72,9 @@ export function RulesSection({ maxLevel = 3 }: RulesSectionProps) {
     } catch { toast.error(t('操作失败')) } finally { setSaving(false) }
   }
 
-  const handleToggle = async (id: number) => {
-    try { const res = await toggleCommissionRule(id); if (res.success) fetchRules(); else toast.error(res.message || t('操作失败')) }
+  // P1-10: Add isActive parameter to handleToggle
+  const handleToggle = async (id: number, isActive: boolean) => {
+    try { const res = await toggleCommissionRule(id, isActive); if (res.success) fetchRules(); else toast.error(res.message || t('操作失败')) }
     catch { toast.error(t('操作失败')) }
   }
 
@@ -131,7 +133,7 @@ export function RulesSection({ maxLevel = 3 }: RulesSectionProps) {
                       {maxLevel >= 3 && <TableCell className='text-center text-xs tabular-nums'>{rateToPercent(rule.level3_rate)}%</TableCell>}
                       <TableCell className='text-right text-xs tabular-nums'>{rule.min_consumption}</TableCell>
                       <TableCell className='text-right text-xs tabular-nums'>{rule.max_commission}</TableCell>
-                      <TableCell className='text-center'><Switch checked={rule.is_active} onCheckedChange={() => handleToggle(rule.id)} className='scale-75' /></TableCell>
+                      <TableCell className='text-center'><Switch checked={rule.is_active} onCheckedChange={(v) => handleToggle(rule.id, v)} className='scale-75' /></TableCell>
                       <TableCell className='text-center text-xs'>{rule.priority}</TableCell>
                       <TableCell className='text-right'>
                         <div className='flex items-center justify-end gap-1'>

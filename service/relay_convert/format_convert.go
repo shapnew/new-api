@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/dto"
@@ -101,14 +102,35 @@ func responsesToChatRequest(req *dto.OpenAIResponsesRequest) *dto.GeneralOpenAIR
 	}
 
 	// input → messages
+	// P1-7: Handle both string and array content types
 	if len(req.Input) > 0 {
 		var inputItems []any
 		_ = common.Unmarshal(req.Input, &inputItems)
 		for _, item := range inputItems {
 			if m, ok := item.(map[string]any); ok {
 				role, _ := m["role"].(string)
-				content, _ := m["content"].(string)
-				if role != "" && content != "" {
+				if role == "" {
+					continue
+				}
+
+				var content string
+				switch cv := m["content"].(type) {
+				case string:
+					content = cv
+				case []any:
+					// P1-7: Extract text from content blocks array
+					var sb strings.Builder
+					for _, blk := range cv {
+						if bm, ok := blk.(map[string]any); ok {
+							if txt, ok := bm["text"].(string); ok {
+								sb.WriteString(txt)
+							}
+						}
+					}
+					content = sb.String()
+				}
+
+				if content != "" {
 					chatReq.Messages = append(chatReq.Messages, dto.Message{
 						Role:    role,
 						Content: content,

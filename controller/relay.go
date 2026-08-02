@@ -155,7 +155,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		contains, words := service.CheckSensitiveText(meta.CombineText)
 		if contains {
 			logger.LogWarn(c, fmt.Sprintf("user sensitive words detected: %s", strings.Join(words, ", ")))
-			newAPIError = types.NewError(err, types.ErrorCodeSensitiveWordsDetected)
+			// P1-9: Use explicit message instead of nil error
+			newAPIError = types.NewError(errors.New("request blocked by content policy"),
+				types.ErrorCodeSensitiveWordsDetected, types.ErrOptionWithStatusCode(http.StatusBadRequest))
 			return
 		}
 	}
@@ -229,13 +231,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		c.Request.Body = io.NopCloser(bodyStorage)
 
 		// 文本族同族格式转换（Part C：入站格式 ≠ 渠道首选格式时自动转换）
+		// P1-6: Add isConvertibleTextFormat guard, restore body on failure, use relayModeForFormat
 		currentFormat := relayFormat
-		if relayInfo.OriginModelName != "" && relayFormat != types.RelayFormatClaude &&
-			relayFormat != types.RelayFormatGemini && relayFormat != types.RelayFormatOpenAIRealtime {
+		if relayInfo.OriginModelName != "" && isConvertibleTextFormat(relayFormat) {
 			endpointTypes := common.GetEndpointTypesByChannelType(channel.Type, relayInfo.OriginModelName)
 			if len(endpointTypes) > 0 {
 				preferredFormat := endpointTypeToRelayFormat(endpointTypes[0])
-				if preferredFormat != "" && preferredFormat != currentFormat {
+				if preferredFormat != "" && preferredFormat != currentFormat && isConvertibleTextFormat(preferredFormat) {
 					bodyBytes, readErr := io.ReadAll(c.Request.Body)
 					if readErr == nil {
 						converted, convErr := relay_convert.ConvertRequestFormat(bodyBytes, currentFormat, preferredFormat)
@@ -243,7 +245,10 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 							logger.LogDebug(c, fmt.Sprintf("format converted: %s → %s for model %s", currentFormat, preferredFormat, relayInfo.OriginModelName))
 							c.Request.Body = io.NopCloser(converted)
 							currentFormat = preferredFormat
-							relayInfo.RelayMode = relayconstant.RelayModeChatCompletions
+							relayInfo.RelayMode = relayModeForFormat(preferredFormat)
+						} else {
+							// P1-6: Restore body on conversion failure
+							c.Request.Body = io.NopCloser(bytes.NewReader(bodyBytes))
 						}
 					}
 				}
@@ -661,7 +666,14 @@ func RelayTask(c *gin.Context) {
 		task.Data = result.TaskData
 		task.Action = relayInfo.Action
 		if insertErr := task.Insert(); insertErr != nil {
-			common.SysError("insert task error: " + insertErr.Error())
+			// P1-4: Refund money when task insert fails to prevent double-spending
+			common.SysError(fmt.Sprintf("insert task failed, refunding. upstream_task_id=%s user=%d quota=%d err=%v",
+				result.UpstreamTaskID, relayInfo.UserId, result.Quota, insertErr))
+			if relayInfo.Billing != nil {
+				relayInfo.Billing.Refund(c)
+			}
+			respondTaskError(c, service.TaskErrorWrapperLocal(insertErr, "task_persist_failed", http.StatusInternalServerError))
+			return
 		}
 	}
 
@@ -718,4 +730,26 @@ func shouldRetryTaskRelay(c *gin.Context, channelId int, taskErr *dto.TaskError,
 		return false
 	}
 	return true
+}
+
+// P1-6: Helper functions for format conversion
+
+// isConvertibleTextFormat returns true if the format belongs to the convertible text family
+func isConvertibleTextFormat(f string) bool {
+	switch f {
+	case types.RelayFormatOpenAI, types.RelayFormatOpenAIResponses, types.RelayFormatOpenAIResponsesCompaction:
+		return true
+	default:
+		return false
+	}
+}
+
+// relayModeForFormat maps target format to correct RelayMode
+func relayModeForFormat(f string) string {
+	switch f {
+	case types.RelayFormatOpenAIResponses, types.RelayFormatOpenAIResponsesCompaction:
+		return relayconstant.RelayModeResponses
+	default:
+		return relayconstant.RelayModeChatCompletions
+	}
 }

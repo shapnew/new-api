@@ -22,8 +22,9 @@ export interface CommissionLog {
   commission_rate: number
   commission_quota: number
   status: 'pending' | 'settled' | 'refunded'
-  created_at: number
-  settled_at?: number
+  // P1-14: Backend returns RFC3339 string, frontend needs to parse it
+  created_at: number | string
+  settled_at?: number | string
 }
 
 export interface CommissionLogsResponse {

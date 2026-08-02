@@ -73,8 +73,12 @@ export function CommissionLogsTable() {
     )
   }
 
-  const formatDate = (ts: number) =>
-    ts ? new Date(ts * 1000).toLocaleString() : '-'
+  // P1-14: Handle both Unix timestamp (number) and RFC3339 string
+  const formatDate = (ts: number | string) => {
+    if (!ts) return '-'
+    const date = typeof ts === 'number' ? new Date(ts * 1000) : new Date(ts)
+    return date.toLocaleString()
+  }
 
   return (
     <Card className="bg-muted/20 py-0">

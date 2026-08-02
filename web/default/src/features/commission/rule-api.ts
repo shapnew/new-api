@@ -1,37 +1,64 @@
 import { api } from '@/lib/api'
 
+// P1-11: Type definitions matching backend JSON tags exactly
 export interface CommissionRule {
   id: number
-  name: string
+  rule_name: string
+  rule_code: string
+  rule_type: string
   level1_rate: number
   level2_rate: number
   level3_rate: number
+  fixed_amount: number
   min_consumption: number
   max_commission: number
+  daily_limit: number
+  monthly_limit: number
+  applicable_models: string
+  excluded_models: string
   is_active: boolean
+  priority: number
   created_at: number
   updated_at: number
 }
 
 export interface CommissionRuleCreateRequest {
-  name: string
+  rule_name: string
+  rule_code: string
+  rule_type: string
   level1_rate: number
   level2_rate?: number
   level3_rate?: number
+  fixed_amount?: number
   min_consumption?: number
   max_commission?: number
+  daily_limit?: number
+  monthly_limit?: number
+  applicable_models?: string
+  excluded_models?: string
+  is_active?: boolean
+  priority?: number
 }
 
 export interface CommissionRuleUpdateRequest {
-  name?: string
+  rule_name?: string
+  rule_code?: string
+  rule_type?: string
   level1_rate?: number
   level2_rate?: number
   level3_rate?: number
+  fixed_amount?: number
   min_consumption?: number
   max_commission?: number
+  daily_limit?: number
+  monthly_limit?: number
+  applicable_models?: string
+  excluded_models?: string
+  is_active?: boolean
+  priority?: number
 }
 
-// Alias for backward compatibility with system-settings commission
+// CommissionRuleForm is the form type used in the UI
 export type CommissionRuleForm = CommissionRuleCreateRequest
 
 export async function getCommissionRules(): Promise<{

@@ -897,6 +897,7 @@ type channelTestSummary struct {
 	Tested    int `json:"tested"`
 	Succeeded int `json:"succeeded"`
 	Failed    int `json:"failed"`
+	Skipped   int `json:"skipped"` // P1-5: Channels that were skipped (e.g., blacklisted)
 	Disabled  int `json:"disabled"`
 	Enabled   int `json:"enabled"`
 }
@@ -950,7 +951,10 @@ func performChannelTests(ctx context.Context, channels []*model.Channel, testUse
 			}
 		}
 
-		if newAPIError == nil {
+		// P1-5: Count blacklisted channels as Skipped, not Succeeded
+		if result.localErr != nil && newAPIError == nil {
+			summary.Skipped++
+		} else if newAPIError == nil {
 			summary.Succeeded++
 		} else {
 			summary.Failed++

@@ -1,9 +1,10 @@
 package model
 
 import (
-	"encoding/json"
+	"fmt"
 	"time"
 
+	"github.com/QuantumNous/new-api/common"
 	"gorm.io/gorm"
 )
 
@@ -124,29 +125,35 @@ func (r *CommissionRule) matches(modelName string, consumption int) bool {
 	}
 
 	// 检查适用模型
+	// P1-3: Use common.UnmarshalJsonStr and fail-closed on parse error
 	if r.ApplicableModels != "" {
 		var models []string
-		if err := json.Unmarshal([]byte(r.ApplicableModels), &models); err == nil {
-			found := false
-			for _, model := range models {
-				if model == modelName {
-					found = true
-					break
-				}
+		if err := common.UnmarshalJsonStr(r.ApplicableModels, &models); err != nil {
+			common.SysError(fmt.Sprintf("commission rule %s applicable_models parse failed: %v", r.RuleCode, err))
+			return false // Fail-closed: don't apply rule on bad JSON
+		}
+		found := false
+		for _, model := range models {
+			if model == modelName {
+				found = true
+				break
 			}
-			if !found {
-				return false
-			}
+		}
+		if !found {
+			return false
 		}
 	}
 
 	// 检查排除模型
 	if r.ExcludedModels != "" {
 		var models []string
-		if err := json.Unmarshal([]byte(r.ExcludedModels), &models); err == nil {
-			for _, model := range models {
-				if model == modelName {
-					return false
+		if err := common.UnmarshalJsonStr(r.ExcludedModels, &models); err != nil {
+			common.SysError(fmt.Sprintf("commission rule %s excluded_models parse failed: %v", r.RuleCode, err))
+			return false // Fail-closed: don't apply rule on bad JSON
+		}
+		for _, model := range models {
+			if model == modelName {
+				return false
 				}
 			}
 		}
@@ -158,7 +165,8 @@ func (r *CommissionRule) matches(modelName string, consumption int) bool {
 // getDefaultRule 获取默认规则
 func getDefaultRule() (*CommissionRule, error) {
 	var rule CommissionRule
-	err := DB.Where("rule_code = ?", "default").First(&rule).Error
+	// P1-2: Only return active default rules
+	err := DB.Where("rule_code = ? AND is_active = ?", "default", true).First(&rule).Error
 	if err != nil {
 		// 如果没有默认规则，返回一个基础规则
 		return &CommissionRule{
