@@ -39,22 +39,22 @@ export function Commission() {
       setTransferring(true)
       const res = await transferCommission({ quota: amount })
       if (res.success) {
-        toast.success(res.message || t('转入成功'))
+        toast.success(res.message || t('Transfer successful'))
         await getSelf()
         await fetchInfo()
         return true
       }
-      toast.error(res.message || t('转入失败'))
+      toast.error(res.message || t('Transfer failed'))
       return false
-    } catch { toast.error(t('转入失败')); return false }
+    } catch { toast.error(t('Transfer failed')); return false }
     finally { setTransferring(false) }
   }
 
   return (
     <>
       <SectionPageLayout>
-        <SectionPageLayout.Title>{t('返佣中心')}</SectionPageLayout.Title>
-        <SectionPageLayout.Description>{t('查看返佣收益、邀请明细与统计数据')}</SectionPageLayout.Description>
+        <SectionPageLayout.Title>{t('Commission Center')}</SectionPageLayout.Title>
+        <SectionPageLayout.Description>{t('View commission earnings, invite details and statistics')}</SectionPageLayout.Description>
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
             <CommissionOverviewCard info={info} affiliateLink={affiliateLink} loading={loading} />

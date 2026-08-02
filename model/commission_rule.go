@@ -154,7 +154,6 @@ func (r *CommissionRule) matches(modelName string, consumption int) bool {
 		for _, model := range models {
 			if model == modelName {
 				return false
-				}
 			}
 		}
 	}

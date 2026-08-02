@@ -58,12 +58,12 @@ export function CommissionLogsTable() {
 
   const statusBadge = (status: string) => {
     const map: Record<string, { label: string; cls: string }> = {
-      pending: { label: t('待结算'), cls: 'bg-amber-500/10 text-amber-500' },
+      pending: { label: t('Pending Settlement'), cls: 'bg-amber-500/10 text-amber-500' },
       settled: {
-        label: t('已结算'),
+        label: t('Settled'),
         cls: 'bg-emerald-500/10 text-emerald-500',
       },
-      refunded: { label: t('已退还'), cls: 'bg-red-500/10 text-red-500' },
+      refunded: { label: t('Refunded'), cls: 'bg-red-500/10 text-red-500' },
     }
     const cfg = map[status] || { label: status, cls: '' }
     return (
@@ -84,7 +84,7 @@ export function CommissionLogsTable() {
     <Card className="bg-muted/20 py-0">
       <CardHeader className="flex flex-row items-center justify-between p-4 sm:p-5">
         <CardTitle className="text-sm font-semibold">
-          {t('返佣明细')}
+          {t('Commission Details')}
         </CardTitle>
         <Select
           value={statusFilter}
@@ -97,10 +97,10 @@ export function CommissionLogsTable() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t('全部')}</SelectItem>
-            <SelectItem value="pending">{t('待结算')}</SelectItem>
-            <SelectItem value="settled">{t('已结算')}</SelectItem>
-            <SelectItem value="refunded">{t('已退还')}</SelectItem>
+            <SelectItem value="all">{t('All')}</SelectItem>
+            <SelectItem value="pending">{t('Pending Settlement')}</SelectItem>
+            <SelectItem value="settled">{t('Settled')}</SelectItem>
+            <SelectItem value="refunded">{t('Refunded')}</SelectItem>
           </SelectContent>
         </Select>
       </CardHeader>
@@ -109,14 +109,14 @@ export function CommissionLogsTable() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('消费者')}</TableHead>
-                <TableHead>{t('层级')}</TableHead>
-                <TableHead>{t('模型')}</TableHead>
-                <TableHead className="text-right">{t('消费额')}</TableHead>
-                <TableHead className="text-right">{t('比例')}</TableHead>
-                <TableHead className="text-right">{t('返佣')}</TableHead>
-                <TableHead>{t('状态')}</TableHead>
-                <TableHead>{t('时间')}</TableHead>
+                <TableHead>{t('Consumer')}</TableHead>
+                <TableHead>{t('Level')}</TableHead>
+                <TableHead>{t('Model')}</TableHead>
+                <TableHead className="text-right">{t('Consumption Amount')}</TableHead>
+                <TableHead className="text-right">{t('Rate')}</TableHead>
+                <TableHead className="text-right">{t('Commission')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('Time')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -137,7 +137,7 @@ export function CommissionLogsTable() {
                         colSpan={8}
                         className="text-muted-foreground py-8 text-center text-sm"
                       >
-                        {t('暂无返佣记录')}
+                        {t('No commission records yet')}
                       </TableCell>
                     </TableRow>
                     )
@@ -177,7 +177,7 @@ export function CommissionLogsTable() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t px-4 py-3">
             <span className="text-muted-foreground text-xs">
-              {t('共 {{count}} 条', { count: total })}
+              {t('Total {{count}} records', { count: total })}
             </span>
             <div className="flex items-center gap-1">
               <Button
@@ -187,7 +187,7 @@ export function CommissionLogsTable() {
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
               >
-                {t('上一页')}
+                {t('Previous Page')}
               </Button>
               <span className="px-2 text-xs tabular-nums">
                 {page}/{totalPages}
@@ -199,7 +199,7 @@ export function CommissionLogsTable() {
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >
-                {t('下一页')}
+                {t('Next Page')}
               </Button>
             </div>
           </div>

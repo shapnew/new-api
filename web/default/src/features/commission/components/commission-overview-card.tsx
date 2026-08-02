@@ -40,22 +40,22 @@ export function CommissionOverviewCard({
   const stats = [
     {
       icon: <TrendingUp className='size-4 text-emerald-400' />,
-      label: t('累计返佣'),
+      label: t('Total Commission'),
       value: formatQuota(info?.total_commission ?? 0),
     },
     {
       icon: <Clock className='size-4 text-amber-400' />,
-      label: t('待结算'),
+      label: t('Pending Settlement'),
       value: formatQuota(info?.pending_commission ?? 0),
     },
     {
       icon: <TrendingUp className='size-4 text-blue-400' />,
-      label: t('已结算'),
+      label: t('Settled'),
       value: formatQuota(info?.settled_commission ?? 0),
     },
     {
       icon: <Users className='size-4 text-violet-400' />,
-      label: t('邀请人数'),
+      label: t('Invites'),
       value: String(info?.aff_count ?? 0),
     },
   ]
@@ -68,9 +68,9 @@ export function CommissionOverviewCard({
             <Share2 className='text-muted-foreground size-4' />
           </div>
           <div>
-            <h3 className='text-sm font-semibold'>{t('返佣概览')}</h3>
+            <h3 className='text-sm font-semibold'>{t('Commission Overview')}</h3>
             <p className='text-muted-foreground text-xs'>
-              {t('邀请好友注册消费,即可获得返佣奖励')}
+              {t('Invite friends to register and spend to earn commission rewards')}
             </p>
           </div>
         </div>
@@ -105,8 +105,8 @@ export function CommissionOverviewCard({
             variant='outline'
             className='bg-background size-9 shrink-0'
             iconClassName='size-4'
-            tooltip={t('复制邀请链接')}
-            aria-label={t('复制邀请链接')}
+            tooltip={t('Copy invite link')}
+            aria-label={t('Copy invite link')}
           />
         </div>
       </CardContent>

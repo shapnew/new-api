@@ -37,14 +37,14 @@ export function CommissionStatsPanel({ maxLevel = 3 }: CommissionStatsPanelProps
   return (
     <Card className='bg-muted/20 py-0'>
       <CardHeader className='flex flex-row items-center justify-between p-4 sm:p-5'>
-        <CardTitle className='text-sm font-semibold'>{t('返佣统计')}</CardTitle>
+        <CardTitle className='text-sm font-semibold'>{t('Commission Statistics')}</CardTitle>
         <Select value={period} onValueChange={(v) => setPeriod(v as CommissionPeriod)}>
           <SelectTrigger className='h-8 w-28 text-xs'><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value='all'>{t('全部')}</SelectItem>
-            <SelectItem value='daily'>{t('今日')}</SelectItem>
-            <SelectItem value='weekly'>{t('本周')}</SelectItem>
-            <SelectItem value='monthly'>{t('本月')}</SelectItem>
+            <SelectItem value='all'>{t('All')}</SelectItem>
+            <SelectItem value='daily'>{t('Today')}</SelectItem>
+            <SelectItem value='weekly'>{t('This Week')}</SelectItem>
+            <SelectItem value='monthly'>{t('This Month')}</SelectItem>
           </SelectContent>
         </Select>
       </CardHeader>
@@ -59,9 +59,9 @@ export function CommissionStatsPanel({ maxLevel = 3 }: CommissionStatsPanelProps
                 <div key={level} className='bg-background flex items-center justify-between rounded-lg border px-3 py-2.5'>
                   <div className='flex items-center gap-2'>
                     <Badge variant='outline' className='text-xs'>L{level}</Badge>
-                    <span className='text-muted-foreground text-xs'>{t('邀请人数')}: {lv?.count ?? 0}</span>
+                    <span className='text-muted-foreground text-xs'>{t('Invites')}: {lv?.count ?? 0}</span>
                   </div>
-                  <span className='text-xs font-semibold tabular-nums'>{t('返佣')}: {formatQuota(lv?.total_commission ?? 0)}</span>
+                  <span className='text-xs font-semibold tabular-nums'>{t('Commission')}: {formatQuota(lv?.total_commission ?? 0)}</span>
                 </div>
               )
             })}

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -735,7 +736,7 @@ func shouldRetryTaskRelay(c *gin.Context, channelId int, taskErr *dto.TaskError,
 // P1-6: Helper functions for format conversion
 
 // isConvertibleTextFormat returns true if the format belongs to the convertible text family
-func isConvertibleTextFormat(f string) bool {
+func isConvertibleTextFormat(f types.RelayFormat) bool {
 	switch f {
 	case types.RelayFormatOpenAI, types.RelayFormatOpenAIResponses, types.RelayFormatOpenAIResponsesCompaction:
 		return true
@@ -745,7 +746,7 @@ func isConvertibleTextFormat(f string) bool {
 }
 
 // relayModeForFormat maps target format to correct RelayMode
-func relayModeForFormat(f string) string {
+func relayModeForFormat(f types.RelayFormat) int {
 	switch f {
 	case types.RelayFormatOpenAIResponses, types.RelayFormatOpenAIResponsesCompaction:
 		return relayconstant.RelayModeResponses

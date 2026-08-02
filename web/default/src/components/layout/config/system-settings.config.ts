@@ -62,7 +62,7 @@ export function getSystemSettingsNavGroups(t: TFunction): NavGroup[] {
           items: getContentSectionNavItems(t),
         },
         {
-          title: t('返佣管理'),
+          title: t('Commission Management'),
           icon: Share2,
           items: getCommissionSectionNavItems(t),
         },
