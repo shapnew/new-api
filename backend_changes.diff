@@ -1,0 +1,362 @@
+diff --git a/constant/channel.go b/constant/channel.go
+index 88b29a2..f1502e0 100644
+--- a/constant/channel.go
++++ b/constant/channel.go
+@@ -57,7 +57,7 @@ const (
+ 	ChannelTypeCodex          = 57
+ 	ChannelTypeAdvancedCustom = 58
+ 	ChannelTypeHappyHorse     = 60
+-	ChannelTypeDummy          // this one is only for count, do not add any channel after this
++	ChannelTypeDummy          = 61 // this one is only for count, do not add any channel after this
+ 
+ )
+ 
+diff --git a/controller/channel-test.go b/controller/channel-test.go
+index 5dd0740..eacd653 100644
+--- a/controller/channel-test.go
++++ b/controller/channel-test.go
+@@ -897,6 +897,7 @@ type channelTestSummary struct {
+ 	Tested    int `json:"tested"`
+ 	Succeeded int `json:"succeeded"`
+ 	Failed    int `json:"failed"`
++	Skipped   int `json:"skipped"` // P1-5: Channels that were skipped (e.g., blacklisted)
+ 	Disabled  int `json:"disabled"`
+ 	Enabled   int `json:"enabled"`
+ }
+@@ -950,7 +951,10 @@ func performChannelTests(ctx context.Context, channels []*model.Channel, testUse
+ 			}
+ 		}
+ 
+-		if newAPIError == nil {
++		// P1-5: Count blacklisted channels as Skipped, not Succeeded
++		if result.localErr != nil && newAPIError == nil {
++			summary.Skipped++
++		} else if newAPIError == nil {
+ 			summary.Succeeded++
+ 		} else {
+ 			summary.Failed++
+diff --git a/controller/relay.go b/controller/relay.go
+index a22aed7..a2b3daf 100644
+--- a/controller/relay.go
++++ b/controller/relay.go
+@@ -1,6 +1,7 @@
+ package controller
+ 
+ import (
++	"bytes"
+ 	"errors"
+ 	"fmt"
+ 	"io"
+@@ -155,7 +156,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
+ 		contains, words := service.CheckSensitiveText(meta.CombineText)
+ 		if contains {
+ 			logger.LogWarn(c, fmt.Sprintf("user sensitive words detected: %s", strings.Join(words, ", ")))
+-			newAPIError = types.NewError(err, types.ErrorCodeSensitiveWordsDetected)
++			// P1-9: Use explicit message instead of nil error
++			newAPIError = types.NewError(errors.New("request blocked by content policy"),
++				types.ErrorCodeSensitiveWordsDetected, types.ErrOptionWithStatusCode(http.StatusBadRequest))
+ 			return
+ 		}
+ 	}
+@@ -229,13 +232,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
+ 		c.Request.Body = io.NopCloser(bodyStorage)
+ 
+ 		// 文本族同族格式转换（Part C：入站格式 ≠ 渠道首选格式时自动转换）
++		// P1-6: Add isConvertibleTextFormat guard, restore body on failure, use relayModeForFormat
+ 		currentFormat := relayFormat
+-		if relayInfo.OriginModelName != "" && relayFormat != types.RelayFormatClaude &&
+-			relayFormat != types.RelayFormatGemini && relayFormat != types.RelayFormatOpenAIRealtime {
++		if relayInfo.OriginModelName != "" && isConvertibleTextFormat(relayFormat) {
+ 			endpointTypes := common.GetEndpointTypesByChannelType(channel.Type, relayInfo.OriginModelName)
+ 			if len(endpointTypes) > 0 {
+ 				preferredFormat := endpointTypeToRelayFormat(endpointTypes[0])
+-				if preferredFormat != "" && preferredFormat != currentFormat {
++				if preferredFormat != "" && preferredFormat != currentFormat && isConvertibleTextFormat(preferredFormat) {
+ 					bodyBytes, readErr := io.ReadAll(c.Request.Body)
+ 					if readErr == nil {
+ 						converted, convErr := relay_convert.ConvertRequestFormat(bodyBytes, currentFormat, preferredFormat)
+@@ -243,7 +246,10 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
+ 							logger.LogDebug(c, fmt.Sprintf("format converted: %s → %s for model %s", currentFormat, preferredFormat, relayInfo.OriginModelName))
+ 							c.Request.Body = io.NopCloser(converted)
+ 							currentFormat = preferredFormat
+-							relayInfo.RelayMode = relayconstant.RelayModeChatCompletions
++							relayInfo.RelayMode = relayModeForFormat(preferredFormat)
++						} else {
++							// P1-6: Restore body on conversion failure
++							c.Request.Body = io.NopCloser(bytes.NewReader(bodyBytes))
+ 						}
+ 					}
+ 				}
+@@ -661,7 +667,14 @@ func RelayTask(c *gin.Context) {
+ 		task.Data = result.TaskData
+ 		task.Action = relayInfo.Action
+ 		if insertErr := task.Insert(); insertErr != nil {
+-			common.SysError("insert task error: " + insertErr.Error())
++			// P1-4: Refund money when task insert fails to prevent double-spending
++			common.SysError(fmt.Sprintf("insert task failed, refunding. upstream_task_id=%s user=%d quota=%d err=%v",
++				result.UpstreamTaskID, relayInfo.UserId, result.Quota, insertErr))
++			if relayInfo.Billing != nil {
++				relayInfo.Billing.Refund(c)
++			}
++			respondTaskError(c, service.TaskErrorWrapperLocal(insertErr, "task_persist_failed", http.StatusInternalServerError))
++			return
+ 		}
+ 	}
+ 
+@@ -719,3 +732,25 @@ func shouldRetryTaskRelay(c *gin.Context, channelId int, taskErr *dto.TaskError,
+ 	}
+ 	return true
+ }
++
++// P1-6: Helper functions for format conversion
++
++// isConvertibleTextFormat returns true if the format belongs to the convertible text family
++func isConvertibleTextFormat(f types.RelayFormat) bool {
++	switch f {
++	case types.RelayFormatOpenAI, types.RelayFormatOpenAIResponses, types.RelayFormatOpenAIResponsesCompaction:
++		return true
++	default:
++		return false
++	}
++}
++
++// relayModeForFormat maps target format to correct RelayMode
++func relayModeForFormat(f types.RelayFormat) int {
++	switch f {
++	case types.RelayFormatOpenAIResponses, types.RelayFormatOpenAIResponsesCompaction:
++		return relayconstant.RelayModeResponses
++	default:
++		return relayconstant.RelayModeChatCompletions
++	}
++}
+diff --git a/model/commission_rule.go b/model/commission_rule.go
+index 6bea751..3a0fc55 100644
+--- a/model/commission_rule.go
++++ b/model/commission_rule.go
+@@ -1,9 +1,10 @@
+ package model
+ 
+ import (
+-	"encoding/json"
++	"fmt"
+ 	"time"
+ 
++	"github.com/QuantumNous/new-api/common"
+ 	"gorm.io/gorm"
+ )
+ 
+@@ -124,30 +125,35 @@ func (r *CommissionRule) matches(modelName string, consumption int) bool {
+ 	}
+ 
+ 	// 检查适用模型
++	// P1-3: Use common.UnmarshalJsonStr and fail-closed on parse error
+ 	if r.ApplicableModels != "" {
+ 		var models []string
+-		if err := json.Unmarshal([]byte(r.ApplicableModels), &models); err == nil {
+-			found := false
+-			for _, model := range models {
+-				if model == modelName {
+-					found = true
+-					break
+-				}
+-			}
+-			if !found {
+-				return false
++		if err := common.UnmarshalJsonStr(r.ApplicableModels, &models); err != nil {
++			common.SysError(fmt.Sprintf("commission rule %s applicable_models parse failed: %v", r.RuleCode, err))
++			return false // Fail-closed: don't apply rule on bad JSON
++		}
++		found := false
++		for _, model := range models {
++			if model == modelName {
++				found = true
++				break
+ 			}
+ 		}
++		if !found {
++			return false
++		}
+ 	}
+ 
+ 	// 检查排除模型
+ 	if r.ExcludedModels != "" {
+ 		var models []string
+-		if err := json.Unmarshal([]byte(r.ExcludedModels), &models); err == nil {
+-			for _, model := range models {
+-				if model == modelName {
+-					return false
+-				}
++		if err := common.UnmarshalJsonStr(r.ExcludedModels, &models); err != nil {
++			common.SysError(fmt.Sprintf("commission rule %s excluded_models parse failed: %v", r.RuleCode, err))
++			return false // Fail-closed: don't apply rule on bad JSON
++		}
++		for _, model := range models {
++			if model == modelName {
++				return false
+ 			}
+ 		}
+ 	}
+@@ -158,7 +164,8 @@ func (r *CommissionRule) matches(modelName string, consumption int) bool {
+ // getDefaultRule 获取默认规则
+ func getDefaultRule() (*CommissionRule, error) {
+ 	var rule CommissionRule
+-	err := DB.Where("rule_code = ?", "default").First(&rule).Error
++	// P1-2: Only return active default rules
++	err := DB.Where("rule_code = ? AND is_active = ?", "default", true).First(&rule).Error
+ 	if err != nil {
+ 		// 如果没有默认规则，返回一个基础规则
+ 		return &CommissionRule{
+diff --git a/relay/channel/task/happyhorse/adaptor.go b/relay/channel/task/happyhorse/adaptor.go
+index daba875..333e719 100644
+--- a/relay/channel/task/happyhorse/adaptor.go
++++ b/relay/channel/task/happyhorse/adaptor.go
+@@ -69,19 +69,35 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
+ 		Prompt: taskReq.Prompt,
+ 	}
+ 
+-	// 从 metadata 中提取额外参数（metadata 优先级高于后缀解析）
++	// 从 metadata 中提取额外参数
++	// P0-3: Validate metadata.resolution against model name suffix to prevent arbitrage
++	var metadataResolution string
+ 	if taskReq.Metadata != nil {
+ 		if v, ok := taskReq.Metadata["resolution"].(string); ok {
+-			videoReq.Resolution = v
++			// Only allow valid resolutions
++			if v == Resolution720P || v == Resolution1080P {
++				metadataResolution = v
++			}
+ 		}
+ 		if v, ok := taskReq.Metadata["ratio"].(string); ok {
+-			videoReq.Ratio = v
++			// Only allow common ratio formats
++			if v == "16:9" || v == "9:16" || v == "1:1" {
++				videoReq.Ratio = v
++			}
+ 		}
+ 	}
+ 
+-	// 若 metadata 未提供 resolution，使用后缀解析结果
+-	if videoReq.Resolution == "" && suffixResolution != "" {
++	// P0-3: Resolution must come from model name suffix, not metadata
++	// If metadata provides resolution that conflicts with suffix, reject
++	if metadataResolution != "" && suffixResolution != "" && metadataResolution != suffixResolution {
++		return nil, fmt.Errorf("resolution %q conflicts with model name suffix %q; specify resolution via model name suffix (e.g. -1080p) instead", metadataResolution, suffixResolution)
++	}
++
++	// Use suffix resolution if available, otherwise use metadata
++	if suffixResolution != "" {
+ 		videoReq.Resolution = suffixResolution
++	} else if metadataResolution != "" {
++		videoReq.Resolution = metadataResolution
+ 	}
+ 
+ 	// duration
+@@ -146,12 +162,14 @@ func (a *TaskAdaptor) DoRequest(c *gin.Context, info *relaycommon.RelayInfo, req
+ }
+ 
+ func (a *TaskAdaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo) (taskID string, taskData []byte, taskErr *dto.TaskError) {
++	// P0-4: Ensure body is closed on all return paths to prevent leak
++	defer func() { _ = resp.Body.Close() }()
++
+ 	responseBody, err := io.ReadAll(resp.Body)
+ 	if err != nil {
+ 		taskErr = service.TaskErrorWrapper(err, "read_response_body_failed", http.StatusInternalServerError)
+ 		return
+ 	}
+-	_ = resp.Body.Close()
+ 
+ 	var sResp VideoResponse
+ 	if err := common.Unmarshal(responseBody, &sResp); err != nil {
+@@ -182,9 +200,14 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
+ 		return nil
+ 	}
+ 
++	// P0-2: Use same duration resolution logic as BuildRequestBody
+ 	seconds := taskReq.Duration
+ 	if seconds <= 0 {
+-		seconds = DefaultDuration
++		if sec, _ := strconv.Atoi(taskReq.Seconds); sec > 0 {
++			seconds = sec
++		} else {
++			seconds = DefaultDuration
++		}
+ 	}
+ 
+ 	otherRatios := map[string]float64{
+diff --git a/service/relay_convert/format_convert.go b/service/relay_convert/format_convert.go
+index 6b6a250..63fd504 100644
+--- a/service/relay_convert/format_convert.go
++++ b/service/relay_convert/format_convert.go
+@@ -4,6 +4,7 @@ import (
+ 	"bytes"
+ 	"fmt"
+ 	"io"
++	"strings"
+ 
+ 	"github.com/QuantumNous/new-api/common"
+ 	"github.com/QuantumNous/new-api/dto"
+@@ -101,14 +102,35 @@ func responsesToChatRequest(req *dto.OpenAIResponsesRequest) *dto.GeneralOpenAIR
+ 	}
+ 
+ 	// input → messages
++	// P1-7: Handle both string and array content types
+ 	if len(req.Input) > 0 {
+ 		var inputItems []any
+ 		_ = common.Unmarshal(req.Input, &inputItems)
+ 		for _, item := range inputItems {
+ 			if m, ok := item.(map[string]any); ok {
+ 				role, _ := m["role"].(string)
+-				content, _ := m["content"].(string)
+-				if role != "" && content != "" {
++				if role == "" {
++					continue
++				}
++
++				var content string
++				switch cv := m["content"].(type) {
++				case string:
++					content = cv
++				case []any:
++					// P1-7: Extract text from content blocks array
++					var sb strings.Builder
++					for _, blk := range cv {
++						if bm, ok := blk.(map[string]any); ok {
++							if txt, ok := bm["text"].(string); ok {
++								sb.WriteString(txt)
++							}
++						}
++					}
++					content = sb.String()
++				}
++
++				if content != "" {
+ 					chatReq.Messages = append(chatReq.Messages, dto.Message{
+ 						Role:    role,
+ 						Content: content,
+diff --git a/types/error.go b/types/error.go
+index d4fde9c..df6bc68 100644
+--- a/types/error.go
++++ b/types/error.go
+@@ -265,6 +265,11 @@ func NewError(err error, errorCode ErrorCode, ops ...NewAPIErrorOptions) *NewAPI
+ }
+ 
+ func NewOpenAIError(err error, errorCode ErrorCode, statusCode int, ops ...NewAPIErrorOptions) *NewAPIError {
++	// P1-8: Handle nil error to prevent panic
++	if err == nil {
++		err = errors.New(string(errorCode))
++	}
++
+ 	var newErr *NewAPIError
+ 	// 保留深层传递的 new err
+ 	if errors.As(err, &newErr) {
+@@ -298,6 +303,10 @@ func InitOpenAIError(errorCode ErrorCode, statusCode int, ops ...NewAPIErrorOpti
+ }
+ 
+ func NewErrorWithStatusCode(err error, errorCode ErrorCode, statusCode int, ops ...NewAPIErrorOptions) *NewAPIError {
++	// P1-8: Handle nil error to prevent panic
++	if err == nil {
++		err = errors.New(string(errorCode))
++	}
+ 	e := &NewAPIError{
+ 		Err: err,
+ 		RelayError: OpenAIError{
