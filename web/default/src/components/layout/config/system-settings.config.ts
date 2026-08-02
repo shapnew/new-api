@@ -83,5 +83,5 @@ export const SYSTEM_SETTINGS_VIEW: SidebarView = {
     to: '/dashboard/overview',
     label: 'Back to Dashboard',
   },
-  getNavGroups,
+  getNavGroups: getSystemSettingsNavGroups,
 }
