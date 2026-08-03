@@ -5030,6 +5030,11 @@
     "Same IP same inviter limit": "同IP同邀请人上限",
     "Same IP global limit": "同IP全局上限",
     "Next Page": "下一页",
-    "level": "级"
+    "level": "级",
+    "Commission Settings": "返佣设置",
+    "Configure commission toggle, levels, settlement and anti-fraud": "配置返佣总开关、层级、结算与防刷",
+    "Manage commission rates, thresholds and limits": "管理返佣比例、门槛与限额规则",
+    "Refunded": "已退还",
+    "Confirm Transfer": "确认转账"
   }
 }

@@ -34,7 +34,7 @@ type CommissionRule struct {
 	ExcludedModels   string        `json:"excluded_models" gorm:"type:text"`                    // 排除模型（JSON数组）
 
 	// 状态
-	IsActive        bool           `json:"is_active" gorm:"default:true"`
+	IsActive        bool           `json:"is_active"`                                            // 新规则默认不启用，由管理员显式启用
 	Priority        int            `json:"priority" gorm:"default:0"`                           // 优先级（数字越大优先级越高）
 
 	// 时间
@@ -77,9 +77,26 @@ func GetAllCommissionRules(activeOnly bool) ([]CommissionRule, error) {
 	return rules, err
 }
 
-// UpdateCommissionRule 更新返佣规则
+// UpdateCommissionRule 更新返佣规则（使用 map 避免零值覆盖）
 func UpdateCommissionRule(rule *CommissionRule) error {
-	return DB.Save(rule).Error
+	updates := map[string]interface{}{
+		"rule_name":        rule.RuleName,
+		"rule_code":        rule.RuleCode,
+		"rule_type":        rule.RuleType,
+		"fixed_amount":     rule.FixedAmount,
+		"level1_rate":      rule.Level1Rate,
+		"level2_rate":      rule.Level2Rate,
+		"level3_rate":      rule.Level3Rate,
+		"min_consumption":  rule.MinConsumption,
+		"max_commission":   rule.MaxCommission,
+		"daily_limit":      rule.DailyLimit,
+		"monthly_limit":    rule.MonthlyLimit,
+		"applicable_models": rule.ApplicableModels,
+		"excluded_models":  rule.ExcludedModels,
+		"is_active":        rule.IsActive,
+		"priority":         rule.Priority,
+	}
+	return DB.Model(&CommissionRule{}).Where("id = ?", rule.Id).Updates(updates).Error
 }
 
 // DeleteCommissionRule 删除返佣规则（软删除）
@@ -233,14 +250,18 @@ func GetDefaultCommissionRules() []CommissionRule {
 // SeedCommissionRules 初始化默认返佣规则（仅在表为空时插入）
 func SeedCommissionRules() {
 	var count int64
-	DB.Model(&CommissionRule{}).Count(&count)
+	if err := DB.Model(&CommissionRule{}).Count(&count).Error; err != nil {
+		common.SysError("seed commission: count failed: " + err.Error())
+		return
+	}
 	if count > 0 {
 		return
 	}
 	for _, r := range GetDefaultCommissionRules() {
-		DB.Create(&r)
-		// GORM 把 IsActive=false 当零值跳过，数据库 default:true 会生效，
-		// 导致种子规则意外启用。创建后显式改回 false。
-		DB.Model(&CommissionRule{}).Where("rule_code = ?", r.RuleCode).Update("is_active", false)
+		rule := r
+		// 使用 Select("*") 强制写入所有字段包括零值（如 IsActive=false）
+		if err := DB.Select("*").Create(&rule).Error; err != nil {
+			common.SysError("seed commission rule failed: " + err.Error())
+		}
 	}
 }

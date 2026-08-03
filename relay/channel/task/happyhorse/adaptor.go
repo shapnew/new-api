@@ -70,7 +70,7 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 	}
 
 	// 从 metadata 中提取额外参数
-	// P0-3: Validate metadata.resolution against model name suffix to prevent arbitrage
+	// P0-3/P1: Validate metadata.resolution against billing tier to prevent arbitrage
 	var metadataResolution string
 	if taskReq.Metadata != nil {
 		if v, ok := taskReq.Metadata["resolution"].(string); ok {
@@ -87,18 +87,17 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 		}
 	}
 
-	// P0-3: Resolution must come from model name suffix, not metadata
-	// If metadata provides resolution that conflicts with suffix, reject
-	if metadataResolution != "" && suffixResolution != "" && metadataResolution != suffixResolution {
-		return nil, fmt.Errorf("resolution %q conflicts with model name suffix %q; specify resolution via model name suffix (e.g. -1080p) instead", metadataResolution, suffixResolution)
+	// P0-3/P1: Resolution must match billing tier (from model name suffix)
+	// No suffix = default 720P billing tier; metadata cannot upgrade
+	billedResolution := suffixResolution
+	if billedResolution == "" {
+		billedResolution = Resolution720P
 	}
-
-	// Use suffix resolution if available, otherwise use metadata
-	if suffixResolution != "" {
-		videoReq.Resolution = suffixResolution
-	} else if metadataResolution != "" {
-		videoReq.Resolution = metadataResolution
+	// metadata若指定分辨率，必须与计费档一致，否则拒绝（防套利）
+	if metadataResolution != "" && metadataResolution != billedResolution {
+		return nil, fmt.Errorf("resolution %q conflicts with billing tier %q inferred from model name; specify resolution via model name suffix (e.g. -1080p) instead", metadataResolution, billedResolution)
 	}
+	videoReq.Resolution = billedResolution
 
 	// duration
 	if taskReq.Duration > 0 {

@@ -18,7 +18,7 @@ interface RulesSectionProps { maxLevel?: number }
 
 // P1-11: Form fields matching backend JSON tags
 const EMPTY_FORM: CommissionRuleForm = {
-  rule_code: '', rule_name: '', rule_type: 'percentage',
+  rule_code: '', rule_name: '', rule_type: 'percentage', fixed_amount: 0,
   level1_rate: 0, level2_rate: 0, level3_rate: 0,
   min_consumption: 0, max_commission: 0, daily_limit: 0, monthly_limit: 0,
   applicable_models: '', excluded_models: '', is_active: true, priority: 0,
@@ -48,7 +48,7 @@ export function RulesSection({ maxLevel = 3 }: RulesSectionProps) {
   const openCreate = () => { setEditingId(null); setForm(EMPTY_FORM); setErrors({}); setDialogOpen(true) }
   const openEdit = (rule: CommissionRule) => {
     setEditingId(rule.id)
-    setForm({ rule_code: rule.rule_code, rule_name: rule.rule_name, rule_type: 'percentage', level1_rate: rule.level1_rate, level2_rate: rule.level2_rate, level3_rate: rule.level3_rate, min_consumption: rule.min_consumption, max_commission: rule.max_commission, daily_limit: rule.daily_limit, monthly_limit: rule.monthly_limit, applicable_models: rule.applicable_models || '', excluded_models: rule.excluded_models || '', is_active: rule.is_active, priority: rule.priority })
+    setForm({ rule_code: rule.rule_code, rule_name: rule.rule_name, rule_type: rule.rule_type, fixed_amount: rule.fixed_amount, level1_rate: rule.level1_rate, level2_rate: rule.level2_rate, level3_rate: rule.level3_rate, min_consumption: rule.min_consumption, max_commission: rule.max_commission, daily_limit: rule.daily_limit, monthly_limit: rule.monthly_limit, applicable_models: rule.applicable_models || '', excluded_models: rule.excluded_models || '', is_active: rule.is_active, priority: rule.priority })
     setErrors({}); setDialogOpen(true)
   }
 

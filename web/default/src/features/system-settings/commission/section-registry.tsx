@@ -6,14 +6,14 @@ import { createSectionRegistry } from '../utils/section-registry'
 const COMMISSION_SECTIONS = [
   {
     id: 'settings',
-    titleKey: '返佣设置',
-    descriptionKey: '配置返佣总开关、层级、结算与防刷',
+    titleKey: 'Commission Settings',
+    descriptionKey: 'Configure commission toggle, levels, settlement and anti-fraud',
     build: (settings: CommissionSettings) => <CommissionSettingsSection defaultValues={settings} />,
   },
   {
     id: 'rules',
-    titleKey: '返佣规则',
-    descriptionKey: '管理返佣比例、门槛与限额规则',
+    titleKey: 'Commission Rules',
+    descriptionKey: 'Manage commission rates, thresholds and limits',
     build: (settings: CommissionSettings) => <RulesSection maxLevel={settings.CommissionMaxLevel} />,
   },
 ] as const
