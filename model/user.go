@@ -339,52 +339,33 @@ func HardDeleteUserById(id int) error {
 }
 
 func inviteUser(inviterId int) (err error) {
-	user, err := GetUserById(inviterId, true)
-	if err != nil {
-		return err
+	// 原子自增，避免并发注册时读改写丢更新（旧实现为 Load+Save，多个新用户同时
+	// 使用同一邀请码注册时会互相覆盖 aff_count / aff_quota 奖励）。
+	result := DB.Model(&User{}).Where("id = ?", inviterId).Updates(map[string]interface{}{
+		"aff_count":   gorm.Expr("aff_count + 1"),
+		"aff_quota":   gorm.Expr("aff_quota + ?", common.QuotaForInviter),
+		"aff_history": gorm.Expr("aff_history + ?", common.QuotaForInviter),
+	})
+	if result.Error != nil {
+		return result.Error
 	}
-	user.AffCount++
-	user.AffQuota += common.QuotaForInviter
-	user.AffHistoryQuota += common.QuotaForInviter
-	return DB.Save(user).Error
+	return InvalidateUserCache(inviterId)
 }
 
-func (user *User) TransferAffQuotaToQuota(quota int) error {
-	// 检查quota是否小于最小额度
-	if float64(quota) < common.QuotaPerUnit {
-		return fmt.Errorf("转移额度最小为%s！", logger.LogQuota(int(common.QuotaPerUnit)))
+// CountInvitees 实时统计邀请人当前的有效下线数（软删除用户自动排除）。
+// users.aff_count 是历史累计计数器（只增不减、删号不回退），展示"邀请人数"应使用本函数。
+func CountInvitees(inviterId int) int64 {
+	var n int64
+	if err := DB.Model(&User{}).Where("inviter_id = ?", inviterId).Count(&n).Error; err != nil {
+		common.SysError("count invitees failed: " + err.Error())
+		return 0
 	}
-
-	// 开始数据库事务
-	tx := DB.Begin()
-	if tx.Error != nil {
-		return tx.Error
-	}
-	defer tx.Rollback() // 确保在函数退出时事务能回滚
-
-	// 加锁查询用户以确保数据一致性
-	err := tx.Set("gorm:query_option", "FOR UPDATE").First(&user, user.Id).Error
-	if err != nil {
-		return err
-	}
-
-	// 再次检查用户的AffQuota是否足够
-	if user.AffQuota < quota {
-		return errors.New("邀请额度不足！")
-	}
-
-	// 更新用户额度
-	user.AffQuota -= quota
-	user.Quota += quota
-
-	// 保存用户状态
-	if err := tx.Save(user).Error; err != nil {
-		return err
-	}
-
-	// 提交事务
-	return tx.Commit().Error
+	return n
 }
+
+// TransferAffQuotaToQuota 已移除：与 service/commission.go 的 CommissionService.TransferAffQuotaToQuota
+// 重复实现且使用 FOR UPDATE（SQLite 不支持）+ Save 全字段覆盖。统一走 service 版本
+//（原子条件更新，三库兼容，且会失效用户缓存）。
 
 func (user *User) Insert(inviterId int) error {
 	var err error

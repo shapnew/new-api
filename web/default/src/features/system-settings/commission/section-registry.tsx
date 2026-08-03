@@ -31,3 +31,4 @@ export const COMMISSION_SECTION_IDS = commissionRegistry.sectionIds
 export const COMMISSION_DEFAULT_SECTION = commissionRegistry.defaultSection
 export const getCommissionSectionNavItems = commissionRegistry.getSectionNavItems
 export const getCommissionSectionContent = commissionRegistry.getSectionContent
+export const getCommissionSectionMeta = commissionRegistry.getSectionMeta

@@ -402,18 +402,14 @@ func TransferAffQuota(c *gin.Context) {
 	}
 
 	id := c.GetInt("id")
-	user, err := model.GetUserById(id, true)
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
 	tran := TransferAffQuotaRequest{}
 	if err := c.ShouldBindJSON(&tran); err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	err = user.TransferAffQuotaToQuota(tran.Quota)
-	if err != nil {
+	// 统一走 CommissionService 实现（原子条件更新、三库兼容、自动失效用户缓存），
+	// 替代原 model.User.TransferAffQuotaToQuota 的重复实现。
+	if err := commissionService.TransferAffQuotaToQuota(id, tran.Quota); err != nil {
 		common.ApiErrorI18n(c, i18n.MsgUserTransferFailed, map[string]any{"Error": err.Error()})
 		return
 	}
@@ -481,7 +477,7 @@ func GetSelf(c *gin.Context) {
 		"used_quota":        user.UsedQuota,
 		"request_count":     user.RequestCount,
 		"aff_code":          user.AffCode,
-		"aff_count":         user.AffCount,
+		"aff_count":         model.CountInvitees(user.Id), // 实时统计有效下线数；users.aff_count 为历史累计计数不准确
 		"aff_quota":         user.AffQuota,
 		"aff_history_quota": user.AffHistoryQuota,
 		"inviter_id":        user.InviterId,

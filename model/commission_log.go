@@ -141,9 +141,9 @@ func GetUserCommissionSummary(userId int) (map[string]interface{}, error) {
 		RefundedCommission int64 `json:"refunded_commission"`
 	}
 
-	// 统计总返佣
+	// 统计总返佣：仅计已结算 + 待结算，排除已退款（refunded 已扣回，不应计入总返佣，否则口径虚高）
 	err := DB.Model(&CommissionLog{}).
-		Where("inviter_id = ?", userId).
+		Where("inviter_id = ? AND status IN ?", userId, []string{"settled", "pending"}).
 		Select("COALESCE(SUM(commission_quota), 0) as total_commission").
 		Scan(&result).Error
 	if err != nil {
@@ -220,7 +220,7 @@ func GetUserCommissionStats(userId int, period string) (map[string]interface{}, 
 			query = query.Where("created_at >= ?", startTime)
 		}
 
-		err := query.Select("COUNT(*) as count, COALESCE(SUM(commission_quota), 0) as total_commission").
+		err := query.Select("COUNT(DISTINCT user_id) as count, COALESCE(SUM(commission_quota), 0) as total_commission").
 			Scan(&levelStat).Error
 		if err != nil {
 			return nil, err

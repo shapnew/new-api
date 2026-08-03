@@ -1,6 +1,10 @@
 import { SettingsPage } from '../components/settings-page'
 import type { CommissionSettings } from '../types'
-import { COMMISSION_DEFAULT_SECTION, getCommissionSectionContent } from './section-registry'
+import {
+  COMMISSION_DEFAULT_SECTION,
+  getCommissionSectionContent,
+  getCommissionSectionMeta,
+} from './section-registry'
 
 const defaultCommissionSettings: CommissionSettings = {
   CommissionEnabled: false,
@@ -19,6 +23,7 @@ export function CommissionSettings() {
       defaultSettings={defaultCommissionSettings}
       defaultSection={COMMISSION_DEFAULT_SECTION}
       getSectionContent={getCommissionSectionContent}
+      getSectionMeta={getCommissionSectionMeta}
     />
   )
 }

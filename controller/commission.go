@@ -44,7 +44,7 @@ func GetUserCommissionInfo(c *gin.Context) {
 			"pending_commission":  summary["pending_commission"],
 			"refunded_commission": summary["refunded_commission"],
 			"aff_code":            user.AffCode,
-			"aff_count":           user.AffCount,
+			"aff_count":           model.CountInvitees(id), // 实时统计有效下线数；users.aff_count 为历史累计计数不准确
 			"aff_quota":           user.AffQuota,
 			"aff_history_quota":   user.AffHistoryQuota,
 		},
