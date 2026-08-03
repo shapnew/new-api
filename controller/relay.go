@@ -736,9 +736,10 @@ func shouldRetryTaskRelay(c *gin.Context, channelId int, taskErr *dto.TaskError,
 // P1-6: Helper functions for format conversion
 
 // isConvertibleTextFormat returns true if the format belongs to the convertible text family
+// 注意：Responses API 格式不应被转换为 Chat API 格式，否则会导致 "invalid request type" 错误
 func isConvertibleTextFormat(f types.RelayFormat) bool {
 	switch f {
-	case types.RelayFormatOpenAI, types.RelayFormatOpenAIResponses, types.RelayFormatOpenAIResponsesCompaction:
+	case types.RelayFormatOpenAI:
 		return true
 	default:
 		return false
