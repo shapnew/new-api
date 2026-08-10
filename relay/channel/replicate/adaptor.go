@@ -191,18 +191,27 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 		return nil, types.NewError(fmt.Errorf("replicate adaptor: failed to decode response: %w", err), types.ErrorCodeBadResponseBody)
 	}
 
-	if prediction.Error != nil {
-		errMsg := prediction.Error.Message
-		if errMsg == "" {
-			errMsg = prediction.Error.Detail
+	if len(prediction.Error) > 0 {
+		// Try string first
+		var errStr string
+		if json.Unmarshal(prediction.Error, &errStr) == nil && errStr != "" {
+			return nil, types.NewError(errors.New(errStr), types.ErrorCodeBadResponse)
 		}
-		if errMsg == "" {
-			errMsg = prediction.Error.Code
+		// Try struct
+		var pe PredictionError
+		if json.Unmarshal(prediction.Error, &pe) == nil {
+			errMsg := pe.Message
+			if errMsg == "" {
+				errMsg = pe.Detail
+			}
+			if errMsg == "" {
+				errMsg = pe.Code
+			}
+			if errMsg != "" {
+				return nil, types.NewError(errors.New(errMsg), types.ErrorCodeBadResponse)
+			}
 		}
-		if errMsg == "" {
-			errMsg = "replicate adaptor: prediction error"
-		}
-		return nil, types.NewError(errors.New(errMsg), types.ErrorCodeBadResponse)
+		return nil, types.NewError(errors.New("replicate adaptor: prediction error"), types.ErrorCodeBadResponse)
 	}
 
 	if prediction.Status != "" && !strings.EqualFold(prediction.Status, "succeeded") {
