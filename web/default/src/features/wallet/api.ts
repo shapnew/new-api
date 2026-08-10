@@ -38,6 +38,7 @@ import type {
   WaffoPaymentResponse,
   WaffoPancakePaymentRequest,
   WaffoPancakePaymentResponse,
+  XunhuPaymentResponse,
 } from './types'
 
 // ============================================================================
@@ -151,6 +152,18 @@ export async function calculateWaffoPancakeAmount(
   request: AmountRequest
 ): Promise<AmountResponse> {
   const res = await api.post('/api/user/waffo-pancake/amount', request, {
+    skipBusinessError: true,
+  } as Record<string, unknown>)
+  return res.data
+}
+
+/**
+ * Request Xunhu (WeChat) payment
+ */
+export async function requestXunhuPayment(
+  request: PaymentRequest
+): Promise<XunhuPaymentResponse> {
+  const res = await api.post('/api/user/xunhu/pay', request, {
     skipBusinessError: true,
   } as Record<string, unknown>)
   return res.data

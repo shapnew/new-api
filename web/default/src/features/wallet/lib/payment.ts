@@ -87,6 +87,16 @@ export function isWaffoPancakePayment(paymentType: string): boolean {
 }
 
 /**
+ * Check if payment method is Xunhu (WeChat)
+ *
+ * Xunhu returns a QR code URL instead of form parameters, so it needs
+ * special handling in the payment flow.
+ */
+export function isXunhuPayment(paymentType: string): boolean {
+  return paymentType === PAYMENT_TYPES.XUNHU
+}
+
+/**
  * Get default payment type from topup info
  */
 export function getDefaultPaymentType(topupInfo: TopupInfo | null): string {

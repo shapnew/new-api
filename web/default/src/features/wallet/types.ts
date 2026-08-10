@@ -45,6 +45,11 @@ export type CreemPaymentResponse = ApiResponse<{ checkout_url: string }>
 export type WaffoPaymentResponse = ApiResponse<
   { payment_url?: string } | string
 >
+export type XunhuPaymentResponse = ApiResponse<{
+  url_qrcode?: string
+  url?: string
+  trade_no?: string
+}>
 export type WaffoPancakePaymentResponse = ApiResponse<
   | {
       checkout_url?: string

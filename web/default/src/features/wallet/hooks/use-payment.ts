@@ -25,11 +25,13 @@ import {
   calculateWaffoPancakeAmount,
   requestPayment,
   requestStripePayment,
+  requestXunhuPayment,
   isApiSuccess,
 } from '../api'
 import {
   isStripePayment,
   isWaffoPancakePayment,
+  isXunhuPayment,
   submitPaymentForm,
 } from '../lib'
 
@@ -37,10 +39,17 @@ import {
 // Payment Hook
 // ============================================================================
 
+export interface XunhuQrData {
+  url_qrcode: string
+  url?: string
+  trade_no?: string
+}
+
 export function usePayment() {
   const [amount, setAmount] = useState<number>(0)
   const [calculating, setCalculating] = useState(false)
   const [processing, setProcessing] = useState(false)
+  const [xunhuQrData, setXunhuQrData] = useState<XunhuQrData | null>(null)
 
   // Calculate payment amount
   const calculatePaymentAmount = useCallback(
@@ -82,6 +91,7 @@ export function usePayment() {
         setProcessing(true)
 
         const isStripe = isStripePayment(paymentType)
+        const isXunhu = isXunhuPayment(paymentType)
         const amount = Math.floor(topupAmount)
 
         const response = isStripe
@@ -89,10 +99,15 @@ export function usePayment() {
               amount,
               payment_method: 'stripe',
             })
-          : await requestPayment({
-              amount,
-              payment_method: paymentType,
-            })
+          : isXunhu
+            ? await requestXunhuPayment({
+                amount,
+                payment_method: paymentType,
+              })
+            : await requestPayment({
+                amount,
+                payment_method: paymentType,
+              })
 
         if (!isApiSuccess(response)) {
           toast.error(response.message || i18next.t('Payment request failed'))
@@ -106,8 +121,26 @@ export function usePayment() {
           return true
         }
 
-        // Handle non-Stripe payment
-        if (!isStripe && response.data) {
+        // Handle Xunhu payment - return QR code URL for dialog display
+        if (isXunhu && response.data) {
+          const xunhuData = response.data as {
+            url_qrcode?: string
+            url?: string
+            trade_no?: string
+          }
+          if (xunhuData.url_qrcode) {
+            setXunhuQrData({
+              url_qrcode: xunhuData.url_qrcode,
+              url: xunhuData.url,
+              trade_no: xunhuData.trade_no,
+            })
+            toast.success(i18next.t('Please scan the QR code to complete payment'))
+            return true
+          }
+        }
+
+        // Handle non-Stripe, non-Xunhu payment
+        if (!isStripe && !isXunhu && response.data) {
           const url = (response as unknown as { url?: string }).url
           if (url) {
             submitPaymentForm(url, response.data)
@@ -134,5 +167,7 @@ export function usePayment() {
     calculatePaymentAmount,
     processPayment,
     setAmount,
+    xunhuQrData,
+    setXunhuQrData,
   }
 }

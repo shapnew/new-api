@@ -26,6 +26,12 @@ import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
@@ -90,6 +96,8 @@ export function Wallet(props: WalletProps) {
     processing,
     calculatePaymentAmount,
     processPayment,
+    xunhuQrData,
+    setXunhuQrData,
   } = usePayment()
   const {
     affiliateLink,
@@ -360,6 +368,33 @@ export function Wallet(props: WalletProps) {
         product={selectedCreemProduct}
         processing={creemProcessing}
       />
+
+      <Dialog
+        open={!!xunhuQrData}
+        onOpenChange={(open) => {
+          if (!open) setXunhuQrData(null)
+        }}
+      >
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>{t('WeChat Pay')}</DialogTitle>
+          </DialogHeader>
+          <div className='flex flex-col items-center space-y-4'>
+            {xunhuQrData?.url_qrcode && (
+              <img
+                src={xunhuQrData.url_qrcode}
+                alt='WeChat QR Code'
+                className='h-64 w-64 rounded-lg border'
+              />
+            )}
+            <p className='text-muted-foreground text-center text-sm'>
+              {t(
+                'Please scan the QR code with WeChat to complete payment. On mobile, long-press to save or screenshot and use WeChat "Scan - Album" to pay.'
+              )}
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

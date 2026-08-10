@@ -34,6 +34,7 @@ const (
 
 const (
 	PaymentProviderEpay         = "epay"
+	PaymentProviderXunhu        = "xunhu"
 	PaymentProviderStripe       = "stripe"
 	PaymentProviderCreem        = "creem"
 	PaymentProviderWaffo        = "waffo"
