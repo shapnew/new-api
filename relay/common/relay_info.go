@@ -78,6 +78,7 @@ type ChannelMeta struct {
 	UpstreamModelName    string
 	IsModelMapped        bool
 	SupportStreamOptions bool // 是否支持流式选项
+	EmbedFormat          string
 }
 
 type TokenCountMeta struct {
@@ -209,6 +210,7 @@ func (info *RelayInfo) InitChannelMeta(c *gin.Context) {
 		UpstreamModelName:    common.GetContextKeyString(c, constant.ContextKeyOriginalModel),
 		IsModelMapped:        false,
 		SupportStreamOptions: false,
+		EmbedFormat:          common.GetContextKeyString(c, constant.ContextKeyChannelEmbedFormat),
 	}
 
 	if channelType == constant.ChannelTypeAzure {
