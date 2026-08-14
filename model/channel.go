@@ -568,6 +568,12 @@ func (channel *Channel) Update() error {
 	if err != nil {
 		return err
 	}
+	// GORM Updates(struct) skips zero-value fields. Force-write embed_format
+	// so that clearing it back to "" is persisted correctly.
+	err = DB.Model(channel).Update("embed_format", channel.EmbedFormat).Error
+	if err != nil {
+		return err
+	}
 	DB.Model(channel).First(channel, "id = ?", channel.Id)
 	err = channel.UpdateAbilities(nil)
 	return err
