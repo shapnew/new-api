@@ -2,11 +2,15 @@ package dashscope
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 )
 
-const EmbeddingEndpoint = "/v1/embeddings/text_embeddings"
+const (
+	TextEmbeddingEndpoint      = "/v1/embeddings/text_embeddings"
+	MultimodalEmbeddingEndpoint = "/v1/embeddings/multimodal-embeddings"
+)
 
 // dashscopeRequest is the native Dashscope embedding request format.
 type dashscopeRequest struct {
@@ -52,12 +56,22 @@ type openaiUsage struct {
 	TotalTokens  int `json:"total_tokens"`
 }
 
+// IsMultimodalModel checks if a model name indicates a multimodal embedding
+// model that should use the /v1/embeddings/multimodal-embeddings endpoint.
+func IsMultimodalModel(model string) bool {
+	lower := strings.ToLower(model)
+	return strings.Contains(lower, "multimodal") ||
+		strings.Contains(lower, "vl") ||
+		strings.Contains(lower, "vision")
+}
+
 // ConvertRequest transforms an OpenAI-format embedding request body into
 // Dashscope native format and returns the Dashscope-specific endpoint path.
+// endpoint should be TextEmbeddingEndpoint or MultimodalEmbeddingEndpoint.
 //
 // OpenAI:  {"model":"text-embedding-v4", "input":"hello"}
 // Dashscope: {"model":"text-embedding-v4", "input":{"texts":["hello"]}}
-func ConvertRequest(body []byte) ([]byte, string, error) {
+func ConvertRequest(body []byte, endpoint string) ([]byte, string, error) {
 	var raw struct {
 		Model string `json:"model"`
 		Input any    `json:"input"`
@@ -89,7 +103,10 @@ func ConvertRequest(body []byte) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", fmt.Errorf("dashscope: failed to marshal request: %w", err)
 	}
-	return out, EmbeddingEndpoint, nil
+	if endpoint == "" {
+		endpoint = TextEmbeddingEndpoint
+	}
+	return out, endpoint, nil
 }
 
 // ConvertResponse transforms a Dashscope native embedding response into
