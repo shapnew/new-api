@@ -54,6 +54,7 @@ func EmbeddingHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *
 		if err != nil {
 			return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
 		}
+		logger.LogDebug(c, "dashscope embedding: base_url=%s endpoint=%s", info.ChannelBaseUrl, endpoint)
 		info.RequestURLPath = endpoint
 		jsonData = converted
 	} else {
