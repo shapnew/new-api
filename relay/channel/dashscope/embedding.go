@@ -24,7 +24,7 @@ type dashscopeResponse struct {
 		Embeddings []dashscopeEmbedding `json:"embeddings"`
 	} `json:"output"`
 	Usage struct {
-		TokenCount int `json:"token_count"`
+		TokenCount int `json:"total_tokens"`
 	} `json:"usage"`
 }
 
@@ -95,7 +95,7 @@ func ConvertRequest(body []byte) ([]byte, string, error) {
 // ConvertResponse transforms a Dashscope native embedding response into
 // OpenAI-format response.
 //
-// Dashscope: {"output":{"embeddings":[{"embedding":[...],"text_index":0}]}, "usage":{"token_count":47}}
+// Dashscope: {"output":{"embeddings":[{"embedding":[...],"text_index":0}]}, "usage":{"total_tokens":47}}
 // OpenAI:    {"object":"list","data":[{"object":"embedding","embedding":[...],"index":0}], "usage":{"total_tokens":47}}
 func ConvertResponse(body []byte, model string) ([]byte, error) {
 	var dsResp dashscopeResponse
