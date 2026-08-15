@@ -50,15 +50,11 @@ func EmbeddingHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *
 		if err != nil {
 			return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
 		}
-		endpoint := dashscope.TextEmbeddingEndpoint
-		if dashscope.IsMultimodalModel(info.UpstreamModelName) {
-			endpoint = dashscope.MultimodalEmbeddingEndpoint
-		}
-		converted, finalEndpoint, err := dashscope.ConvertRequest(reqBody, endpoint)
+		converted, endpoint, err := dashscope.ConvertRequest(reqBody)
 		if err != nil {
 			return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
 		}
-		info.RequestURLPath = finalEndpoint
+		info.RequestURLPath = endpoint
 		jsonData = converted
 	} else {
 		convertedRequest, err := adaptor.ConvertEmbeddingRequest(c, info, *request)

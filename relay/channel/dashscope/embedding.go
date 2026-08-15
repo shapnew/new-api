@@ -65,13 +65,31 @@ func IsMultimodalModel(model string) bool {
 		strings.Contains(lower, "vision")
 }
 
+// hasMediaContent checks if any input string looks like a media URL
+// (image/video), indicating a multimodal embedding request.
+func hasMediaContent(texts []string) bool {
+	for _, t := range texts {
+		lower := strings.ToLower(t)
+		if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+			// Check for common media extensions
+			for _, ext := range []string{".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".mp4", ".avi", ".mov", ".svg"} {
+				if strings.Contains(lower, ext) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // ConvertRequest transforms an OpenAI-format embedding request body into
 // Dashscope native format and returns the Dashscope-specific endpoint path.
-// endpoint should be TextEmbeddingEndpoint or MultimodalEmbeddingEndpoint.
+// The endpoint is auto-selected: multimodal content → multimodal endpoint,
+// otherwise → text endpoint.
 //
 // OpenAI:  {"model":"text-embedding-v4", "input":"hello"}
 // Dashscope: {"model":"text-embedding-v4", "input":{"texts":["hello"]}}
-func ConvertRequest(body []byte, endpoint string) ([]byte, string, error) {
+func ConvertRequest(body []byte) ([]byte, string, error) {
 	var raw struct {
 		Model string `json:"model"`
 		Input any    `json:"input"`
@@ -94,6 +112,11 @@ func ConvertRequest(body []byte, endpoint string) ([]byte, string, error) {
 		return nil, "", fmt.Errorf("dashscope: unsupported input type %T", raw.Input)
 	}
 
+	endpoint := TextEmbeddingEndpoint
+	if hasMediaContent(texts) || IsMultimodalModel(raw.Model) {
+		endpoint = MultimodalEmbeddingEndpoint
+	}
+
 	req := dashscopeRequest{
 		Model: raw.Model,
 		Input: dashscopeInput{Texts: texts},
@@ -102,9 +125,6 @@ func ConvertRequest(body []byte, endpoint string) ([]byte, string, error) {
 	out, err := common.Marshal(req)
 	if err != nil {
 		return nil, "", fmt.Errorf("dashscope: failed to marshal request: %w", err)
-	}
-	if endpoint == "" {
-		endpoint = TextEmbeddingEndpoint
 	}
 	return out, endpoint, nil
 }
