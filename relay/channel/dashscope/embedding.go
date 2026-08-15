@@ -9,7 +9,7 @@ import (
 
 const (
 	TextEmbeddingEndpoint      = "/v1/embeddings/text_embeddings"
-	MultimodalEmbeddingEndpoint = "/v1/embeddings/multimodal-embeddings"
+	MultimodalEmbeddingEndpoint = "/v1/embeddings/multimodal_embeddings"
 )
 
 // dashscopeRequest is the native Dashscope embedding request format.
