@@ -12,14 +12,14 @@ const (
 	MultimodalEmbeddingEndpoint = "/v1/embeddings/multimodal_embeddings"
 )
 
-// dashscopeRequest is the native Dashscope embedding request format.
-type dashscopeRequest struct {
-	Model string         `json:"model"`
-	Input dashscopeInput `json:"input"`
+// dashscopeMultimodalRequest is the native Dashscope multimodal embedding request format.
+type dashscopeMultimodalRequest struct {
+	Model string                    `json:"model"`
+	Input dashscopeMultimodalInput  `json:"input"`
 }
 
-type dashscopeInput struct {
-	Texts []string `json:"texts"`
+type dashscopeMultimodalInput struct {
+	Contents []any `json:"contents"`
 }
 
 // dashscopeResponse is the native Dashscope embedding response format.
@@ -82,13 +82,26 @@ func hasMediaContent(texts []string) bool {
 	return false
 }
 
+// stripModelPrefix removes common provider prefixes like "aliyun/" from model names.
+// e.g. "aliyun/qwen3-vl-embedding" → "qwen3-vl-embedding"
+func stripModelPrefix(model string) string {
+	if idx := strings.Index(model, "/"); idx >= 0 {
+		return model[idx+1:]
+	}
+	return model
+}
+
 // ConvertRequest transforms an OpenAI-format embedding request body into
 // Dashscope native format and returns the Dashscope-specific endpoint path.
-// The endpoint is auto-selected: multimodal content → multimodal endpoint,
-// otherwise → text endpoint.
+// All inputs are converted to Dashscope's "contents" format.
 //
-// OpenAI:  {"model":"text-embedding-v4", "input":"hello"}
-// Dashscope: {"model":"text-embedding-v4", "input":{"texts":["hello"]}}
+// Text input:
+//   OpenAI:    {"model":"text-embedding-v4", "input":"hello"}
+//   Dashscope: {"model":"text-embedding-v4", "input":{"contents":[{"text":"hello"}]}}
+//
+// Multimodal input:
+//   OpenAI:    {"model":"qwen3-vl", "input":[{"text":"hello"}, {"image":"url"}]}
+//   Dashscope: {"model":"qwen3-vl", "input":{"contents":[{"text":"hello"}, {"image":"url"}]}}
 func ConvertRequest(body []byte) ([]byte, string, error) {
 	var raw struct {
 		Model string `json:"model"`
@@ -98,35 +111,68 @@ func ConvertRequest(body []byte) ([]byte, string, error) {
 		return nil, "", fmt.Errorf("dashscope: failed to parse request: %w", err)
 	}
 
-	var texts []string
-	switch v := raw.Input.(type) {
+	model := stripModelPrefix(raw.Model)
+	isMultimodal := IsMultimodalModel(raw.Model)
+
+	switch input := raw.Input.(type) {
 	case string:
-		texts = []string{v}
+		// Pure text string input → wrap in contents format, text endpoint
+		req := dashscopeMultimodalRequest{
+			Model: model,
+			Input: dashscopeMultimodalInput{Contents: []any{
+				map[string]any{"text": input},
+			}},
+		}
+		out, err := common.Marshal(req)
+		if err != nil {
+			return nil, "", fmt.Errorf("dashscope: failed to marshal request: %w", err)
+		}
+		return out, TextEmbeddingEndpoint, nil
+
 	case []any:
-		for _, item := range v {
-			if s, ok := item.(string); ok {
-				texts = append(texts, s)
+		// Check if array contains objects (multimodal) or only strings (text)
+		hasObjects := false
+		var texts []string
+		for _, item := range input {
+			switch v := item.(type) {
+			case string:
+				texts = append(texts, v)
+			case map[string]any:
+				hasObjects = true
 			}
 		}
+
+		if hasObjects || isMultimodal {
+			// Multimodal: use contents format
+			req := dashscopeMultimodalRequest{
+				Model: model,
+				Input: dashscopeMultimodalInput{Contents: input},
+			}
+			out, err := common.Marshal(req)
+			if err != nil {
+				return nil, "", fmt.Errorf("dashscope: failed to marshal request: %w", err)
+			}
+			return out, MultimodalEmbeddingEndpoint, nil
+		}
+
+		// Pure text array → text endpoint, wrap each in contents format
+		var contents []any
+		for _, t := range texts {
+			contents = append(contents, map[string]any{"text": t})
+		}
+		req := dashscopeMultimodalRequest{
+			Model: model,
+			Input: dashscopeMultimodalInput{Contents: contents},
+		}
+		out, err := common.Marshal(req)
+		if err != nil {
+			return nil, "", fmt.Errorf("dashscope: failed to marshal request: %w", err)
+		}
+		return out, TextEmbeddingEndpoint, nil
+
 	default:
 		return nil, "", fmt.Errorf("dashscope: unsupported input type %T", raw.Input)
 	}
-
-	endpoint := TextEmbeddingEndpoint
-	if hasMediaContent(texts) || IsMultimodalModel(raw.Model) {
-		endpoint = MultimodalEmbeddingEndpoint
-	}
-
-	req := dashscopeRequest{
-		Model: raw.Model,
-		Input: dashscopeInput{Texts: texts},
-	}
-
-	out, err := common.Marshal(req)
-	if err != nil {
-		return nil, "", fmt.Errorf("dashscope: failed to marshal request: %w", err)
-	}
-	return out, endpoint, nil
 }
 
 // ConvertResponse transforms a Dashscope native embedding response into
