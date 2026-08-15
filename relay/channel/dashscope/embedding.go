@@ -117,7 +117,8 @@ func ConvertResponse(body []byte, model string) ([]byte, error) {
 		Data:   data,
 		Model:  model,
 		Usage: openaiUsage{
-			TotalTokens: dsResp.Usage.TokenCount,
+			PromptTokens: dsResp.Usage.TokenCount,
+			TotalTokens:  dsResp.Usage.TokenCount,
 		},
 	}
 
