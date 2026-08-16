@@ -87,23 +87,6 @@ func IsMultimodalModel(model string) bool {
 		strings.Contains(lower, "vision")
 }
 
-// hasMediaContent checks if any input string looks like a media URL
-// (image/video), indicating a multimodal embedding request.
-func hasMediaContent(texts []string) bool {
-	for _, t := range texts {
-		lower := strings.ToLower(t)
-		if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
-			// Check for common media extensions
-			for _, ext := range []string{".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".mp4", ".avi", ".mov", ".svg"} {
-				if strings.Contains(lower, ext) {
-					return true
-				}
-			}
-		}
-	}
-	return false
-}
-
 // stripModelPrefix removes common provider prefixes like "aliyun/" from model names.
 // e.g. "aliyun/qwen3-vl-embedding" → "qwen3-vl-embedding"
 func stripModelPrefix(model string) string {

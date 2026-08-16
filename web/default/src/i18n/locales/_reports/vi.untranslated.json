@@ -1,4 +1,9 @@
 {
   "Configure commission toggle, levels, settlement and anti-fraud": "Configure commission toggle, levels, settlement and anti-fraud",
-  "Manage commission rates, thresholds and limits": "Manage commission rates, thresholds and limits"
+  "Manage commission rates, thresholds and limits": "Manage commission rates, thresholds and limits",
+  "Configure per-model endpoint and format override rules": "Configure per-model endpoint and format override rules",
+  "When enabled, matching models will use the configured endpoint and converters instead of the default path": "When enabled, matching models will use the configured endpoint and converters instead of the default path",
+  "Match supports: exact \"name\", \"prefix:xxx\", \"contains:xxx\". relay_format: embedding, rerank or openai_image (generations only).": "Match supports: exact \"name\", \"prefix:xxx\", \"contains:xxx\". relay_format: embedding, rerank or openai_image (generations only).",
+  "Simulate a lookup by model name and inspect per-rule matching, endpoint decision and request shaping. No upstream request is sent.": "Simulate a lookup by model name and inspect per-rule matching, endpoint decision and request shaping. No upstream request is sent.",
+  "Please enter a model name": "Please enter a model name"
 }

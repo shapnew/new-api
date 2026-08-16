@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/logger"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relay/endpointmap"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
@@ -41,8 +42,45 @@ func RerankHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 	}
 	adaptor.Init(info)
 
+	// 可配置的「模型 → 端点/格式」映射表：命中则表优先（包括优先于 passthrough，
+	// 管理员显式配置了塑形规则时以规则为准）；未命中/关闭走原有逻辑（零回归）
+	resolved, _ := endpointmap.Resolve(c.Request.Context(), string(info.RelayFormat), info.ChannelType, request.Model)
+
 	var requestBody io.Reader
-	if model_setting.GetGlobalSettings().PassThroughRequestEnabled || info.ChannelSetting.PassThroughBodyEnabled {
+	if resolved != nil {
+		jsonData, err := common.Marshal(request)
+		if err != nil {
+			return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
+		}
+		if resolved.RequestConverter != nil {
+			converted, endpointOverride, err := resolved.RequestConverter(jsonData, request.Model)
+			if err != nil {
+				return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
+			}
+			if resolved.Endpoint != "" {
+				info.RequestURLPath = resolved.Endpoint
+			} else if endpointOverride != "" {
+				info.RequestURLPath = endpointOverride
+			}
+			jsonData = converted
+		}
+
+		// apply param override
+		if len(info.ParamOverride) > 0 {
+			jsonData, err = relaycommon.ApplyParamOverrideWithRelayInfo(jsonData, info)
+			if err != nil {
+				return newAPIErrorFromParamOverride(err)
+			}
+		}
+
+		body, size, closer, err := relaycommon.NewOutboundJSONBody(jsonData)
+		if err != nil {
+			return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
+		}
+		defer closer.Close()
+		info.UpstreamRequestBodySize = size
+		requestBody = body
+	} else if model_setting.GetGlobalSettings().PassThroughRequestEnabled || info.ChannelSetting.PassThroughBodyEnabled {
 		storage, err := common.GetBodyStorage(c)
 		if err != nil {
 			return types.NewErrorWithStatusCode(err, types.ErrorCodeReadRequestBodyFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
@@ -95,6 +133,12 @@ func RerankHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		}
 	}
 
+	// 映射表命中且配置了响应转换器：字节级转换后写回客户端。
+	// 表优先于 adaptor.DoResponse，避免请求/响应两侧使用不同转换来源。
+	if resolved != nil && resolved.ResponseConverter != nil {
+		return handleConvertedRerankResponse(c, httpResp, info, request, resolved)
+	}
+
 	usage, newAPIError := adaptor.DoResponse(c, httpResp, info)
 	if newAPIError != nil {
 		// reset status code 重置状态码
@@ -102,5 +146,37 @@ func RerankHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		return newAPIError
 	}
 	service.PostTextConsumeQuota(c, info, usage.(*dto.Usage), nil)
+	return nil
+}
+
+// handleConvertedRerankResponse is the endpointmap counterpart for rerank,
+// driven by the rule's response converter, with usage safety net.
+func handleConvertedRerankResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo, request *dto.RerankRequest, resolved *endpointmap.Resolved) *types.NewAPIError {
+	responseBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return types.NewError(err, types.ErrorCodeReadResponseBodyFailed)
+	}
+	_ = resp.Body.Close()
+
+	converted, err := resolved.ResponseConverter(responseBody, request.Model)
+	if err != nil {
+		return types.NewError(err, types.ErrorCodeBadResponseBody)
+	}
+
+	c.Writer.Header().Set("Content-Type", "application/json")
+	c.Writer.WriteHeader(http.StatusOK)
+	_, _ = c.Writer.Write(converted)
+
+	var usageResp struct {
+		Usage dto.Usage `json:"usage"`
+	}
+	usage := &usageResp.Usage
+	if err := common.Unmarshal(converted, &usageResp); err != nil || (usage.PromptTokens == 0 && usage.TotalTokens == 0) {
+		logger.LogError(c.Request.Context(), fmt.Sprintf(
+			"endpointmap: rule %q (model %s) rerank response converter produced no usage, billing by estimated input tokens", resolved.RuleName, request.Model))
+		usage.PromptTokens = service.CountTokenInput(request.GetTokenCountMeta().CombineText, request.Model)
+		usage.TotalTokens = usage.PromptTokens
+	}
+	service.PostTextConsumeQuota(c, info, usage, nil)
 	return nil
 }

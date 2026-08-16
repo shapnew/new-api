@@ -12,6 +12,8 @@ import (
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/logger"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	relayconstant "github.com/QuantumNous/new-api/relay/constant"
+	"github.com/QuantumNous/new-api/relay/endpointmap"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
@@ -44,9 +46,50 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 	}
 	adaptor.Init(info)
 
+	// 可配置的「模型 → 端点/格式」映射表：命中则表优先（包括优先于 passthrough）。
+	// images/edits 是 multipart 表单，不属于字节级 JSON 转换的范围，明确跳过。
+	var resolved *endpointmap.Resolved
+	if info.RelayMode != relayconstant.RelayModeImagesEdits {
+		resolved, _ = endpointmap.Resolve(c.Request.Context(), string(info.RelayFormat), info.ChannelType, request.Model)
+	}
+
 	var requestBody io.Reader
 
-	if model_setting.GetGlobalSettings().PassThroughRequestEnabled || info.ChannelSetting.PassThroughBodyEnabled {
+	if resolved != nil {
+		jsonData, err := common.Marshal(request)
+		if err != nil {
+			return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
+		}
+		if resolved.RequestConverter != nil {
+			converted, endpointOverride, err := resolved.RequestConverter(jsonData, request.Model)
+			if err != nil {
+				return types.NewError(err, types.ErrorCodeConvertRequestFailed)
+			}
+			if resolved.Endpoint != "" {
+				info.RequestURLPath = resolved.Endpoint
+			} else if endpointOverride != "" {
+				info.RequestURLPath = endpointOverride
+			}
+			jsonData = converted
+		}
+
+		// apply param override
+		if len(info.ParamOverride) > 0 {
+			jsonData, err = relaycommon.ApplyParamOverrideWithRelayInfo(jsonData, info)
+			if err != nil {
+				return newAPIErrorFromParamOverride(err)
+			}
+		}
+
+		logger.LogDebug(c, "image request body (endpointmap): %s", jsonData)
+		body, size, closer, err := relaycommon.NewOutboundJSONBody(jsonData)
+		if err != nil {
+			return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
+		}
+		defer closer.Close()
+		info.UpstreamRequestBodySize = size
+		requestBody = body
+	} else if model_setting.GetGlobalSettings().PassThroughRequestEnabled || info.ChannelSetting.PassThroughBodyEnabled {
 		storage, err := common.GetBodyStorage(c)
 		if err != nil {
 			return types.NewErrorWithStatusCode(err, types.ErrorCodeReadRequestBodyFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
@@ -111,11 +154,32 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 		}
 	}
 
-	usage, newAPIError := adaptor.DoResponse(c, httpResp, info)
-	if newAPIError != nil {
-		// reset status code 重置状态码
-		service.ResetStatusCode(newAPIError, statusCodeMappingStr)
-		return newAPIError
+	// 映射表命中且配置了响应转换器：字节级转换后写回客户端。
+	// image 计费基于 PriceData（尺寸/质量/数量）而非 usage，转换响应缺 usage
+	// 不影响扣费，下方原有的 1-token 兜底逻辑继续生效。
+	var usage any
+	if resolved != nil && resolved.ResponseConverter != nil {
+		responseBody, err := io.ReadAll(httpResp.Body)
+		if err != nil {
+			return types.NewError(err, types.ErrorCodeReadResponseBodyFailed)
+		}
+		_ = httpResp.Body.Close()
+
+		converted, err := resolved.ResponseConverter(responseBody, request.Model)
+		if err != nil {
+			return types.NewError(err, types.ErrorCodeBadResponseBody)
+		}
+		c.Writer.Header().Set("Content-Type", "application/json")
+		c.Writer.WriteHeader(http.StatusOK)
+		_, _ = c.Writer.Write(converted)
+		usage = &dto.Usage{}
+	} else {
+		usage, newAPIError = adaptor.DoResponse(c, httpResp, info)
+		if newAPIError != nil {
+			// reset status code 重置状态码
+			service.ResetStatusCode(newAPIError, statusCodeMappingStr)
+			return newAPIError
+		}
 	}
 
 	imageN := uint(1)
