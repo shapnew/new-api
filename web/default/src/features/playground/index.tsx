@@ -23,6 +23,7 @@ import { PlaygroundInput } from './components/input/playground-input'
 import { ModeSwitcher, CATEGORY_TO_MODE } from './components/mode-switcher'
 import { ImageGenPanel } from './components/image-gen-panel'
 import { VideoGenPanel } from './components/video-gen-panel'
+import { ProbeButton } from './components/probe-button'
 import { usePlaygroundPricing, modelCategory, formatPriceBadge } from './hooks/use-playground-pricing'
 import type { PlaygroundMode } from './components/mode-switcher'
 import {
@@ -119,14 +120,17 @@ export function Playground() {
       <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
         <div className='flex items-center justify-between border-b px-4 py-2'>
           <ModeSwitcher activeMode={activeMode} onModeChange={handleModeChange} enabledModes={enabledModes} />
-          <select
-            className='border-input bg-background h-8 rounded border px-2 text-sm'
-            value={config.model}
-            onChange={(e) => handleModelChange(e.target.value)}
-          >
-            <option value=''>{t('Select model')}</option>
-            {models.map((m) => <option key={m.value} value={m.value}>{m.value}</option>)}
-          </select>
+          <div className='flex items-center gap-1'>
+            <select
+              className='border-input bg-background h-8 rounded border px-2 text-sm'
+              value={config.model}
+              onChange={(e) => handleModelChange(e.target.value)}
+            >
+              <option value=''>{t('Select model')}</option>
+              {models.map((m) => <option key={m.value} value={m.value}>{m.value}</option>)}
+            </select>
+            <ProbeButton model={config.model} />
+          </div>
         </div>
 
         {activeMode === 'chat' && (
