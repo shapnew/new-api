@@ -29,5 +29,15 @@
   "Shaped request body (preview)": "Shaped request body (preview)",
   "Convertible": "Convertible",
   "Endpoint-only": "Endpoint-only",
-  "Match supports: exact \"name\", \"prefix:xxx\", \"contains:xxx\". Convertible formats (embedding, rerank, openai_image) allow converters; endpoint-only formats (openai/claude/gemini/audio/realtime) only allow endpoint rewrite — no byte-level transformation, safe for streaming.": "Match supports: exact \"name\", \"prefix:xxx\", \"contains:xxx\". Convertible formats (embedding, rerank, openai_image) allow converters; endpoint-only formats (openai/claude/gemini/audio/realtime) only allow endpoint rewrite — no byte-level transformation, safe for streaming."
+  "Match supports: exact \"name\", \"prefix:xxx\", \"contains:xxx\". Convertible formats (embedding, rerank, openai_image) allow converters; endpoint-only formats (openai/claude/gemini/audio/realtime) only allow endpoint rewrite — no byte-level transformation, safe for streaming.": "Match supports: exact \"name\", \"prefix:xxx\", \"contains:xxx\". Convertible formats (embedding, rerank, openai_image) allow converters; endpoint-only formats (openai/claude/gemini/audio/realtime) only allow endpoint rewrite — no byte-level transformation, safe for streaming.",
+  "Select model": "Select model",
+  "Generate": "Generate",
+  "Generate video": "Generate video",
+  "Describe the image you want to generate...": "Describe the image you want to generate...",
+  "Describe the video you want to generate...": "Describe the video you want to generate...",
+  "Quality": "Quality",
+  "Request details": "Request details",
+  "Dismiss": "Dismiss",
+  "Probe result": "Probe result",
+  "Connected": "Connected"
 }
