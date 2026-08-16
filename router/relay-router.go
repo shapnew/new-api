@@ -120,6 +120,17 @@ func SetRelayRouter(router *gin.Engine) {
 		httpRouter.POST("/embeddings", func(c *gin.Context) {
 			controller.Relay(c, types.RelayFormatEmbedding)
 		})
+		// multimodal embeddings 端点支持
+		httpRouter.POST("/embeddings/multimodal_embeddings", func(c *gin.Context) {
+			controller.Relay(c, types.RelayFormatEmbedding)
+		})
+		httpRouter.POST("/embeddings/multimodal-embeddings", func(c *gin.Context) {
+			controller.Relay(c, types.RelayFormatEmbedding)
+		})
+		// text embeddings 端点支持
+		httpRouter.POST("/embeddings/text_embeddings", func(c *gin.Context) {
+			controller.Relay(c, types.RelayFormatEmbedding)
+		})
 
 		// audio related routes
 		httpRouter.POST("/audio/transcriptions", func(c *gin.Context) {

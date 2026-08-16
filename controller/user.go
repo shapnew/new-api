@@ -181,6 +181,21 @@ type registerRequest struct {
 	Aff string `json:"aff"`
 }
 
+// CheckIPRegistrationLimit 检查同IP注册数量限制，超过限制返回 true
+func CheckIPRegistrationLimit(c *gin.Context) bool {
+	clientIP := c.ClientIP()
+	if clientIP == "" {
+		return false
+	}
+	var ipCount int64
+	model.DB.Unscoped().Model(&model.User{}).Where("register_ip = ?", clientIP).Count(&ipCount)
+	if ipCount >= 2 {
+		common.SysLog(fmt.Sprintf("注册被拒绝：IP %s 已注册 %d 个账号", clientIP, ipCount))
+		return true
+	}
+	return false
+}
+
 func Register(c *gin.Context) {
 	if !common.RegisterEnabled {
 		common.ApiErrorI18n(c, i18n.MsgUserRegisterDisabled)
@@ -223,6 +238,11 @@ func Register(c *gin.Context) {
 	}
 	if exist {
 		common.ApiErrorI18n(c, i18n.MsgUserExists)
+		return
+	}
+	// 同IP注册限制
+	if CheckIPRegistrationLimit(c) {
+		common.ApiErrorI18n(c, i18n.MsgUserRegisterIPLimitReached)
 		return
 	}
 	affCode := user.AffCode // this code is the inviter's code, not the user's own code

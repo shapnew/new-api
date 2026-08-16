@@ -68,6 +68,8 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) types.
 		if err == nil && userSetting.RatioOverride != nil {
 			override := dto.GetUserModelRatioOverride(userSetting.RatioOverride, relayInfo.OriginModelName)
 			if override > 0 {
+				// 保存原始倍率用于日志展示（用户不可见覆盖倍率）
+				groupRatioInfo.OriginalGroupRatio = groupRatioInfo.GroupRatio
 				groupRatioInfo.GroupRatio = groupRatioInfo.GroupRatio * override
 				if groupRatioInfo.HasSpecialRatio {
 					groupRatioInfo.GroupSpecialRatio = groupRatioInfo.GroupSpecialRatio * override

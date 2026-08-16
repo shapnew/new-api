@@ -18,9 +18,9 @@ type CommissionRule struct {
 	RuleType        string         `json:"rule_type" gorm:"size:20;not null"`                    // percentage/fixed/hybrid
 
 	// 返佣配置
-	Level1Rate      float64        `json:"level1_rate" gorm:"type:decimal(5,4);default:0"`      // 一级返佣比例
-	Level2Rate      float64        `json:"level2_rate" gorm:"type:decimal(5,4);default:0"`      // 二级返佣比例
-	Level3Rate      float64        `json:"level3_rate" gorm:"type:decimal(5,4);default:0"`      // 三级返佣比例
+	Level1Rate      float64        `json:"level1_rate" gorm:"default:0"`      // 一级返佣比例
+	Level2Rate      float64        `json:"level2_rate" gorm:"default:0"`      // 二级返佣比例
+	Level3Rate      float64        `json:"level3_rate" gorm:"default:0"`      // 三级返佣比例
 	FixedAmount     int            `json:"fixed_amount" gorm:"default:0"`                       // 固定返佣金额（仅fixed类型）
 
 	// 限制条件

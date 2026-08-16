@@ -91,6 +91,13 @@ func WeChatAuth(c *gin.Context) {
 		}
 	} else {
 		if common.RegisterEnabled {
+			if CheckIPRegistrationLimit(c) {
+				c.JSON(http.StatusOK, gin.H{
+					"success": false,
+					"message": "同IP注册数量已达上限",
+				})
+				return
+			}
 			user.Username = "wechat_" + strconv.Itoa(model.GetMaxUserId()+1)
 			user.DisplayName = "WeChat User"
 			user.Role = common.RoleCommonUser

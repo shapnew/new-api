@@ -297,6 +297,9 @@ var defaultModelPrice = map[string]float64{
 	"veo-3.0-fast-generate-001":      0.15,
 	"veo-3.1-generate-preview":       0.4,
 	"veo-3.1-fast-generate-preview":  0.15,
+	"real-esrgan-2x":                 0.043,
+	"real-esrgan-4x":                 0.071,
+	"real-esrgan-8x":                 0.143,
 }
 
 var defaultAudioRatio = map[string]float64{

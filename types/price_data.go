@@ -3,9 +3,10 @@ package types
 import "fmt"
 
 type GroupRatioInfo struct {
-	GroupRatio        float64
-	GroupSpecialRatio float64
-	HasSpecialRatio   bool
+	GroupRatio         float64
+	GroupSpecialRatio  float64
+	HasSpecialRatio    bool
+	OriginalGroupRatio float64 // 用于日志展示的原始倍率（不含用户级覆盖）
 }
 
 type PriceData struct {

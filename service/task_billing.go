@@ -42,7 +42,7 @@ func LogTaskConsumption(c *gin.Context, info *relaycommon.RelayInfo) {
 	if info.PriceData.ModelRatio > 0 {
 		other["model_ratio"] = info.PriceData.ModelRatio
 	}
-	other["group_ratio"] = info.PriceData.GroupRatioInfo.GroupRatio
+	other["group_ratio"] = getDisplayGroupRatio(info.PriceData.GroupRatioInfo)
 	if info.PriceData.GroupRatioInfo.HasSpecialRatio {
 		other["user_group_ratio"] = info.PriceData.GroupRatioInfo.GroupSpecialRatio
 	}
@@ -124,7 +124,12 @@ func taskBillingOther(task *model.Task) map[string]interface{} {
 		if bc.ModelRatio > 0 {
 			other["model_ratio"] = bc.ModelRatio
 		}
-		other["group_ratio"] = bc.GroupRatio
+		// 使用原始倍率用于日志展示（如果存在），否则使用当前倍率
+		displayRatio := bc.GroupRatio
+		if bc.OriginalGroupRatio > 0 {
+			displayRatio = bc.OriginalGroupRatio
+		}
+		other["group_ratio"] = displayRatio
 		if len(bc.OtherRatios) > 0 {
 			for k, v := range bc.OtherRatios {
 				other[k] = v

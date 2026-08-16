@@ -257,7 +257,7 @@ func GenerateClaudeOtherInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo,
 func GenerateMjOtherInfo(relayInfo *relaycommon.RelayInfo, priceData types.PriceData) map[string]interface{} {
 	other := make(map[string]interface{})
 	other["model_price"] = priceData.ModelPrice
-	other["group_ratio"] = priceData.GroupRatioInfo.GroupRatio
+	other["group_ratio"] = getDisplayGroupRatio(priceData.GroupRatioInfo)
 	if priceData.GroupRatioInfo.HasSpecialRatio {
 		other["user_group_ratio"] = priceData.GroupRatioInfo.GroupSpecialRatio
 	}
@@ -281,4 +281,13 @@ func InjectTieredBillingInfo(other map[string]interface{}, relayInfo *relaycommo
 	if result != nil {
 		other["matched_tier"] = result.MatchedTier
 	}
+}
+
+// getDisplayGroupRatio 返回用于日志展示的分组倍率
+// 如果存在用户级覆盖，返回原始倍率（用户不可见覆盖倍率）
+func getDisplayGroupRatio(info types.GroupRatioInfo) float64 {
+	if info.OriginalGroupRatio > 0 {
+		return info.OriginalGroupRatio
+	}
+	return info.GroupRatio
 }

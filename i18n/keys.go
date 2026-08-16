@@ -114,6 +114,7 @@ const (
 	MsgUserTelegramNotBound          = "user.telegram_not_bound"
 	MsgUserLinuxDOIdEmpty            = "user.linux_do_id_empty"
 	MsgUserQuotaChangeZero           = "user.quota_change_zero"
+	MsgUserRegisterIPLimitReached    = "user.register_ip_limit_reached"
 )
 
 // Quota related messages
@@ -329,4 +330,17 @@ const (
 	MsgCustomOAuthHasBindings       = "custom_oauth.has_bindings"
 	MsgCustomOAuthBindingNotFound   = "custom_oauth.binding_not_found"
 	MsgCustomOAuthProviderIdInvalid = "custom_oauth.provider_id_field_invalid"
+)
+
+// Upstream error message keys
+const (
+	MsgUpstreamUnsupportedImageFormat = "upstream.unsupported_image_format"
+	MsgUpstreamInvalidImageData       = "upstream.invalid_image_data"
+	MsgUpstreamSafetyRejected         = "upstream.safety_rejected"
+	MsgUpstreamMustNotBeBlank         = "upstream.must_not_be_blank"
+	MsgUpstreamInvalidApiKey          = "upstream.invalid_api_key"
+	MsgUpstreamRateLimit              = "upstream.rate_limit"
+	MsgUpstreamInsufficientQuota      = "upstream.insufficient_quota"
+	MsgUpstreamServerError            = "upstream.server_error"
+	MsgUpstreamModelNotFound          = "upstream.model_not_found"
 )
