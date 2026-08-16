@@ -22,6 +22,7 @@ import { PlaygroundChat } from './components/chat/playground-chat'
 import { PlaygroundInput } from './components/input/playground-input'
 import { ModeSwitcher, CATEGORY_TO_MODE } from './components/mode-switcher'
 import { ImageGenPanel } from './components/image-gen-panel'
+import { VideoGenPanel } from './components/video-gen-panel'
 import { usePlaygroundPricing, modelCategory, formatPriceBadge } from './hooks/use-playground-pricing'
 import type { PlaygroundMode } from './components/mode-switcher'
 import {
@@ -177,8 +178,15 @@ export function Playground() {
         )}
 
         {activeMode === 'video' && (
-          <div className='mx-auto flex w-full max-w-4xl items-center justify-center p-8'>
-            <p className='text-muted-foreground'>Video generation panel — coming soon</p>
+          <div className='mx-auto w-full max-w-4xl overflow-y-auto p-4'>
+            <VideoGenPanel
+              models={models}
+              model={config.model}
+              onModelChange={handleModelChange}
+              group={config.group}
+              priceBadge={priceBadge}
+              pricing={currentModelPricing}
+            />
           </div>
         )}
       </div>
