@@ -298,6 +298,8 @@ func migrateDB() error {
 		&SystemTask{},
 		&SystemTaskLock{},
 		&CasbinRule{},
+		&CommissionRule{},
+		&ModelProbe{},
 		&AuthzRole{},
 		&CommissionLog{},
 		&CommissionRule{},
