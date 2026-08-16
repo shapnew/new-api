@@ -12,6 +12,7 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/relay/channel/gemini"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relay/endpointmap"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
@@ -94,6 +95,12 @@ func GeminiHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 	}
 
 	adaptor.Init(info)
+	// 映射表：命中则仅改出站端点，body/响应不动（endpoint-only，流式安全）。
+	// GeminiChatRequest 没有 Model 字段，用 info.OriginModelName 匹配。
+	resolved, _ := endpointmap.Resolve(c.Request.Context(), string(info.RelayFormat), info.ChannelType, info.OriginModelName)
+	if resolved != nil {
+		info.RequestURLPath = resolved.Endpoint
+	}
 
 	if info.ChannelSetting.SystemPrompt != "" {
 		if request.SystemInstructions == nil {
