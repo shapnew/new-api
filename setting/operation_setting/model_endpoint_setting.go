@@ -26,13 +26,38 @@ type ModelEndpointConfig struct {
 	Rules   []EndpointRule `json:"rules"`
 }
 
-// allowedEndpointRuleFormats 第一版只放行非流式、JSON 进 JSON 出的格式。
-// chat/responses/claude/gemini（流式主战场）以及 audio（二进制响应）、
-// images/edits（multipart 请求）明确排除；images/generations 为 JSON 可纳入。
+// allowedEndpointRuleFormats 所有允许进入映射表的入站格式，分两类：
+//  1. 可转换格式：embedding / rerank / openai_image（JSON 进 JSON 出、非流式），
+//     可配置 request/response converter 做字节级塑形；
+//  2. 仅端点重写格式（EndpointOnlyFormats）：openai / openai_responses / claude / gemini /
+//     openai_audio / openai_realtime，只允许改出站端点，converter 必须为空。
+//     body 与响应（含 SSE 流式）完全不动，天然安全。
 var allowedEndpointRuleFormats = map[string]bool{
-	"embedding":    true,
-	"rerank":       true,
-	"openai_image": true,
+	"embedding":        true,
+	"rerank":           true,
+	"openai_image":     true,
+	"openai":           true,
+	"openai_responses": true,
+	"claude":           true,
+	"gemini":           true,
+	"openai_audio":     true,
+	"openai_realtime":  true,
+}
+
+// EndpointOnlyFormats 这些格式只允许端点重写，不允许配置 converter。
+// 端点重写仅对消费 info.RequestURLPath 的渠道生效（OpenAI 兼容家族）。
+var EndpointOnlyFormats = map[string]bool{
+	"openai":           true,
+	"openai_responses": true,
+	"claude":           true,
+	"gemini":           true,
+	"openai_audio":     true,
+	"openai_realtime":  true,
+}
+
+// IsEndpointOnlyFormat 判断格式是否仅支持端点重写（不允许 converter）。
+func IsEndpointOnlyFormat(format string) bool {
+	return EndpointOnlyFormats[format]
 }
 
 var modelEndpointValue atomic.Value // stores *ModelEndpointConfig; safe for concurrent read/write
@@ -68,13 +93,26 @@ func ParseModelEndpointConfig(jsonString string) (*ModelEndpointConfig, error) {
 			return nil, fmt.Errorf("rule #%d (%s): match must not be empty", i, rule.Name)
 		}
 		if !allowedEndpointRuleFormats[rule.RelayFormat] {
-			return nil, fmt.Errorf("rule #%d (%s): relay_format %q is not supported (allowed: embedding, rerank)", i, rule.Name, rule.RelayFormat)
+			return nil, fmt.Errorf("rule #%d (%s): relay_format %q is not supported (allowed: embedding, rerank, openai_image, openai, openai_responses, claude, gemini, openai_audio, openai_realtime)", i, rule.Name, rule.RelayFormat)
 		}
-		if rule.Endpoint == "" && rule.RequestConverter == "" {
-			return nil, fmt.Errorf("rule #%d (%s): endpoint is empty, so request_converter must be set (content-aware)", i, rule.Name)
-		}
-		if rule.Endpoint != "" && !strings.HasPrefix(rule.Endpoint, "/") {
-			return nil, fmt.Errorf("rule #%d (%s): endpoint must start with '/'", i, rule.Name)
+		// 仅端点重写格式（chat/responses/claude/gemini/audio/realtime）：
+		// 只允许改出站端点，不允许配置 converter——不做任何字节级转换，
+		// 流式 SSE 天然安全，不触碰历史事故区。
+		if EndpointOnlyFormats[rule.RelayFormat] {
+			if rule.Endpoint == "" {
+				return nil, fmt.Errorf("rule #%d (%s): endpoint-only format %q requires a non-empty endpoint", i, rule.Name, rule.RelayFormat)
+			}
+			if rule.RequestConverter != "" || rule.ResponseConverter != "" {
+				return nil, fmt.Errorf("rule #%d (%s): endpoint-only format %q does not allow converters (only endpoint rewrite is supported, no byte-level transformation)", i, rule.Name, rule.RelayFormat)
+			}
+		} else {
+			// 可转换格式：endpoint 留空时必须配 converter
+			if rule.Endpoint == "" && rule.RequestConverter == "" {
+				return nil, fmt.Errorf("rule #%d (%s): endpoint is empty, so request_converter must be set (content-aware)", i, rule.Name)
+			}
+			if rule.Endpoint != "" && !strings.HasPrefix(rule.Endpoint, "/") {
+				return nil, fmt.Errorf("rule #%d (%s): endpoint must start with '/'", i, rule.Name)
+			}
 		}
 	}
 	return &cfg, nil

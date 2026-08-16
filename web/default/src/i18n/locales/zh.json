@@ -5060,6 +5060,9 @@
     "Response converter": "响应转换器",
     "none": "无",
     "content-aware": "内容感知型",
-    "Shaped request body (preview)": "塑形后请求体（预览）"
+    "Shaped request body (preview)": "塑形后请求体（预览）",
+    "Convertible": "可转换格式",
+    "Endpoint-only": "仅端点重写",
+    "Match supports: exact \"name\", \"prefix:xxx\", \"contains:xxx\". Convertible formats (embedding, rerank, openai_image) allow converters; endpoint-only formats (openai/claude/gemini/audio/realtime) only allow endpoint rewrite — no byte-level transformation, safe for streaming.": "匹配支持：精确 \"name\"、\"prefix:xxx\"、\"contains:xxx\"。可转换格式（embedding/rerank/openai_image）可配置转换器；仅端点重写格式（openai/claude/gemini/audio/realtime）只允许改端点，不做字节级转换，流式安全。"
   }
 }

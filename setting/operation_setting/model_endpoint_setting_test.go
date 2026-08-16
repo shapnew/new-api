@@ -32,7 +32,7 @@ func TestParseModelEndpointConfigValidation(t *testing.T) {
 	})
 
 	t.Run("relay_format not allowed", func(t *testing.T) {
-		_, err := ParseModelEndpointConfig(`{"rules":[{"match":"m","relay_format":"openai","endpoint":"/v1/x"}]}`)
+		_, err := ParseModelEndpointConfig(`{"rules":[{"match":"m","relay_format":"chat_completions","endpoint":"/v1/x"}]}`)
 		require.Error(t, err)
 	})
 
@@ -44,6 +44,21 @@ func TestParseModelEndpointConfigValidation(t *testing.T) {
 	t.Run("empty endpoint without converter", func(t *testing.T) {
 		_, err := ParseModelEndpointConfig(`{"rules":[{"match":"m","relay_format":"embedding","endpoint":""}]}`)
 		require.Error(t, err)
+	})
+
+	t.Run("openai endpoint-only: endpoint required", func(t *testing.T) {
+		_, err := ParseModelEndpointConfig(`{"rules":[{"match":"m","relay_format":"openai"}]}`)
+		require.Error(t, err)
+	})
+
+	t.Run("openai endpoint-only: converter forbidden", func(t *testing.T) {
+		_, err := ParseModelEndpointConfig(`{"rules":[{"match":"m","relay_format":"openai","endpoint":"/v1/chat/completions","request_converter":"passthrough"}]}`)
+		require.Error(t, err)
+	})
+
+	t.Run("openai endpoint-only: valid", func(t *testing.T) {
+		_, err := ParseModelEndpointConfig(`{"rules":[{"match":"m","relay_format":"openai","endpoint":"/v1/chat/completions"}]}`)
+		require.NoError(t, err)
 	})
 }
 

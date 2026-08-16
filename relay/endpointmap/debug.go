@@ -14,6 +14,7 @@ type DebugRuleTrace struct {
 	Match             string `json:"match"`
 	MatchKind         string `json:"match_kind"` // exact / prefix / contains
 	RelayFormat       string `json:"relay_format"`
+	EndpointOnly      bool   `json:"endpoint_only"`  // 只允许端点重写，不允许 converter
 	FormatMatch       bool   `json:"format_match"`
 	ChannelConfigured int    `json:"channel_configured"` // 0 = 不限
 	ChannelMatch      bool   `json:"channel_match"`
@@ -25,16 +26,16 @@ type DebugRuleTrace struct {
 
 // DebugConvertResult 转换器解析与塑形预览。
 type DebugConvertResult struct {
-	RequestConverterName   string `json:"request_converter_name"`
-	RequestConverterFound  bool   `json:"request_converter_found"`
-	ContentAware           bool   `json:"content_aware"`
-	ResponseConverterName  string `json:"response_converter_name"`
-	ResponseConverterFound bool   `json:"response_converter_found"`
-	EndpointInTable        string `json:"endpoint_in_table"`
-	EndpointFromConverter  string `json:"endpoint_from_converter"`
-	FinalEndpoint          string `json:"final_endpoint"`
-	EndpointSource         string `json:"endpoint_source"` // table / converter / default
-	// 塑形预览：sample_body 非空且配置了请求转换器时给出转换后 body
+	RequestConverterName  string `json:"request_converter_name"`
+	RequestConverterFound bool   `json:"request_converter_found"`
+	ContentAware          bool   `json:"content_aware"`
+	ResponseConverterName string `json:"response_converter_name"`
+	ResponseConverterFound bool  `json:"response_converter_found"`
+	EndpointOnly          bool   `json:"endpoint_only"` // 只允许端点重写，无 converter
+	EndpointInTable       string `json:"endpoint_in_table"`
+	EndpointFromConverter string `json:"endpoint_from_converter"`
+	FinalEndpoint         string `json:"final_endpoint"`
+	EndpointSource        string `json:"endpoint_source"` // table / converter / default
 	SampleBody    string `json:"sample_body,omitempty"`
 	ConvertedBody string `json:"converted_body,omitempty"`
 	ConvertError  string `json:"convert_error,omitempty"`
@@ -80,6 +81,7 @@ func DebugResolve(ctx context.Context, relayFormat string, channelType int, mode
 			Match:             rule.Match,
 			MatchKind:         kind,
 			RelayFormat:       rule.RelayFormat,
+			EndpointOnly:      operation_setting.IsEndpointOnlyFormat(rule.RelayFormat),
 			FormatMatch:       rule.RelayFormat == relayFormat,
 			ChannelConfigured: rule.ChannelType,
 			ChannelMatch:      rule.ChannelType == 0 || rule.ChannelType == channelType,
@@ -94,6 +96,9 @@ func DebugResolve(ctx context.Context, relayFormat string, channelType int, mode
 			trace.Notes = fmt.Sprintf("规则限定 channel_type=%d，请求 channel_type=%d", rule.ChannelType, channelType)
 		case !trace.ModelMatch:
 			trace.Notes = fmt.Sprintf("模型名 %q 不匹配 %s", model, rule.Match)
+		case trace.EndpointOnly && (rule.RequestConverter != "" || rule.ResponseConverter != ""):
+			// endpoint-only 格式配了 converter → 配置违规，fail-safe 不命中
+			trace.Notes = fmt.Sprintf("endpoint-only 格式 %q 不允许 converter（request=%q, response=%q）", rule.RelayFormat, rule.RequestConverter, rule.ResponseConverter)
 		default:
 			trace.PriorityBucket = kind
 			buckets[kind] = append(buckets[kind], i)
@@ -125,6 +130,7 @@ func DebugResolve(ctx context.Context, relayFormat string, channelType int, mode
 		RequestConverterName:  rule.RequestConverter,
 		ResponseConverterName: rule.ResponseConverter,
 		EndpointInTable:       rule.Endpoint,
+		EndpointOnly:          operation_setting.IsEndpointOnlyFormat(rule.RelayFormat),
 	}
 
 	mu.RLock()

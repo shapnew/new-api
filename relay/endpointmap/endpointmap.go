@@ -175,6 +175,15 @@ func Resolve(ctx context.Context, relayFormat string, channelType int, model str
 
 	mu.RLock()
 	defer mu.RUnlock()
+	// endpoint-only 格式（chat/responses/claude/gemini/audio/realtime）不允许 converter——
+	// 如果配置绕过校验带了 converter，LogError 并 fail-safe 不命中（走原路）。
+	if operation_setting.IsEndpointOnlyFormat(relayFormat) {
+		if hit.RequestConverter != "" || hit.ResponseConverter != "" {
+			logger.LogError(ctx, fmt.Sprintf("endpointmap: rule %q is for endpoint-only format %q but has converters (request=%q, response=%q); converters are not supported on this format, falling back to default path", hit.Name, relayFormat, hit.RequestConverter, hit.ResponseConverter))
+			return nil, false
+		}
+		return resolved, true
+	}
 	if hit.RequestConverter != "" {
 		fn, ok := requestConverters[hit.RequestConverter]
 		if !ok {

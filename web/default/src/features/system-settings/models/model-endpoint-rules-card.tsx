@@ -46,7 +46,9 @@ import { useUpdateOption } from '../hooks/use-update-option'
 
 const OPTION_KEY = 'ModelEndpointRules'
 
-const ALLOWED_FORMATS = ['embedding', 'rerank', 'openai_image']
+const ALLOWED_FORMATS = ['embedding', 'rerank', 'openai_image', 'openai', 'openai_responses', 'claude', 'gemini', 'openai_audio', 'openai_realtime']
+
+const ENDPOINT_ONLY_FORMATS = ['openai', 'openai_responses', 'claude', 'gemini', 'openai_audio', 'openai_realtime']
 
 type FormValues = {
   enabled: boolean
@@ -75,30 +77,25 @@ const schema = z.object({
             message: `Rule #${i}: "match" is required`,
           })
         }
-        if (
-          rule.relay_format &&
-          !ALLOWED_FORMATS.includes(rule.relay_format)
-        ) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Rule #${i}: relay_format must be one of ${ALLOWED_FORMATS.join(', ')}`,
-          })
+        if (rule.relay_format && !ALLOWED_FORMATS.includes(rule.relay_format)) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Rule #${i}: relay_format must be one of ${ALLOWED_FORMATS.join(', ')}` })
         }
-        if (
-          rule.endpoint !== undefined &&
-          rule.endpoint !== '' &&
-          !String(rule.endpoint).startsWith('/')
-        ) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Rule #${i}: endpoint must start with "/"`,
-          })
+        if (rule.endpoint !== undefined && rule.endpoint !== '' && !String(rule.endpoint).startsWith('/')) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Rule #${i}: endpoint must start with "/"` })
         }
-        if (rule.endpoint === '' && !rule.request_converter) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Rule #${i}: empty endpoint requires a request_converter`,
-          })
+        // endpoint-only 格式：必须配 endpoint，不允许 converter
+        if (ENDPOINT_ONLY_FORMATS.includes(rule.relay_format)) {
+          if (!rule.endpoint) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Rule #${i}: endpoint-only format "${rule.relay_format}" requires a non-empty endpoint` })
+          }
+          if (rule.request_converter || rule.response_converter) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Rule #${i}: endpoint-only format "${rule.relay_format}" does not allow converters (only endpoint rewrite is supported)` })
+          }
+        } else {
+          // 可转换格式：endpoint 留空时必须配 converter
+          if (rule.endpoint === '' && !rule.request_converter) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Rule #${i}: endpoint is empty, so request_converter must be set` })
+          }
         }
       }
     } catch (error: unknown) {
@@ -238,9 +235,19 @@ function DebugPanel() {
             value={relayFormat}
             onChange={(e) => setRelayFormat(e.target.value)}
           >
-            <option value='embedding'>embedding</option>
-            <option value='rerank'>rerank</option>
-            <option value='openai_image'>openai_image</option>
+            <optgroup label={t('Convertible')}>
+              <option value='embedding'>embedding</option>
+              <option value='rerank'>rerank</option>
+              <option value='openai_image'>openai_image</option>
+            </optgroup>
+            <optgroup label={t('Endpoint-only')}>
+              <option value='openai'>openai (chat)</option>
+              <option value='openai_responses'>openai_responses</option>
+              <option value='claude'>claude</option>
+              <option value='gemini'>gemini</option>
+              <option value='openai_audio'>openai_audio</option>
+              <option value='openai_realtime'>openai_realtime</option>
+            </optgroup>
           </select>
         </div>
         <div className='space-y-1'>
@@ -465,7 +472,7 @@ export function ModelEndpointRulesCard({
                 </FormControl>
                 <FormDescription>
                   {t(
-                    'Match supports: exact "name", "prefix:xxx", "contains:xxx". relay_format: embedding, rerank or openai_image (generations only).'
+                    'Match supports: exact "name", "prefix:xxx", "contains:xxx". Convertible formats (embedding, rerank, openai_image) allow converters; endpoint-only formats (openai/claude/gemini/audio/realtime) only allow endpoint rewrite — no byte-level transformation, safe for streaming.'
                   )}
                 </FormDescription>
                 <div className='text-muted-foreground text-xs'>
