@@ -9,6 +9,15 @@ import type { ModelOption } from '../types'
 import type { ImageGenRecord } from '../hooks/use-image-history'
 import { IMAGE_TEMPLATES, assembleTemplatePrompt, type StructuredTemplate } from '../hooks/use-image-history'
 
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
 // ─── 校准进度条参数（借鉴 foxapi） ───
 const EXPECTED_SEC = 67
 const PROGRESS_TICK_MS = 350
@@ -171,6 +180,34 @@ export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveR
   const [tasks, setTasks] = useState<ImageTask[]>([])
   const [loading, setLoading] = useState(false)
 
+  // 参考图（用于 @N 引用）
+  const [refImages, setRefImages] = useState<{ name: string; base64: string }[]>([])
+  const refInputRef = useRef<HTMLInputElement>(null)
+
+  const handleRefUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    if (files.length === 0) return
+    const newImages = []
+    for (const file of files) {
+      if (file.size > 5 * 1024 * 1024) continue
+      const base64 = await fileToBase64(file)
+      newImages.push({ name: file.name, base64 })
+    }
+    setRefImages((prev) => [...prev, ...newImages].slice(0, 10))
+    e.target.value = ''
+  }
+
+  const insertRefTag = (index: number) => {
+    setPrompt((prev) => prev ? `${prev} @${index + 1}` : `@${index + 1}`)
+  }
+
+  // 构建引用上下文前缀
+  const buildRefContext = (): string => {
+    if (refImages.length === 0) return ''
+    const refs = refImages.map((img, i) => `Image ${i + 1} (@${i + 1}): "${img.name}"`).join(', ')
+    return `[Reference images: ${refs}]\n`
+  }
+
   const assembledPreview = useMemo(() => template ? assembleTemplatePrompt(template, templateValues) : prompt, [template, templateValues, prompt])
   const effectivePrompt = template && !userEditedPreview ? assembledPreview : prompt
 
@@ -181,7 +218,8 @@ export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveR
     if (!selectedModel || !effectivePrompt.trim()) return
     setLoading(true)
     const startMs = Date.now()
-    const taskPrompt = effectivePrompt.trim()
+    const refCtx = buildRefContext()
+    const taskPrompt = refCtx + effectivePrompt.trim()
     const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const task: ImageTask = {
       id: taskId, model: selectedModel, prompt: taskPrompt,
@@ -191,7 +229,10 @@ export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveR
     setTasks((prev) => [task, ...prev])
 
     try {
-      const body = { model: selectedModel, prompt: taskPrompt, n, size, quality }
+      const body: Record<string, unknown> = { model: selectedModel, prompt: taskPrompt, n, size, quality }
+      if (refImages.length > 0) {
+        body.images = refImages.map((img) => ({ url: img.base64 }))
+      }
       const res = await api.post<{ data?: { url: string }[] }>('/pg/images/generations', body)
       const images = (res.data?.data ?? []) as { url: string }[]
       setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status: 'done' as const, images, elapsedMs: Date.now() - startMs } : t))
@@ -199,7 +240,7 @@ export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveR
     } catch (e) {
       setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status: 'error' as const, errorMsg: e instanceof Error ? e.message : String(e), elapsedMs: Date.now() - startMs } : t))
     } finally { setLoading(false) }
-  }, [selectedModel, effectivePrompt, n, size, quality, onRecord])
+  }, [selectedModel, effectivePrompt, n, size, quality, onRecord, refImages, buildRefContext])
 
   return (
     <div className='space-y-4'>
@@ -239,6 +280,33 @@ export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveR
           </div>
         </div>
       )}
+
+      {/* 参考图 + @N 标签 */}
+      <div className='space-y-2'>
+        <div className='flex items-center gap-2'>
+          <button type='button' onClick={() => refInputRef.current?.click()} className='bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1 rounded-md border px-2 py-1 text-xs'>
+            <Upload size={12} /> {t('Add reference image')}
+          </button>
+          <input ref={refInputRef} type='file' accept='image/*' multiple className='hidden' onChange={handleRefUpload} />
+          {refImages.length > 0 && <span className='text-muted-foreground text-xs'>@{refImages.length} {t('images')}</span>}
+        </div>
+        {refImages.length > 0 && (
+          <div className='flex flex-wrap gap-2'>
+            {refImages.map((img, i) => (
+              <div key={i} className='group relative'>
+                <button type='button' onClick={() => insertRefTag(i)} className='block' title={t('Click to insert @') + (i + 1)}>
+                  <img src={img.base64} alt={img.name} className='h-16 w-16 rounded-md object-cover ring-2 ring-primary/50' />
+                </button>
+                <span className='bg-primary absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-primary-foreground'>
+                  {i + 1}
+                </span>
+                <button type='button' className='absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-white text-[10px] opacity-0 group-hover:opacity-100' onClick={() => setRefImages((prev) => prev.filter((_, j) => j !== i))}>×</button>
+                <div className='text-muted-foreground w-16 truncate text-center text-[10px]'>{img.name}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {!template && (
         <textarea className='border-input bg-background min-h-[80px] w-full rounded-md border p-3 text-sm' placeholder={t('Describe the image you want to generate...')} value={prompt} onChange={(e) => setPrompt(e.target.value)} />

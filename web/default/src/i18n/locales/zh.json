@@ -5095,6 +5095,13 @@
     "Unsupported file type": "不支持的文件类型",
     "File too large": "文件过大",
     "Resolution": "分辨率",
-    "History": "历史记录"
+    "History": "历史记录",
+    "Add reference image": "添加参考图",
+    "images": "张图片",
+    "First frame": "首帧",
+    "Last frame": "尾帧",
+    "Reference images": "参考图片",
+    "optional": "可选",
+    "Image too large (>5MB)": "图片过大 (>5MB)"
   }
 }

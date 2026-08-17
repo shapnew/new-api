@@ -52,5 +52,12 @@
   "Unsupported file type": "Unsupported file type",
   "File too large": "File too large",
   "Resolution": "Resolution",
-  "History": "History"
+  "History": "History",
+  "Add reference image": "Add reference image",
+  "images": "images",
+  "First frame": "First frame",
+  "Last frame": "Last frame",
+  "Reference images": "Reference images",
+  "optional": "optional",
+  "Image too large (>5MB)": "Image too large (>5MB)"
 }

@@ -1,21 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Upload, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ModelOption } from '../types'
 
-// 快捷词使用 i18n key，实际显示文本由翻译系统处理
 const CAMERA_CHIPS = ['Push close', 'Pull away', 'Orbit', 'Follow', 'Aerial', 'Handheld', 'Static']
 const STYLE_CHIPS = ['Cinematic lighting', 'Shallow DOF', 'Film grain', 'Cyberpunk', 'Ghibli style', 'B&W documentary', 'Commercial polish']
-const EXPECTED_SEC = 60
-
-function calibratedProgress(elapsedMs: number): number {
-  const s = elapsedMs / 1000
-  return Math.min(92, 6 + (s / EXPECTED_SEC) * 86)
-}
 
 type Props = {
   models: ModelOption[]
@@ -48,10 +41,30 @@ function StatusBadge({ status }: { status: TaskStatus }) {
   return <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', cls)}>{label}</span>
 }
 
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
+/** 检查模型是否为 i2v（图生视频）模式 */
+function isI2VModel(modelName: string): boolean {
+  return /i2v/i.test(modelName)
+}
+
+/** 根据模型名自动设置分辨率默认值 */
+function defaultResolution(modelName: string): string {
+  if (/1080p/i.test(modelName)) return '1080P'
+  if (/720p/i.test(modelName)) return '720P'
+  return '1080P'
+}
+
 export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
   const { t } = useTranslation()
   const [selectedModel, setSelectedModel] = useState(models[0]?.value ?? '')
-  useEffect(() => { onModelSelect?.(selectedModel) }, [selectedModel, onModelSelect])
   const [prompt, setPrompt] = useState('')
   const [duration, setDuration] = useState('5')
   const [ratio, setRatio] = useState('16:9')
@@ -60,18 +73,49 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
   const [error, setError] = useState('')
   const [tasks, setTasks] = useState<VideoTask[]>([])
 
+  // 参考图上传
+  const [firstFrame, setFirstFrame] = useState<{ name: string; base64: string } | null>(null)
+  const [lastFrame, setLastFrame] = useState<{ name: string; base64: string } | null>(null)
+  const firstFrameRef = useRef<HTMLInputElement>(null)
+  const lastFrameRef = useRef<HTMLInputElement>(null)
+
+  const showI2V = isI2VModel(selectedModel)
+
+  // 模型切换时自动设置分辨率
+  useEffect(() => {
+    setResolution(defaultResolution(selectedModel))
+  }, [selectedModel])
+
+  const handleFrameUpload = async (e: React.ChangeEvent<HTMLInputElement>, set: (v: { name: string; base64: string } | null) => void) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) { alert(t('Image too large (>5MB)')); return }
+    const base64 = await fileToBase64(file)
+    set({ name: file.name, base64 })
+    e.target.value = ''
+  }
+
   const appendChip = useCallback((chip: string) => {
     setPrompt((prev) => (prev ? prev + ', ' + chip : chip))
   }, [])
 
   const handleGenerate = useCallback(async () => {
     if (!selectedModel || !prompt.trim()) return
+    if (showI2V && !firstFrame) { alert(t('Please upload a first frame image')); return }
     setLoading(true)
     setError('')
     const startMs = Date.now()
     const taskPrompt = prompt.trim()
     try {
-      const body = { model: selectedModel, prompt: taskPrompt, duration: Number(duration), ratio, resolution }
+      const body: Record<string, unknown> = {
+        model: selectedModel, prompt: taskPrompt,
+        duration: Number(duration), ratio, resolution,
+      }
+      if (showI2V && (firstFrame || lastFrame)) {
+        body.media = []
+        if (firstFrame) body.media.push({ type: 'first_frame', url: firstFrame.base64 })
+        if (lastFrame) body.media.push({ type: 'last_frame', url: lastFrame.base64 })
+      }
       const res = await api.post('/pg/videos', body)
       const taskId = (res.data as Record<string, unknown>)?.task_id as string ?? ''
       setTasks((prev) => [{ taskId, model: selectedModel, prompt: taskPrompt, status: 'pending', startMs, elapsedMs: 0, params: { duration, ratio, resolution } }, ...prev])
@@ -79,7 +123,7 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally { setLoading(false) }
-  }, [selectedModel, prompt, duration, ratio, resolution])
+  }, [selectedModel, prompt, duration, ratio, resolution, showI2V, firstFrame, lastFrame])
 
   useEffect(() => {
     const pending = tasks.filter((t) => t.status === 'pending' || t.status === 'running')
@@ -113,6 +157,7 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
         {priceBadge && <span className='bg-muted text-muted-foreground rounded-md px-2.5 py-1 text-xs'>{priceBadge}</span>}
       </div>
 
+      {/* Prompt */}
       <textarea className='border-input bg-background min-h-[80px] w-full rounded-md border p-3 text-sm' placeholder={t('Describe the video you want to generate...')} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
       <div className='text-muted-foreground text-xs text-right'>{prompt.length} {t('chars')}</div>
 
@@ -131,6 +176,47 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
           ))}
         </div>
       </div>
+
+      {/* 参考图上传（仅 i2v 模式） */}
+      {showI2V && (
+        <div className='space-y-3 rounded-lg border p-3'>
+          <div className='text-foreground/80 text-xs font-medium'>{t('Reference images')}</div>
+          <div className='grid grid-cols-2 gap-3'>
+            {/* 首帧（必选） */}
+            <div className='space-y-1'>
+              <div className='text-muted-foreground text-xs'>{t('First frame')} <span className='text-red-500'>*</span></div>
+              {firstFrame ? (
+                <div className='group relative'>
+                  <img src={firstFrame.base64} alt={firstFrame.name} className='h-24 w-full rounded-md object-cover' />
+                  <button type='button' className='absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white text-xs' onClick={() => setFirstFrame(null)}>×</button>
+                  <div className='text-muted-foreground truncate text-[10px]'>{firstFrame.name}</div>
+                </div>
+              ) : (
+                <button type='button' onClick={() => firstFrameRef.current?.click()} className='border-dashed hover:bg-muted flex h-24 w-full items-center justify-center rounded-md border text-xs text-muted-foreground'>
+                  <Upload size={16} className='mr-1' /> {t('Upload')}
+                </button>
+              )}
+              <input ref={firstFrameRef} type='file' accept='image/*' className='hidden' onChange={(e) => handleFrameUpload(e, setFirstFrame)} />
+            </div>
+            {/* 尾帧（可选） */}
+            <div className='space-y-1'>
+              <div className='text-muted-foreground text-xs'>{t('Last frame')} ({t('optional')})</div>
+              {lastFrame ? (
+                <div className='group relative'>
+                  <img src={lastFrame.base64} alt={lastFrame.name} className='h-24 w-full rounded-md object-cover' />
+                  <button type='button' className='absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white text-xs' onClick={() => setLastFrame(null)}>×</button>
+                  <div className='text-muted-foreground truncate text-[10px]'>{lastFrame.name}</div>
+                </div>
+              ) : (
+                <button type='button' onClick={() => lastFrameRef.current?.click()} className='border-dashed hover:bg-muted flex h-24 w-full items-center justify-center rounded-md border text-xs text-muted-foreground'>
+                  <Upload size={16} className='mr-1' /> {t('Upload')}
+                </button>
+              )}
+              <input ref={lastFrameRef} type='file' accept='image/*' className='hidden' onChange={(e) => handleFrameUpload(e, setLastFrame)} />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 参数 */}
       <div className='flex flex-wrap gap-3'>
@@ -190,7 +276,6 @@ function VideoTaskCard({ task }: { task: VideoTask }) {
     return () => clearInterval(timer)
   }, [task.status])
   const elapsed = now - task.startMs
-  const pct = task.status === 'succeeded' ? 100 : task.status === 'failed' ? 0 : calibratedProgress(elapsed)
   const handleDownload = () => { if (!task.videoUrl) return; const a = document.createElement('a'); a.href = task.videoUrl; a.download = `${task.model}_${task.prompt.slice(0, 20)}_${Date.now()}.mp4`; a.click() }
 
   return (

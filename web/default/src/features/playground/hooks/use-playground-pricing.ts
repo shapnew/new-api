@@ -45,7 +45,7 @@ export function formatPriceBadge(p: PricingModel | undefined, groupRatio: number
   if (!p) return ''
   if (p.model_price > 0) {
     // per-call pricing: "¥X.XXXX/call" format
-    return `$${(p.model_price * groupRatio).toFixed(4)}/call`
+    return `$${(p.model_price * groupRatio).toFixed(4)}/次`
   }
   if (p.model_ratio > 0) {
     const input = p.model_ratio * 2 * groupRatio
