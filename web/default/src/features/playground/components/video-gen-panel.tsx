@@ -52,14 +52,49 @@ function fileToBase64(file: File): Promise<string> {
 
 /** 检查模型是否为 i2v（图生视频）模式 */
 function isI2VModel(modelName: string): boolean {
+  if (/seedance/.test(modelName.toLowerCase())) return true // seedance 靠参数区分，支持图生
   return /i2v/i.test(modelName)
+}
+
+/** 检查模型是否为 seedance 系列 */
+function isSeedanceModel(modelName: string): boolean {
+  return /seedance/.test(modelName.toLowerCase())
 }
 
 /** 根据模型名自动设置分辨率默认值 */
 function defaultResolution(modelName: string): string {
+  if (isSeedanceModel(modelName)) {
+    if (/4k/i.test(modelName)) return '4k'
+    if (/1080p/i.test(modelName)) return '1080p'
+    return '720p' // seedance 用小写
+  }
   if (/1080p/i.test(modelName)) return '1080P'
   if (/720p/i.test(modelName)) return '720P'
   return '1080P'
+}
+
+/** 获取模型支持的分辨率选项 */
+function supportedResolutions(modelName: string): { value: string; label: string }[] {
+  if (isSeedanceModel(modelName)) {
+    return [
+      { value: '480p', label: '480p' },
+      { value: '720p', label: '720p' },
+      { value: '1080p', label: '1080p' },
+      { value: '4k', label: '4K' },
+    ]
+  }
+  return [
+    { value: '720P', label: '720P' },
+    { value: '1080P', label: '1080P' },
+  ]
+}
+
+/** 获取模型支持的时长选项 */
+function supportedDurations(modelName: string): string[] {
+  if (isSeedanceModel(modelName)) {
+    return ['4', '5', '6', '8', '10', '15'] // seedance: 4-15 秒
+  }
+  return ['3', '5', '6', '8', '10', '15'] // wan/happyhorse: 3-15 秒
 }
 
 export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
@@ -101,7 +136,7 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
 
   const handleGenerate = useCallback(async () => {
     if (!selectedModel || !prompt.trim()) return
-    if (showI2V && !firstFrame) { alert(t('Please upload a first frame image')); return }
+    if (showI2V && !firstFrame && !isSeedanceModel(selectedModel)) { alert(t('Please upload a first frame image')); return }
     setLoading(true)
     setError('')
     const startMs = Date.now()
@@ -111,7 +146,12 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
         model: selectedModel, prompt: taskPrompt,
         duration: Number(duration), ratio, resolution,
       }
-      if (showI2V && (firstFrame || lastFrame)) {
+      // seedance 模型用 inputAssetId/inputAssetIdEnd 传图
+      if (isSeedanceModel(selectedModel)) {
+        if (firstFrame) body.inputAssetId = firstFrame.base64
+        if (lastFrame) body.inputAssetIdEnd = lastFrame.base64
+      } else if (showI2V && (firstFrame || lastFrame)) {
+        // wan/happyhorse 用 media 数组
         body.media = []
         if (firstFrame) body.media.push({ type: 'first_frame', url: firstFrame.base64 })
         if (lastFrame) body.media.push({ type: 'last_frame', url: lastFrame.base64 })
@@ -225,7 +265,7 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
           <Select value={duration} onValueChange={setDuration}>
             <SelectTrigger className='h-8 w-[80px] text-xs'><SelectValue /></SelectTrigger>
             <SelectContent>
-              {['3', '5', '6', '8', '10', '15'].map((s) => <SelectItem key={s} value={s}>{s}s</SelectItem>)}
+              {supportedDurations(selectedModel).map((s) => <SelectItem key={s} value={s}>{s}s</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
@@ -237,6 +277,9 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
               <SelectItem value='16:9'>16:9</SelectItem>
               <SelectItem value='9:16'>9:16</SelectItem>
               <SelectItem value='1:1'>1:1</SelectItem>
+              <SelectItem value='4:3'>4:3</SelectItem>
+              <SelectItem value='3:4'>3:4</SelectItem>
+              {isSeedanceModel(selectedModel) && <><SelectItem value='9:21'>9:21</SelectItem><SelectItem value='21:9'>21:9</SelectItem></>}
             </SelectContent>
           </Select>
         </div>
@@ -245,8 +288,7 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
           <Select value={resolution} onValueChange={setResolution}>
             <SelectTrigger className='h-8 w-[90px] text-xs'><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value='720P'>720P</SelectItem>
-              <SelectItem value='1080P'>1080P</SelectItem>
+              {supportedResolutions(selectedModel).map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>

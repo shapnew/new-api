@@ -113,6 +113,8 @@ export function Playground() {
       if (/wan/.test(name) && /t2v|i2v|r2v/.test(name)) return true
       // happyhorse 系列
       if (/happ[yH].*horse/.test(name)) return true
+      // seedance 系列
+      if (/seedance/.test(name)) return true
       return false
     })
     return filtered.length > 0 ? filtered.sort((a, b) => a.value.localeCompare(b.value)) : models
