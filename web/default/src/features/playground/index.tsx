@@ -109,8 +109,11 @@ export function Playground() {
   const videoModels = useMemo(() => {
     const filtered = models.filter((m) => {
       const name = m.value.toLowerCase()
-      // 只保留 wan 和 happyhorse 系列
-      return /wan|happ[yH].*horse/.test(name)
+      // wan 系列：必须含 t2v/i2v/r2v（视频生成类型），排除 wan2.7-image-pro 等图片模型
+      if (/wan/.test(name) && /t2v|i2v|r2v/.test(name)) return true
+      // happyhorse 系列
+      if (/happ[yH].*horse/.test(name)) return true
+      return false
     })
     return filtered.length > 0 ? filtered.sort((a, b) => a.value.localeCompare(b.value)) : models
   }, [models])
