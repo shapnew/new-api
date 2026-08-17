@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { PricingModel } from '@/features/pricing/types'
 import type { ModelOption } from '../types'
 import type { ImageGenRecord } from '../hooks/use-image-history'
@@ -242,11 +242,12 @@ export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveR
             <SelectTrigger className='h-8 w-[200px] text-xs'><SelectValue /></SelectTrigger>
             <SelectContent>
               {(['1K', '2K', '4K'] as const).map((tier) => (
-                <optgroup key={tier} label={`${tier} ${t('tier')}`}>
+                <SelectGroup key={tier}>
+                  <SelectLabel>{`${tier} ${t('tier')}`}</SelectLabel>
                   {IMAGE_SIZES.filter((s) => s.tier === tier).map((s) => (
                     <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                   ))}
-                </optgroup>
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>

@@ -113,3 +113,28 @@ func TestValidateConverters(t *testing.T) {
 	badResp := &operation_setting.ModelEndpointConfig{Rules: []operation_setting.EndpointRule{{Match: "a", RelayFormat: "embedding", Endpoint: "/v1/x", ResponseConverter: "nope"}}}
 	require.Error(t, ValidateConverters(badResp))
 }
+
+// C3-1: 表规则命中时走表路径，不走原有 handler 路径（表优先，不双重转换）
+func TestResolveTableTakesPrecedenceOverHandlerPassthrough(t *testing.T) {
+	setConfig(t, true, rule("m", "embedding", "/v1/table-endpoint"))
+
+	r, ok := Resolve(context.Background(), "embedding", 1, "m")
+	require.True(t, ok)
+	// 表里配的 endpoint 必须被返回，handler 的 passthrough 不应覆盖
+	assert.Equal(t, "/v1/table-endpoint", r.Endpoint)
+}
+
+// C3-2: endpoint-only 格式（openai/chat）不允许配置 converter，命中后只有 endpoint
+func TestEndpointOnlyFormatNoConverter(t *testing.T) {
+	chatRule := operation_setting.EndpointRule{
+		Name: "chat remap", Match: "test-model", RelayFormat: "openai",
+		Endpoint: "/v1/chat/custom",
+	}
+	setConfig(t, true, chatRule)
+	r, ok := Resolve(context.Background(), "openai", 1, "test-model")
+	require.True(t, ok)
+	assert.Equal(t, "/v1/chat/custom", r.Endpoint)
+	// endpoint-only 格式不应有 converter
+	assert.Nil(t, r.RequestConverter)
+	assert.Nil(t, r.ResponseConverter)
+}

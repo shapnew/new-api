@@ -16,15 +16,9 @@ export type ImageGenRecord = {
 
 const STORAGE_KEY = 'playground_image_history'
 const MAX_RECORDS = 50
-/** data: URL 占用空间巨大，只保留 http/https URL，截断 base64 防撑爆 localStorage */
-const MAX_URL_LENGTH = 500
-
+/** data: URL 占用空间巨大且无法跨会话使用，直接跳过不存。 */
 function sanitizeImages(images: { url: string }[]): { url: string }[] {
-  return images.map((img) => ({
-    url: img.url.length > MAX_URL_LENGTH && img.url.startsWith('data:')
-      ? img.url.slice(0, MAX_URL_LENGTH) + '...[truncated]'
-      : img.url,
-  }))
+  return images.filter((img) => !img.url.startsWith('data:'))
 }
 
 function load(): ImageGenRecord[] {

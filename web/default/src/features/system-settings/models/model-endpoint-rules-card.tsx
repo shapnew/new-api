@@ -21,6 +21,7 @@ import * as z from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -407,11 +408,15 @@ export function ModelEndpointRulesCard({
   }, [defaultValues, form])
 
   const onSubmit = async (values: FormValues) => {
-    const payload = {
-      enabled: values.enabled,
-      rules: JSON.parse(values.rules),
+    try {
+      const payload = {
+        enabled: values.enabled,
+        rules: JSON.parse(values.rules),
+      }
+      await updateOption.mutateAsync({ key: OPTION_KEY, value: JSON.stringify(payload) })
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e))
     }
-    await updateOption.mutateAsync({ key: OPTION_KEY, value: JSON.stringify(payload) })
   }
 
   const example = `[

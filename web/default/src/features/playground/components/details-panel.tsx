@@ -33,13 +33,13 @@ export function DetailsPanel({ items, requestBody, responseBody }: DetailsPanelP
           ))}
           {requestBody && (
             <div>
-              <div className='text-muted-foreground mb-1'>Request body:</div>
+              <div className='text-muted-foreground mb-1'>{t('Request body')}:</div>
               <pre className='bg-muted max-h-48 overflow-auto rounded p-2 text-xs'>{requestBody}</pre>
             </div>
           )}
           {responseBody && (
             <div>
-              <div className='text-muted-foreground mb-1'>Response body:</div>
+              <div className='text-muted-foreground mb-1'>{t('Response body')}:</div>
               <pre className='bg-muted max-h-48 overflow-auto rounded p-2 text-xs'>{responseBody}</pre>
             </div>
           )}
