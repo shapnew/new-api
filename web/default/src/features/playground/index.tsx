@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PlaygroundChat } from './components/chat/playground-chat'
 import { PlaygroundInput } from './components/input/playground-input'
+import type { AttachmentItem } from './components/input/playground-input-tools'
 import { ModeSwitcher, CATEGORY_TO_MODE } from './components/mode-switcher'
 import { ImageGenPanel } from './components/image-gen-panel'
 import { VideoGenPanel } from './components/video-gen-panel'
@@ -65,7 +66,60 @@ export function Playground() {
     setGroups, setModels, updateConfig,
   })
 
+  // 覆盖 handleSendMessage 以支持附件
+  const wrappedHandleSendMessage = (text: string) => {
+    const content = buildContentWithAttachments(text, attachments)
+    // 如果有附件，构造一条新消息直接发，走原流程
+    // content 已经是 string 或 ContentPart[]，sendChat 接收 messages 数组
+    // 需要构造一条带附件的消息
+    if (attachments.length > 0) {
+      const msgs = [...messages, {
+        key: `user-${Date.now()}`,
+        from: 'user' as const,
+        versions: [{ id: `v-${Date.now()}`, content }],
+        status: 'complete' as const,
+      }]
+      // 清空附件
+      clearAttachments()
+      // 直接发（绕过 conversation 的 appendUserMessage）
+      sendChat(msgs)
+    } else {
+      clearAttachments()
+      handleSendMessage(text)
+    }
+  }
+
   const priceBadge = currentModelPricing ? formatPriceBadge(currentModelPricing, groupRatio) : ''
+
+  // 附件状态（图片 + 文件）
+  const [attachments, setAttachments] = useState<AttachmentItem[]>([])
+  const handleAttach = (items: AttachmentItem[]) => setAttachments((prev) => [...prev, ...items])
+  const handleRemoveAttachment = (index: number) => setAttachments((prev) => prev.filter((_, i) => i !== index))
+  const clearAttachments = () => setAttachments([])
+
+  // 附件处理：图片 → ContentPart image_url，文件 → 拼入 prompt 文本
+  const buildContentWithAttachments = (text: string, atts: AttachmentItem[]): string | import('./types').ContentPart[] => {
+    const parts: import('./types').ContentPart[] = []
+    // 图片附件 → image_url parts
+    for (const att of atts) {
+      if (att.type === 'image') {
+        parts.push({ type: 'image_url', image_url: { url: att.base64 } })
+      }
+    }
+    // 文件附件 → 拼入 prompt 前缀
+    const fileTexts: string[] = []
+    for (const att of atts) {
+      if (att.type === 'file') {
+        fileTexts.push(`[${att.name}]\n${att.text}`)
+      }
+    }
+    const finalText = fileTexts.length > 0 ? `${fileTexts.join('\n\n')}\n\n${text}` : text
+    if (parts.length > 0) {
+      parts.unshift({ type: 'text', text: finalText })
+      return parts
+    }
+    return finalText
+  }
 
   return (
     <div className='relative flex size-full min-h-0 flex-col overflow-hidden'>
@@ -119,8 +173,11 @@ export function Playground() {
                 onClearMessages={handleClearMessages}
                 onModelChange={(value) => handleModelChange(value)}
                 onStop={stopGeneration}
-                onSubmit={handleSendMessage}
+                onSubmit={wrappedHandleSendMessage}
                 hasMessages={messages.length > 0}
+                attachments={attachments}
+                onAttach={handleAttach}
+                onRemoveAttachment={handleRemoveAttachment}
               />
             </div>
           </>

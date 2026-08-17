@@ -1,26 +1,8 @@
-/*
-Copyright (C) 2023-2026 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-For commercial licensing, please contact support@quantumnous.com
-*/
-import { GlobeIcon, PaperclipIcon, Trash2Icon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { GlobeIcon, PaperclipIcon, Trash2Icon, Image, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-
+import { cn } from '@/lib/utils'
 import {
   PromptInputButton,
   PromptInputTools,
@@ -38,56 +20,96 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 
-import {
-  ATTACHMENT_ACTIONS,
-  getAttachmentActionNotice,
-  getSearchActionNotice,
-} from '../../lib'
+/** 附件类型 */
+export type AttachmentItem =
+  | { type: 'image'; name: string; base64: string; size: number }
+  | { type: 'file'; name: string; text: string; size: number }
 
-type PlaygroundInputToolsProps = {
+type Props = {
   disabled?: boolean
   hasMessages?: boolean
   onClearMessages?: () => void
-  onAttach?: (type: 'photo' | 'file', files: File[]) => void
+  attachments: AttachmentItem[]
+  onAttach: (files: AttachmentItem[]) => void
+  onRemoveAttachment: (index: number) => void
 }
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
+const MAX_FILE_TEXT_LENGTH = 50000
+const MAX_IMAGES = 4
 
 export function PlaygroundInputTools({
   disabled,
   hasMessages = false,
   onClearMessages,
+  attachments,
   onAttach,
-}: PlaygroundInputToolsProps) {
+  onRemoveAttachment,
+}: Props) {
   const { t } = useTranslation()
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
+  const imageInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const photoInputRef = useRef<HTMLInputElement>(null)
-  const [pendingType, setPendingType] = useState<'photo' | 'file'>('photo')
 
-  const openPicker = (type: 'photo' | 'file') => {
-    setPendingType(type)
-    if (type === 'photo') photoInputRef.current?.click()
-    else fileInputRef.current?.click()
+  const handleImageFiles = async (files: FileList) => {
+    const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'))
+    if (imageFiles.length === 0) { toast.error(t('Only image files are supported')); return }
+    if (attachments.filter((a) => a.type === 'image').length + imageFiles.length > MAX_IMAGES) {
+      toast.error(t('Maximum 4 images allowed')); return
+    }
+    const items: AttachmentItem[] = []
+    for (const file of imageFiles) {
+      if (file.size > MAX_IMAGE_SIZE) {
+        toast.error(t('Image too large') + ` (>5MB: ${file.name})`); continue
+      }
+      const base64 = await fileToBase64(file)
+      items.push({ type: 'image', name: file.name, base64, size: file.size })
+    }
+    if (items.length > 0) onAttach(items)
   }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? [])
-    if (files.length > 0) onAttach?.(pendingType, files)
-    e.target.value = '' // reset
-  }
-
-  const handleSearchAction = () => {
-    const notice = getSearchActionNotice()
-    toast.info(t(notice.title))
-  }
-
-  const handleClearMessages = () => {
-    onClearMessages?.()
-    setClearConfirmOpen(false)
-    toast.success(t('Conversation cleared'))
+  const handleTextFile = async (files: FileList) => {
+    const textExtensions = ['.txt', '.md', '.json', '.csv', '.log', '.go', '.ts', '.js', '.py', '.java', '.xml', '.yaml', '.yml', '.toml']
+    for (const file of files) {
+      const ext = '.' + file.name.split('.').pop()?.toLowerCase()
+      if (!textExtensions.includes(ext)) {
+        toast.error(t('Unsupported file type') + `: ${ext}`); continue
+      }
+      if (file.size > 1024 * 1024) { // 1MB max for text files
+        toast.error(t('File too large') + ` (>1MB: ${file.name})`); continue
+      }
+      const text = await file.text()
+      onAttach([{ type: 'file', name: file.name, text: text.slice(0, MAX_FILE_TEXT_LENGTH), size: file.size }])
+    }
   }
 
   return (
     <>
+      {/* 附件缩略图预览 */}
+      {attachments.length > 0 && (
+        <div className='flex flex-wrap gap-2 px-1 py-1'>
+          {attachments.map((att, i) => (
+            <div key={i} className='group relative'>
+              {att.type === 'image' ? (
+                <img src={att.base64} alt={att.name} className='h-14 w-14 rounded-md object-cover' />
+              ) : (
+                <div className='bg-muted flex h-14 w-14 items-center justify-center rounded-md'>
+                  <FileText size={20} className='text-muted-foreground' />
+                </div>
+              )}
+              <button
+                type='button'
+                className='absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100'
+                onClick={() => onRemoveAttachment(i)}
+              >
+                ×
+              </button>
+              <div className='text-muted-foreground w-14 truncate text-center text-[10px]'>{att.name}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <PromptInputTools className='bg-background/70 border-border/60 rounded-lg border p-1 shadow-xs'>
         <Tooltip>
           <DropdownMenu>
@@ -107,19 +129,16 @@ export function PlaygroundInputTools({
                 </DropdownMenuTrigger>
               }
             />
-            <TooltipContent>
-              <p>{t('Attach')}</p>
-            </TooltipContent>
+            <TooltipContent><p>{t('Attach')}</p></TooltipContent>
             <DropdownMenuContent align='start'>
-              {ATTACHMENT_ACTIONS.map(({ action, icon: Icon, label }) => (
-                <DropdownMenuItem
-                  key={action}
-                  onClick={() => handleFileAction(action)}
-                >
-                  <Icon className='mr-2' size={16} />
-                  {t(label)}
-                </DropdownMenuItem>
-              ))}
+              <DropdownMenuItem onClick={() => imageInputRef.current?.click()}>
+                <Image className='mr-2' size={16} />
+                {t('Upload photo')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                <FileText className='mr-2' size={16} />
+                {t('Upload file')}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </Tooltip>
@@ -131,16 +150,13 @@ export function PlaygroundInputTools({
                 aria-label={t('Search')}
                 className='text-muted-foreground hover:text-foreground hover:bg-muted/70 font-medium'
                 disabled={disabled}
-                onClick={handleSearchAction}
                 variant='ghost'
               >
                 <GlobeIcon size={16} />
               </PromptInputButton>
             }
           />
-          <TooltipContent>
-            <p>{t('Search')}</p>
-          </TooltipContent>
+          <TooltipContent><p>{t('Search')}</p></TooltipContent>
         </Tooltip>
 
         <Tooltip>
@@ -157,23 +173,32 @@ export function PlaygroundInputTools({
               </PromptInputButton>
             }
           />
-          <TooltipContent>
-            <p>{t('Clear chat history')}</p>
-          </TooltipContent>
+          <TooltipContent><p>{t('Clear chat history')}</p></TooltipContent>
         </Tooltip>
       </PromptInputTools>
 
+      {/* 隐藏文件选择器 */}
+      <input ref={imageInputRef} type='file' accept='image/*' multiple className='hidden' onChange={(e) => { if (e.target.files) handleImageFiles(e.target.files); e.target.value = '' }} />
+      <input ref={fileInputRef} type='file' accept='.txt,.md,.json,.csv,.log,.go,.ts,.js,.py,.java,.xml,.yaml,.yml,.toml' className='hidden' onChange={(e) => { if (e.target.files) handleTextFile(e.target.files); e.target.value = '' }} />
+
       <ConfirmDialog
         destructive
-        desc={t(
-          'All playground messages saved in this browser will be removed. This cannot be undone.'
-        )}
+        desc={t('All playground messages saved in this browser will be removed. This cannot be undone.')}
         confirmText={t('Clear')}
-        handleConfirm={handleClearMessages}
+        handleConfirm={() => { onClearMessages?.(); setClearConfirmOpen(false); toast.success(t('Conversation cleared')) }}
         open={clearConfirmOpen}
         onOpenChange={setClearConfirmOpen}
         title={t('Clear chat history?')}
       />
     </>
   )
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
 }

@@ -29,10 +29,10 @@ import {
 import { getSubmittableInputText } from '../../lib'
 import type { ModelOption, GroupOption } from '../../types'
 import { PlaygroundInputControls } from './playground-input-controls'
-import { PlaygroundInputTools } from './playground-input-tools'
+import { PlaygroundInputTools, type AttachmentItem } from './playground-input-tools'
 
 interface PlaygroundInputProps {
-  onSubmit: (text: string) => void
+  onSubmit: (text: string, attachments?: AttachmentItem[]) => void
   onStop?: () => void
   disabled?: boolean
   isGenerating?: boolean
@@ -45,6 +45,9 @@ interface PlaygroundInputProps {
   onGroupChange: (value: string) => void
   hasMessages?: boolean
   onClearMessages?: () => void
+  attachments: AttachmentItem[]
+  onAttach: (files: AttachmentItem[]) => void
+  onRemoveAttachment: (index: number) => void
 }
 
 export function PlaygroundInput({
@@ -61,6 +64,9 @@ export function PlaygroundInput({
   onGroupChange,
   hasMessages = false,
   onClearMessages,
+  attachments,
+  onAttach,
+  onRemoveAttachment,
 }: PlaygroundInputProps) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -68,8 +74,8 @@ export function PlaygroundInput({
   const handleSubmit = (message: PromptInputMessage) => {
     const submittableText = getSubmittableInputText(message, disabled)
 
-    if (!submittableText) return
-    onSubmit(submittableText)
+    if (!submittableText && attachments.length === 0) return
+    onSubmit(submittableText, attachments)
     setText('')
   }
 
@@ -110,6 +116,9 @@ export function PlaygroundInput({
                 disabled={disabled}
                 hasMessages={hasMessages}
                 onClearMessages={onClearMessages}
+                attachments={attachments}
+                onAttach={onAttach}
+                onRemoveAttachment={onRemoveAttachment}
               />
             }
           />

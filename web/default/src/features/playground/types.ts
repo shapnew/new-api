@@ -25,7 +25,7 @@ export type PlaygroundMessageLayoutMode = 'alternating' | 'left'
 
 export interface MessageVersion {
   id: string
-  content: string
+  content: string | ContentPart[]
 }
 
 export interface Message {
