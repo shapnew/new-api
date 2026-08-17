@@ -9,25 +9,25 @@
     },
     "fr": {
       "file": "fr.json",
-      "missingCount": 14,
+      "missingCount": 18,
       "extrasCount": 0,
       "untranslatedCount": 9
     },
     "ja": {
       "file": "ja.json",
-      "missingCount": 14,
+      "missingCount": 18,
       "extrasCount": 0,
-      "untranslatedCount": 41
+      "untranslatedCount": 54
     },
     "ru": {
       "file": "ru.json",
-      "missingCount": 14,
+      "missingCount": 18,
       "extrasCount": 0,
-      "untranslatedCount": 41
+      "untranslatedCount": 54
     },
     "vi": {
       "file": "vi.json",
-      "missingCount": 14,
+      "missingCount": 18,
       "extrasCount": 0,
       "untranslatedCount": 9
     },

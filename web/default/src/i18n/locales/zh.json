@@ -5077,6 +5077,24 @@
     "Dismiss": "关闭",
     "Probe": "探测",
     "Probe result": "探测结果",
-    "Connected": "连通"
+    "Connected": "连通",
+    "Composing scene...": "构思画面中...",
+    "AI drawing...": "AI 绘制中...",
+    "Optimizing details...": "优化细节...",
+    "Assembled prompt": "组装预览",
+    "Fast": "快速",
+    "HD": "高清",
+    "Reuse": "复用",
+    "Camera": "运镜",
+    "Style": "风格",
+    "chars": "字",
+    "Generating": "生成中",
+    "Only image files are supported": "仅支持图片文件",
+    "Maximum 4 images allowed": "最多允许 4 张图片",
+    "Image too large": "图片过大",
+    "Unsupported file type": "不支持的文件类型",
+    "File too large": "文件过大",
+    "Resolution": "分辨率",
+    "History": "历史记录"
   }
 }

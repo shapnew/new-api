@@ -5077,6 +5077,24 @@
     "Dismiss": "Dismiss",
     "Probe": "Probe",
     "Probe result": "Probe result",
-    "Connected": "Connected"
+    "Connected": "Connected",
+    "Composing scene...": "Composing scene...",
+    "AI drawing...": "AI drawing...",
+    "Optimizing details...": "Optimizing details...",
+    "Assembled prompt": "Assembled prompt",
+    "Fast": "Fast",
+    "HD": "HD",
+    "Reuse": "Reuse",
+    "Camera": "Camera",
+    "Style": "Style",
+    "chars": "chars",
+    "Generating": "Generating",
+    "Only image files are supported": "Only image files are supported",
+    "Maximum 4 images allowed": "Maximum 4 images allowed",
+    "Image too large": "Image too large",
+    "Unsupported file type": "Unsupported file type",
+    "File too large": "File too large",
+    "Resolution": "Resolution",
+    "History": "History"
   }
 }
