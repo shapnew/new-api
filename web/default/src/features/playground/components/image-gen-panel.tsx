@@ -180,13 +180,22 @@ export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveR
     setLoading(true)
     const startMs = Date.now()
     const taskPrompt = effectivePrompt.trim()
+    const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const task: ImageTask = {
+      id: taskId, model: selectedModel, prompt: taskPrompt,
+      size, quality, n, status: 'generating', images: [], errorMsg: '',
+      startMs, elapsedMs: 0,
+    }
+    setTasks((prev) => [task, ...prev])
+
     try {
       const body = { model: selectedModel, prompt: taskPrompt, n, size, quality }
       const res = await api.post<{ data?: { url: string }[] }>('/pg/images/generations', body)
       const images = (res.data?.data ?? []) as { url: string }[]
+      setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status: 'done' as const, images, elapsedMs: Date.now() - startMs } : t))
       onRecord?.({ model: selectedModel, prompt: taskPrompt, size, quality, n, images, elapsedMs: Date.now() - startMs, source: 'panel' })
     } catch (e) {
-      setTasks((prev) => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, model: selectedModel, prompt: taskPrompt, size, quality, n, status: 'error', images: [], errorMsg: e instanceof Error ? e.message : String(e), startMs, elapsedMs: Date.now() - startMs }, ...prev])
+      setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status: 'error' as const, errorMsg: e instanceof Error ? e.message : String(e), elapsedMs: Date.now() - startMs } : t))
     } finally { setLoading(false) }
   }, [selectedModel, effectivePrompt, n, size, quality, onRecord])
 
@@ -269,17 +278,17 @@ export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveR
         {loading ? t('Generating...') : t('Generate')}
       </Button>
 
-      {/* 错误任务 */}
-      {tasks.filter((t) => t.status === 'error').length > 0 && (
+      {/* 任务队列（generating + error） */}
+      {tasks.filter((t) => t.status !== 'done').length > 0 && (
         <div className='space-y-2'>
-          <div className='text-destructive text-sm font-medium'>{t('Failed')}</div>
-          {tasks.filter((t) => t.status === 'error').map((task) => (
+          <div className='text-foreground/80 text-sm font-medium'>{t('Tasks')}</div>
+          {tasks.filter((t) => t.status !== 'done').map((task) => (
             <TaskCard key={task.id} task={task} onRemove={() => setTasks((p) => p.filter((t) => t.id !== task.id))} />
           ))}
         </div>
       )}
 
-      {/* 历史结果网格 */}
+      {/* 历史结果网格（含刚完成的） */}
       {records.length > 0 && (
         <div className='space-y-2'>
           <div className='text-foreground/80 text-sm font-semibold'>{t('History')}</div>

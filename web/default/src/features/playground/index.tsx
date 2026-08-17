@@ -6,7 +6,6 @@ import type { AttachmentItem } from './components/input/playground-input-tools'
 import { ModeSwitcher, CATEGORY_TO_MODE } from './components/mode-switcher'
 import { ImageGenPanel } from './components/image-gen-panel'
 import { VideoGenPanel } from './components/video-gen-panel'
-import { ProbeButton } from './components/probe-button'
 import { usePlaygroundPricing, modelCategory, formatPriceBadge } from './hooks/use-playground-pricing'
 import { useImageHistory } from './hooks/use-image-history'
 import type { PlaygroundMode } from './components/mode-switcher'
@@ -141,7 +140,6 @@ export function Playground() {
                 <option value=''>{t('Select model')}</option>
                 {models.map((m) => <option key={m.value} value={m.value}>{m.value}</option>)}
               </select>
-              <ProbeButton model={config.model} />
             </div>
           </div>
         </div>

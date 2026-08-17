@@ -68,10 +68,7 @@ func SetRelayRouter(router *gin.Engine) {
 		playgroundRouter.POST("/images/generations", controller.PlaygroundImage)
 		playgroundRouter.POST("/videos", controller.PlaygroundVideo)
 		playgroundRouter.GET("/videos/:task_id", controller.PlaygroundVideoFetch)
-		// 模型探测
-		playgroundRouter.GET("/models/probe", controller.ProbeRouteLayer)
-		playgroundRouter.POST("/models/probe", controller.ProbeDeep)
-		playgroundRouter.GET("/models/probe/stats", controller.ProbeStats)
+		// 模型探测（已摘除：空壳 probe 给虚假安全感，需单独设计后再启用）
 	}
 	relayV1Router := router.Group("/v1")
 	relayV1Router.Use(middleware.RouteTag("relay"))
