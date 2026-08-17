@@ -25,7 +25,7 @@ func PlaygroundImage(c *gin.Context) {
 
 // PlaygroundVideo 提交视频任务：/pg/videos
 func PlaygroundVideo(c *gin.Context) {
-	if err := setupPlaygroundUserContext(c); err != nil {
+	if err := setupPlaygroundUserContext(c, types.RelayFormatTask); err != nil {
 		c.JSON(http.StatusInternalServerError, &dto.TaskError{Code: "playground_setup_failed", Message: err.Error(), StatusCode: http.StatusInternalServerError})
 		return
 	}
@@ -34,7 +34,7 @@ func PlaygroundVideo(c *gin.Context) {
 
 // PlaygroundVideoFetch 查询视频任务状态：/pg/videos/:task_id
 func PlaygroundVideoFetch(c *gin.Context) {
-	if err := setupPlaygroundUserContext(c); err != nil {
+	if err := setupPlaygroundUserContext(c, types.RelayFormatTask); err != nil {
 		c.JSON(http.StatusInternalServerError, &dto.TaskError{Code: "playground_setup_failed", Message: err.Error(), StatusCode: http.StatusInternalServerError})
 		return
 	}
@@ -43,14 +43,14 @@ func PlaygroundVideoFetch(c *gin.Context) {
 
 // playgroundRelay 铸临时令牌后走标准 Relay 分发。
 func playgroundRelay(c *gin.Context, relayFormat types.RelayFormat) {
-	if err := setupPlaygroundUserContext(c); err != nil {
+	if err := setupPlaygroundUserContext(c, relayFormat); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	Relay(c, relayFormat)
 }
 
-func setupPlaygroundUserContext(c *gin.Context) error {
+func setupPlaygroundUserContext(c *gin.Context, relayFormat types.RelayFormat) error {
 	useAccessToken := c.GetBool("use_access_token")
 	if useAccessToken {
 		return errors.New("暂不支持使用 access token")
@@ -60,7 +60,7 @@ func setupPlaygroundUserContext(c *gin.Context) error {
 	// 设置 info.RelayFormat/info.UsingGroup，并为 /pg 路径自动置
 	// info.IsPlayground=true（relay_info.go:505-506），跳过 Token 级额度扣费。
 	// 用户钱包仍正常扣费（quota.go:435），不会被白嫖。
-	_, err := relaycommon.GenRelayInfo(c, types.RelayFormatOpenAI, nil, nil)
+	_, err := relaycommon.GenRelayInfo(c, relayFormat, nil, nil)
 	if err != nil {
 		return err
 	}
