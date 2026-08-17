@@ -38,6 +38,10 @@ export function Playground() {
       if (c === 'image') modes.add('image')
       if (c === 'video') modes.add('video')
     }
+    // 始终允许切换到 image/video（即使 pricing 里没有标记，
+    // 用户可能知道模型支持生图/生视频，让 API 返回错误而不是禁用按钮）
+    modes.add('image')
+    modes.add('video')
     return Array.from(modes)
   }, [byModel])
 
