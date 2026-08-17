@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Activity, Loader2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 
@@ -12,11 +13,9 @@ type ProbeResult = {
   status_code: number
 }
 
-type ProbeButtonProps = {
-  model: string
-}
+type Props = { model: string }
 
-export function ProbeButton({ model }: ProbeButtonProps) {
+export function ProbeButton({ model }: Props) {
   const { t } = useTranslation()
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<ProbeResult | null>(null)
@@ -31,14 +30,7 @@ export function ProbeButton({ model }: ProbeButtonProps) {
       const res = await api.post<{ data: ProbeResult }>('/pg/models/probe', { model })
       setResult(res.data.data)
     } catch (e) {
-      setResult({
-        success: false,
-        latency_ms: 0,
-        channel_id: 0,
-        channel_name: '',
-        error_msg: e instanceof Error ? e.message : String(e),
-        status_code: 0,
-      })
+      setResult({ success: false, latency_ms: 0, channel_id: 0, channel_name: '', error_msg: e instanceof Error ? e.message : String(e), status_code: 0 })
     } finally {
       setLoading(false)
     }
@@ -46,41 +38,30 @@ export function ProbeButton({ model }: ProbeButtonProps) {
 
   return (
     <div className='relative inline-block'>
-      <Button
-        variant='ghost'
-        size='sm'
-        disabled={!model || loading}
-        onClick={handleProbe}
-        className='text-muted-foreground hover:text-foreground h-8 gap-1 px-2 text-xs'
-      >
-        <span className={loading ? 'animate-spin' : ''}>{loading ? '⏳' : '🔍'}</span>
+      <Button variant='ghost' size='sm' disabled={!model || loading} onClick={handleProbe} className='h-8 gap-1 px-2 text-xs'>
+        {loading ? <Loader2 size={13} className='animate-spin' /> : <Activity size={13} />}
         <span>{t('Probe')}</span>
       </Button>
-
       {showPopup && result && (
-        <div className='absolute right-0 top-full z-50 mt-1 w-72 rounded-lg border bg-popover p-3 shadow-md'>
+        <div className='bg-popover absolute right-0 top-full z-50 mt-1 w-72 rounded-lg border p-3 shadow-md'>
           <div className='mb-2 flex items-center justify-between'>
             <span className='text-sm font-semibold'>{t('Probe result')}</span>
-            <button type='button' className='text-muted-foreground hover:text-foreground text-xs' onClick={() => setShowPopup(false)}>✕</button>
+            <button type='button' className='text-muted-foreground hover:text-foreground text-xs' onClick={() => setShowPopup(false)}>×</button>
           </div>
           <div className='space-y-1.5 text-sm'>
             <div className='flex items-center gap-2'>
-              <span>{result.success ? '✅' : '❌'}</span>
-              <span className={result.success ? 'text-green-600' : 'text-red-600'}>
+              {result.success ? <span className='text-green-600 dark:text-green-500'>●</span> : <span className='text-red-500'>●</span>}
+              <span className={result.success ? 'text-green-600 dark:text-green-500' : 'text-red-500'}>
                 {result.success ? t('Connected') : t('Failed')}
               </span>
             </div>
             {result.success && (
-              <>
-                <div className='text-muted-foreground text-xs'>Latency: {result.latency_ms}ms</div>
-                {result.channel_name && <div className='text-muted-foreground text-xs'>Channel: {result.channel_name}</div>}
-              </>
+              <div className='text-muted-foreground text-xs'>
+                {result.latency_ms}ms{result.channel_name ? ` · ${result.channel_name}` : ''}
+              </div>
             )}
             {!result.success && result.error_msg && (
               <div className='text-destructive text-xs break-all'>{result.error_msg}</div>
-            )}
-            {result.status_code > 0 && (
-              <div className='text-muted-foreground text-xs'>Status: {result.status_code}</div>
             )}
           </div>
         </div>

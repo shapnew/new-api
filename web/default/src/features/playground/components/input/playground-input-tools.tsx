@@ -48,21 +48,31 @@ type PlaygroundInputToolsProps = {
   disabled?: boolean
   hasMessages?: boolean
   onClearMessages?: () => void
+  onAttach?: (type: 'photo' | 'file', files: File[]) => void
 }
 
 export function PlaygroundInputTools({
   disabled,
   hasMessages = false,
   onClearMessages,
+  onAttach,
 }: PlaygroundInputToolsProps) {
   const { t } = useTranslation()
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const photoInputRef = useRef<HTMLInputElement>(null)
+  const [pendingType, setPendingType] = useState<'photo' | 'file'>('photo')
 
-  const handleFileAction = (action: string) => {
-    const notice = getAttachmentActionNotice(action)
-    toast.info(t(notice.title), {
-      description: notice.description,
-    })
+  const openPicker = (type: 'photo' | 'file') => {
+    setPendingType(type)
+    if (type === 'photo') photoInputRef.current?.click()
+    else fileInputRef.current?.click()
+  }
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    if (files.length > 0) onAttach?.(pendingType, files)
+    e.target.value = '' // reset
   }
 
   const handleSearchAction = () => {
