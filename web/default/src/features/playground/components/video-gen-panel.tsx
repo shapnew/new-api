@@ -20,6 +20,7 @@ function calibratedProgress(elapsedMs: number): number {
 type Props = {
   models: ModelOption[]
   priceBadge: string
+  onModelSelect?: (model: string) => void
 }
 
 type TaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -47,9 +48,10 @@ function StatusBadge({ status }: { status: TaskStatus }) {
   return <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', cls)}>{label}</span>
 }
 
-export function VideoGenPanel({ models, priceBadge }: Props) {
+export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
   const { t } = useTranslation()
   const [selectedModel, setSelectedModel] = useState(models[0]?.value ?? '')
+  useEffect(() => { onModelSelect?.(selectedModel) }, [selectedModel, onModelSelect])
   const [prompt, setPrompt] = useState('')
   const [duration, setDuration] = useState('5')
   const [ratio, setRatio] = useState('16:9')

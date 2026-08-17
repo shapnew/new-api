@@ -50,7 +50,7 @@ export function Playground() {
   const handleModeChange = (mode: PlaygroundMode) => setManualMode(mode)
   const handleModelChange = (value: string) => {
     updateConfig('model', value)
-    setManualMode(null)
+    // 不重置 manualMode——用户在 image/video tab 选模型时不应被踢回 chat
   }
 
   const { sendChat, stopGeneration, isGenerating } = useChatHandler({
@@ -92,7 +92,54 @@ export function Playground() {
     }
   }
 
-  const priceBadge = currentModelPricing ? formatPriceBadge(currentModelPricing, groupRatio) : ''
+  const imageModels = useMemo(() =>
+    models.filter((m) => {
+      const p = byModel[m.value]
+      if (!p) return false
+      const outs = p.output_modalities ?? []
+      const name = m.value.toLowerCase()
+      return outs.includes('image') || outs.includes('video') ||
+        /image|flux|seedream|dall|kolors|cogview|jimeng|wan.*image/.test(name)
+    }).length > 0
+      ? models.filter((m) => {
+          const p = byModel[m.value]
+          if (!p) return false
+          const outs = p.output_modalities ?? []
+          const name = m.value.toLowerCase()
+          return outs.includes('image') || outs.includes('video') ||
+            /image|flux|seedream|dall|kolors|cogview|jimeng|wan.*image/.test(name)
+        })
+      : models,  // 无匹配时退回全量列表（让 API 拒绝）
+    [models, byModel])
+
+  const videoModels = useMemo(() =>
+    models.filter((m) => {
+      const p = byModel[m.value]
+      if (!p) return false
+      const outs = p.output_modalities ?? []
+      const name = m.value.toLowerCase()
+      return outs.includes('video') ||
+        /video|sora|kling|wan.*video|runway|pika|haiper|luma/.test(name)
+    }).length > 0
+      ? models.filter((m) => {
+          const p = byModel[m.value]
+          if (!p) return false
+          const outs = p.output_modalities ?? []
+          const name = m.value.toLowerCase()
+          return outs.includes('video') ||
+            /video|sora|kling|wan.*video|runway|pika|haiper|luma/.test(name)
+        })
+      : models,
+    [models, byModel])
+
+  // 当前 tab 对应的选中模型（聊天 tab 用 config.model，图片/视频 tab 用各自面板的 selectedModel）
+  const [imageSelectedModel, setImageSelectedModel] = useState('')
+  const [videoSelectedModel, setVideoSelectedModel] = useState('')
+  const activeModel = activeMode === 'chat' ? config.model
+    : activeMode === 'image' ? imageSelectedModel
+    : videoSelectedModel
+  const activeModelPricing = useMemo(() => activeModel ? byModel[activeModel] : currentModelPricing, [activeModel, byModel, currentModelPricing])
+  const priceBadge = activeModelPricing ? formatPriceBadge(activeModelPricing, groupRatio) : ''
 
   // 附件状态（图片 + 文件）
   const [attachments, setAttachments] = useState<AttachmentItem[]>([])
@@ -191,11 +238,12 @@ export function Playground() {
             <div className='flex-1 overflow-y-auto p-4'>
               <div className='mx-auto max-w-4xl'>
                 <ImageGenPanel
-                  models={models}
+                  models={imageModels}
                   priceBadge={priceBadge}
                   onRecord={imageHistory.addRecord}
                   records={imageHistory.records}
                   onRemoveRecord={imageHistory.removeRecord}
+                  onModelSelect={setImageSelectedModel}
                 />
               </div>
             </div>
@@ -208,8 +256,9 @@ export function Playground() {
             <div className='flex-1 overflow-y-auto p-4'>
               <div className='mx-auto max-w-4xl'>
                 <VideoGenPanel
-                  models={models}
+                  models={videoModels}
                   priceBadge={priceBadge}
+                  onModelSelect={setVideoSelectedModel}
                 />
               </div>
             </div>

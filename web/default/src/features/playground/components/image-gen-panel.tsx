@@ -63,6 +63,7 @@ type Props = {
   onRecord?: (record: Omit<ImageGenRecord, 'id' | 'timestamp'>) => ImageGenRecord
   records: ImageGenRecord[]
   onRemoveRecord?: (id: string) => void
+  onModelSelect?: (model: string) => void
 }
 
 type ImageTask = {
@@ -155,9 +156,11 @@ function TemplateSelector({ active, onSelect }: { active: StructuredTemplate | n
   )
 }
 
-export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveRecord }: Props) {
+export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveRecord, onModelSelect }: Props) {
   const { t } = useTranslation()
   const [selectedModel, setSelectedModel] = useState(models[0]?.value ?? '')
+  // 通知父组件当前选中的模型（用于 priceBadge 计算）
+  useEffect(() => { onModelSelect?.(selectedModel) }, [selectedModel, onModelSelect])
   const [prompt, setPrompt] = useState('')
   const [size, setSize] = useState('1024x1024')
   const [n, setN] = useState(1)
