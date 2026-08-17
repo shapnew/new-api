@@ -48,14 +48,13 @@ const IMAGE_SIZES: SizeOption[] = [
   { value: '1536x2048', label: '1536×2048 (3:4)', tier: '2K' },
   { value: '2560x1280', label: '2560×1280 (2:1)', tier: '2K' },
   { value: '1280x2560', label: '1280×2560 (1:2)', tier: '2K' },
-  // 4K tier
-  { value: '2560x2560', label: '2560×2560 (1:1)', tier: '4K' },
-  { value: '2560x1440', label: '2560×1440 (16:9)', tier: '4K' },
-  { value: '1440x2560', label: '1440×2560 (9:16)', tier: '4K' },
-  { value: '2560x1920', label: '2560×1920 (4:3)', tier: '4K' },
-  { value: '1920x2560', label: '1920×2560 (3:4)', tier: '4K' },
-  { value: '2560x1088', label: '2560×1088 (21:9)', tier: '4K' },
-  { value: '1088x2560', label: '1088×2560 (9:21)', tier: '4K' },
+  // 4K tier — 用 4K 真实分辨率避免与 2K 重复
+  { value: '3840x2160', label: '3840×2160 (16:9)', tier: '4K' },
+  { value: '2160x3840', label: '2160×3840 (9:16)', tier: '4K' },
+  { value: '3072x2304', label: '3072×2304 (4:3)', tier: '4K' },
+  { value: '2304x3072', label: '2304×3072 (3:4)', tier: '4K' },
+  { value: '3840x1648', label: '3840×1648 (21:9)', tier: '4K' },
+  { value: '1648x3840', label: '1648×3840 (9:21)', tier: '4K' },
 ]
 
 type Props = {

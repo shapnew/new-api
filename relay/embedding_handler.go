@@ -120,7 +120,11 @@ func EmbeddingHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *
 
 	var httpResp *http.Response
 	if resp != nil {
-		httpResp = resp.(*http.Response)
+		var ok bool
+		httpResp, ok = resp.(*http.Response)
+		if !ok {
+			return types.NewError(fmt.Errorf("unexpected response type from adaptor: %T", resp), types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
+		}
 		if httpResp.StatusCode != http.StatusOK {
 			newAPIError = service.RelayErrorHandler(c.Request.Context(), httpResp, false)
 			service.ResetStatusCode(newAPIError, statusCodeMappingStr)
@@ -151,11 +155,8 @@ func EmbeddingHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *
 // handleDashscopeEmbeddingResponse reads the Dashscope response, converts it
 // to OpenAI format, writes it to the client, and returns usage for billing.
 func handleDashscopeEmbeddingResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo, model string) *types.NewAPIError {
+	defer resp.Body.Close()
 	responseBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return types.NewError(err, types.ErrorCodeReadResponseBodyFailed)
-	}
-	_ = resp.Body.Close()
 
 	converted, err := dashscope.ConvertResponse(responseBody, model)
 	if err != nil {
@@ -172,11 +173,8 @@ func handleDashscopeEmbeddingResponse(c *gin.Context, resp *http.Response, info 
 // handleConvertedEmbeddingResponse is the endpointmap counterpart of
 // handleDashscopeEmbeddingResponse, driven by the rule's response converter.
 func handleConvertedEmbeddingResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo, request *dto.EmbeddingRequest, resolved *endpointmap.Resolved) *types.NewAPIError {
+	defer resp.Body.Close()
 	responseBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return types.NewError(err, types.ErrorCodeReadResponseBodyFailed)
-	}
-	_ = resp.Body.Close()
 
 	converted, err := resolved.ResponseConverter(responseBody, request.Model)
 	if err != nil {

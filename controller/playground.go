@@ -56,6 +56,10 @@ func setupPlaygroundUserContext(c *gin.Context) error {
 		return errors.New("暂不支持使用 access token")
 	}
 
+	// GenRelayInfo 的返回值不直接使用——需要它的副作用：
+	// 设置 info.RelayFormat/info.UsingGroup，并为 /pg 路径自动置
+	// info.IsPlayground=true（relay_info.go:505-506），跳过 Token 级额度扣费。
+	// 用户钱包仍正常扣费（quota.go:435），不会被白嫖。
 	_, err := relaycommon.GenRelayInfo(c, types.RelayFormatOpenAI, nil, nil)
 	if err != nil {
 		return err

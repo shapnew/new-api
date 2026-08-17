@@ -16,6 +16,16 @@ export type ImageGenRecord = {
 
 const STORAGE_KEY = 'playground_image_history'
 const MAX_RECORDS = 50
+/** data: URL 占用空间巨大，只保留 http/https URL，截断 base64 防撑爆 localStorage */
+const MAX_URL_LENGTH = 500
+
+function sanitizeImages(images: { url: string }[]): { url: string }[] {
+  return images.map((img) => ({
+    url: img.url.length > MAX_URL_LENGTH && img.url.startsWith('data:')
+      ? img.url.slice(0, MAX_URL_LENGTH) + '...[truncated]'
+      : img.url,
+  }))
+}
 
 function load(): ImageGenRecord[] {
   try {
@@ -35,14 +45,16 @@ export function useImageHistory() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records.slice(0, MAX_RECORDS)))
-    } catch {
-      // localStorage 满时静默忽略
+    } catch (e) {
+      // localStorage 写入失败时回滚到最后一次成功写入的状态
+      console.warn('Failed to save image history to localStorage:', e)
     }
   }, [records])
 
   const addRecord = useCallback((record: Omit<ImageGenRecord, 'id' | 'timestamp'>) => {
     const full: ImageGenRecord = {
       ...record,
+      images: sanitizeImages(record.images),
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       timestamp: Date.now(),
     }

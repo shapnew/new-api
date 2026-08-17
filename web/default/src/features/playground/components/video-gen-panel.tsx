@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Loader2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -86,7 +87,8 @@ export function VideoGenPanel({ models, priceBadge }: Props) {
           const data = res.data as Record<string, unknown>
           const status = (data.status ?? 'pending') as TaskStatus
           const videoUrl = (data.video_url ?? data.url ?? '') as string
-          setTasks((prev) => prev.map((t) => t.taskId === task.taskId ? { ...t, status, videoUrl, elapsedMs: Date.now() - t.startMs } : t))
+          const errorMsg = ((data.error as Record<string, unknown>)?.message ?? data.error_msg ?? data.message ?? '') as string
+          setTasks((prev) => prev.map((t) => t.taskId === task.taskId ? { ...t, status, videoUrl, errorMsg, elapsedMs: Date.now() - t.startMs } : t))
         }).catch(() => {})
       }
     }, 3000)
@@ -189,13 +191,11 @@ function VideoTaskCard({ task }: { task: VideoTask }) {
       </div>
       <p className='text-sm break-all line-clamp-2'>{task.prompt}</p>
       {task.status !== 'succeeded' && task.status !== 'failed' && (
-        <div>
-          <div className='bg-muted h-1.5 w-full overflow-hidden rounded-full'>
-            <div className='bg-primary h-full rounded-full transition-all' style={{ width: `${pct}%` }} />
-          </div>
-          <div className='text-muted-foreground mt-1 text-xs'>
+        <div className='flex items-center gap-2'>
+          <Loader2 size={14} className='animate-spin text-primary' />
+          <span className='text-muted-foreground text-xs'>
             {task.status === 'pending' ? t('Queued') : t('Generating')} · {Math.floor(elapsed / 1000)}s
-          </div>
+          </span>
         </div>
       )}
       <div className='text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs'>

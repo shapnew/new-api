@@ -105,9 +105,8 @@ func ChargeViolationFeeIfNeeded(ctx *gin.Context, relayInfo *relaycommon.RelayIn
 	if ctx == nil || relayInfo == nil || apiErr == nil {
 		return false
 	}
-	//if relayInfo.IsPlayground {
-	//	return false
-	//}
+	// Playground 用户不豁免违规费：政策违规（如 CSAM）无论在哪触发都应收费。
+	// 早期曾考虑豁免，但会鼓励用户通过 playground 绕过违规检测。
 	if !shouldChargeViolationFee(apiErr) {
 		return false
 	}

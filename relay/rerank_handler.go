@@ -124,7 +124,11 @@ func RerankHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 	statusCodeMappingStr := c.GetString("status_code_mapping")
 	var httpResp *http.Response
 	if resp != nil {
-		httpResp = resp.(*http.Response)
+		var ok bool
+		httpResp, ok = resp.(*http.Response)
+		if !ok {
+			return types.NewError(fmt.Errorf("unexpected response type: %T", resp), types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
+		}
 		if httpResp.StatusCode != http.StatusOK {
 			newAPIError = service.RelayErrorHandler(c.Request.Context(), httpResp, false)
 			// reset status code 重置状态码
@@ -152,11 +156,8 @@ func RerankHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 // handleConvertedRerankResponse is the endpointmap counterpart for rerank,
 // driven by the rule's response converter, with usage safety net.
 func handleConvertedRerankResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo, request *dto.RerankRequest, resolved *endpointmap.Resolved) *types.NewAPIError {
+	defer resp.Body.Close()
 	responseBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return types.NewError(err, types.ErrorCodeReadResponseBodyFailed)
-	}
-	_ = resp.Body.Close()
 
 	converted, err := resolved.ResponseConverter(responseBody, request.Model)
 	if err != nil {
