@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { GlobeIcon, PaperclipIcon, Trash2Icon, Image, FileText } from 'lucide-react'
+import { GlobeIcon, PaperclipIcon, Trash2Icon, Image, FileText, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -19,6 +19,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { exportAsMarkdown, exportAsCsv, exportAsJson } from '../../lib/export-utils'
+import type { Message } from '../../types'
 
 /** 附件类型 */
 export type AttachmentItem =
@@ -32,6 +34,7 @@ type Props = {
   attachments: AttachmentItem[]
   onAttach: (files: AttachmentItem[]) => void
   onRemoveAttachment: (index: number) => void
+  messages: Message[]
 }
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -45,6 +48,7 @@ export function PlaygroundInputTools({
   attachments,
   onAttach,
   onRemoveAttachment,
+  messages,
 }: Props) {
   const { t } = useTranslation()
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
@@ -157,6 +161,46 @@ export function PlaygroundInputTools({
             }
           />
           <TooltipContent><p>{t('Search')}</p></TooltipContent>
+        </Tooltip>
+
+        {/* 导出下拉菜单 */}
+        <Tooltip>
+          <DropdownMenu>
+            <TooltipTrigger
+              render={
+                <DropdownMenuTrigger
+                  render={
+                    <PromptInputButton
+                      aria-label={t('Export')}
+                      className='text-muted-foreground hover:text-foreground hover:bg-muted/70 font-medium'
+                      disabled={disabled || !hasMessages}
+                      variant='ghost'
+                    />
+                  }
+                >
+                  <Download size={16} />
+                </DropdownMenuTrigger>
+              }
+            />
+            <TooltipContent><p>{t('Export')}</p></TooltipContent>
+            <DropdownMenuContent align='end'>
+              <DropdownMenuItem disabled={messages.length === 0} onClick={() => { exportAsMarkdown(messages); toast.success(t('Exported as Markdown')) }}>
+                <FileText className='mr-2' size={16} />
+                {t('Export as Markdown')}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={messages.length === 0} onClick={() => {
+                try { exportAsCsv(messages); toast.success(t('Exported as CSV')) }
+                catch { toast.error(t('No tables found in conversation')) }
+              }}>
+                <FileText className='mr-2' size={16} />
+                {t('Export tables as CSV')}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={messages.length === 0} onClick={() => { exportAsJson(messages); toast.success(t('Exported as JSON')) }}>
+                <FileText className='mr-2' size={16} />
+                {t('Export as JSON')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </Tooltip>
 
         <Tooltip>

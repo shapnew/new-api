@@ -48,6 +48,7 @@ interface PlaygroundInputProps {
   attachments: AttachmentItem[]
   onAttach: (files: AttachmentItem[]) => void
   onRemoveAttachment: (index: number) => void
+  messages: Message[]
 }
 
 export function PlaygroundInput({
@@ -67,6 +68,7 @@ export function PlaygroundInput({
   attachments,
   onAttach,
   onRemoveAttachment,
+  messages,
 }: PlaygroundInputProps) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -119,6 +121,7 @@ export function PlaygroundInput({
                 attachments={attachments}
                 onAttach={onAttach}
                 onRemoveAttachment={onRemoveAttachment}
+                messages={messages}
               />
             }
           />

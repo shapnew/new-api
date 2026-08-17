@@ -92,45 +92,29 @@ export function Playground() {
     }
   }
 
-  const imageModels = useMemo(() =>
-    models.filter((m) => {
+  const imageModels = useMemo(() => {
+    const filtered = models.filter((m) => {
       const p = byModel[m.value]
       if (!p) return false
       const outs = p.output_modalities ?? []
       const name = m.value.toLowerCase()
       return outs.includes('image') || outs.includes('video') ||
         /image|flux|seedream|dall|kolors|cogview|jimeng|wan.*image/.test(name)
-    }).length > 0
-      ? models.filter((m) => {
-          const p = byModel[m.value]
-          if (!p) return false
-          const outs = p.output_modalities ?? []
-          const name = m.value.toLowerCase()
-          return outs.includes('image') || outs.includes('video') ||
-            /image|flux|seedream|dall|kolors|cogview|jimeng|wan.*image/.test(name)
-        })
-      : models,  // 无匹配时退回全量列表（让 API 拒绝）
-    [models, byModel])
+    })
+    return filtered.length > 0 ? filtered.sort((a, b) => a.value.localeCompare(b.value)) : models
+  }, [models, byModel])
 
-  const videoModels = useMemo(() =>
-    models.filter((m) => {
+  const videoModels = useMemo(() => {
+    const filtered = models.filter((m) => {
       const p = byModel[m.value]
       if (!p) return false
       const outs = p.output_modalities ?? []
       const name = m.value.toLowerCase()
       return outs.includes('video') ||
         /video|sora|kling|wan.*video|runway|pika|haiper|luma/.test(name)
-    }).length > 0
-      ? models.filter((m) => {
-          const p = byModel[m.value]
-          if (!p) return false
-          const outs = p.output_modalities ?? []
-          const name = m.value.toLowerCase()
-          return outs.includes('video') ||
-            /video|sora|kling|wan.*video|runway|pika|haiper|luma/.test(name)
-        })
-      : models,
-    [models, byModel])
+    })
+    return filtered.length > 0 ? filtered.sort((a, b) => a.value.localeCompare(b.value)) : models
+  }, [models, byModel])
 
   // 当前 tab 对应的选中模型（聊天 tab 用 config.model，图片/视频 tab 用各自面板的 selectedModel）
   const [imageSelectedModel, setImageSelectedModel] = useState('')
@@ -227,6 +211,7 @@ export function Playground() {
                 attachments={attachments}
                 onAttach={handleAttach}
                 onRemoveAttachment={handleRemoveAttachment}
+                messages={messages}
               />
             </div>
           </>
