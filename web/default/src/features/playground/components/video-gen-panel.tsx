@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { ModelOption } from '../types'
 
-const CAMERA_CHIPS = ['推近镜头', '拉远镜头', '环绕镜头', '跟随镜头', '航拍视角', '手持拍摄', '固定机位']
-const STYLE_CHIPS = ['电影级布光', '浅景深', '胶片质感', '赛博朋克', '吉卜力风格', '黑白纪实', '商业广告感']
+// 快捷词使用 i18n key，实际显示文本由翻译系统处理
+const CAMERA_CHIPS = ['Push close', 'Pull away', 'Orbit', 'Follow', 'Aerial', 'Handheld', 'Static']
+const STYLE_CHIPS = ['Cinematic lighting', 'Shallow DOF', 'Film grain', 'Cyberpunk', 'Ghibli style', 'B&W documentary', 'Commercial polish']
 const EXPECTED_SEC = 60
 
 function calibratedProgress(elapsedMs: number): number {

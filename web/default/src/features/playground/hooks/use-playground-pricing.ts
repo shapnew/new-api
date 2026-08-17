@@ -40,17 +40,18 @@ export function modelCategory(p?: PricingModel): ModelCategory {
   return 'chat'
 }
 
-/** 渲染计费徽章文本。 */
+/** 渲染计费徽章文本（英文 key，由翻译系统处理）。 */
 export function formatPriceBadge(p: PricingModel | undefined, groupRatio: number): string {
   if (!p) return ''
   if (p.model_price > 0) {
-    return `$${(p.model_price * groupRatio).toFixed(4)}/次`
+    // per-call pricing: "¥X.XXXX/call" format
+    return `$${(p.model_price * groupRatio).toFixed(4)}/call`
   }
   if (p.model_ratio > 0) {
     const input = p.model_ratio * 2 * groupRatio
     const output = p.model_ratio * p.completion_ratio * 2 * groupRatio
     return `$${input.toFixed(3)}-${output.toFixed(3)}/M tokens`
   }
-  if (p.billing_mode === 'tiered_expr') return '分段计费'
+  if (p.billing_mode === 'tiered_expr') return 'tiered'
   return ''
 }
