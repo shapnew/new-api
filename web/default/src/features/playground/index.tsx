@@ -162,16 +162,6 @@ export function Playground() {
         <div className='border-b px-4 py-2'>
           <div className='flex items-center gap-3'>
             <ModeSwitcher activeMode={activeMode} onModeChange={handleModeChange} enabledModes={enabledModes} />
-            <div className='flex items-center gap-1.5'>
-              <select
-                className='border-input bg-background text-foreground h-8 rounded-md border px-3 text-sm shadow-sm focus:ring-1 focus:ring-ring focus:outline-none'
-                value={config.model}
-                onChange={(e) => handleModelChange(e.target.value)}
-              >
-                <option value=''>{t('Select model')}</option>
-                {models.map((m) => <option key={m.value} value={m.value}>{m.value}</option>)}
-              </select>
-            </div>
           </div>
         </div>
 
