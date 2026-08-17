@@ -187,18 +187,14 @@ export function Playground() {
           </>
         )}
 
-        {/* Image tab */}
+        {/* Image tab — 模型从 models 中自动选择第一个 image 模型，用户无需手动选 */}
         {activeMode === 'image' && (
           <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
             <div className='flex-1 overflow-y-auto p-4'>
               <div className='mx-auto max-w-4xl'>
                 <ImageGenPanel
                   models={models}
-                  model={config.model}
-                  onModelChange={handleModelChange}
-                  group={config.group}
                   priceBadge={priceBadge}
-                  pricing={currentModelPricing}
                   onRecord={imageHistory.addRecord}
                   records={imageHistory.records}
                   onRemoveRecord={imageHistory.removeRecord}
@@ -208,18 +204,14 @@ export function Playground() {
           </div>
         )}
 
-        {/* Video tab */}
+        {/* Video tab — 模型自动选择，用户无需手动选 */}
         {activeMode === 'video' && (
           <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
             <div className='flex-1 overflow-y-auto p-4'>
               <div className='mx-auto max-w-4xl'>
                 <VideoGenPanel
                   models={models}
-                  model={config.model}
-                  onModelChange={handleModelChange}
-                  group={config.group}
                   priceBadge={priceBadge}
-                  pricing={currentModelPricing}
                 />
               </div>
             </div>

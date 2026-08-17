@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -9,7 +9,7 @@ import type { ModelOption } from '../types'
 import type { ImageGenRecord } from '../hooks/use-image-history'
 import { IMAGE_TEMPLATES, assembleTemplatePrompt, type StructuredTemplate } from '../hooks/use-image-history'
 
-// ─── 校准进度条参数（借鉴 foxapi：无真实进度时用时间曲线） ───
+// ─── 校准进度条参数（借鉴 foxapi） ───
 const EXPECTED_SEC = 67
 const PROGRESS_TICK_MS = 350
 
@@ -25,21 +25,47 @@ function stageLabel(elapsedMs: number, t: (k: string) => string): string {
   return t('Optimizing details...')
 }
 
+// ─── 尺寸选项（借鉴 foxapi SIZE_MAP，按分辨率分三档） ───
+type SizeOption = { value: string; label: string; tier: string }
+const IMAGE_SIZES: SizeOption[] = [
+  // 1K tier
+  { value: '1024x1024', label: '1024×1024 (1:1)', tier: '1K' },
+  { value: '1536x1024', label: '1536×1024 (3:2)', tier: '1K' },
+  { value: '1024x1536', label: '1024×1536 (2:3)', tier: '1K' },
+  { value: '1360x1024', label: '1360×1024 (4:3)', tier: '1K' },
+  { value: '1024x1360', label: '1024×1360 (3:4)', tier: '1K' },
+  { value: '1792x768', label: '1792×768 (21:9)', tier: '1K' },
+  { value: '768x1792', label: '768×1792 (9:21)', tier: '1K' },
+  { value: '1280x1024', label: '1280×1024 (5:4)', tier: '1K' },
+  { value: '1024x1280', label: '1024×1280 (4:5)', tier: '1K' },
+  // 2K tier
+  { value: '2048x2048', label: '2048×2048 (1:1)', tier: '2K' },
+  { value: '2560x1440', label: '2560×1440 (16:9)', tier: '2K' },
+  { value: '1440x2560', label: '1440×2560 (9:16)', tier: '2K' },
+  { value: '2304x1536', label: '2304×1536 (3:2)', tier: '2K' },
+  { value: '1536x2304', label: '1536×2304 (2:3)', tier: '2K' },
+  { value: '2048x1536', label: '2048×1536 (4:3)', tier: '2K' },
+  { value: '1536x2048', label: '1536×2048 (3:4)', tier: '2K' },
+  { value: '2560x1280', label: '2560×1280 (2:1)', tier: '2K' },
+  { value: '1280x2560', label: '1280×2560 (1:2)', tier: '2K' },
+  // 4K tier
+  { value: '2560x2560', label: '2560×2560 (1:1)', tier: '4K' },
+  { value: '2560x1440', label: '2560×1440 (16:9)', tier: '4K' },
+  { value: '1440x2560', label: '1440×2560 (9:16)', tier: '4K' },
+  { value: '2560x1920', label: '2560×1920 (4:3)', tier: '4K' },
+  { value: '1920x2560', label: '1920×2560 (3:4)', tier: '4K' },
+  { value: '2560x1088', label: '2560×1088 (21:9)', tier: '4K' },
+  { value: '1088x2560', label: '1088×2560 (9:21)', tier: '4K' },
+]
+
 type Props = {
   models: ModelOption[]
-  model: string
-  onModelChange: (v: string) => void
-  group: string
   priceBadge: string
-  pricing?: PricingModel
-  /** 由父组件传入，用于在图片 tab 中添加结果到共享历史 */
   onRecord?: (record: Omit<ImageGenRecord, 'id' | 'timestamp'>) => ImageGenRecord
-  /** 图片 tab 的历史记录（由 useImageHistory 提供） */
   records: ImageGenRecord[]
   onRemoveRecord?: (id: string) => void
 }
 
-type TaskStatus = 'generating' | 'done' | 'error'
 type ImageTask = {
   id: string
   model: string
@@ -47,18 +73,16 @@ type ImageTask = {
   size: string
   quality: string
   n: number
-  status: TaskStatus
+  status: 'generating' | 'done' | 'error'
   images: { url: string }[]
   errorMsg: string
   startMs: number
   elapsedMs: number
 }
 
-// ─── 参数元数据条 ───
-function MetaStrip({ model, size, quality, elapsedMs }: { model: string; size: string; quality: string; elapsedMs: number }) {
+function MetaStrip({ size, quality, elapsedMs }: { size: string; quality: string; elapsedMs: number }) {
   return (
     <div className='text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs'>
-      <span>{model}</span>
       <span>{size}</span>
       <span>{quality}</span>
       <span>{(elapsedMs / 1000).toFixed(1)}s</span>
@@ -66,102 +90,53 @@ function MetaStrip({ model, size, quality, elapsedMs }: { model: string; size: s
   )
 }
 
-// ─── 校准进度条 ───
-function CalibratedBar({ elapsedMs, status }: { elapsedMs: number; status: TaskStatus }) {
+function CalibratedBar({ elapsedMs, status }: { elapsedMs: number; status: string }) {
   const { t } = useTranslation()
   const pct = status === 'done' ? 100 : status === 'error' ? 0 : calibratedProgress(elapsedMs)
   return (
     <div className='space-y-1'>
       <div className='bg-muted h-1.5 w-full overflow-hidden rounded-full'>
-        <div
-          className={cn(
-            'h-full rounded-full transition-all',
-            status === 'error' ? 'bg-red-500' : status === 'done' ? 'bg-green-500' : 'bg-primary'
-          )}
-          style={{ width: `${pct}%` }}
-        />
+        <div className={cn('h-full rounded-full transition-all', status === 'error' ? 'bg-red-500' : status === 'done' ? 'bg-green-500' : 'bg-primary')} style={{ width: `${pct}%` }} />
       </div>
-      {status === 'generating' && (
-        <div className='text-muted-foreground text-xs'>
-          {stageLabel(elapsedMs, t)} · {Math.floor(elapsedMs / 1000)}s
-        </div>
-      )}
+      {status === 'generating' && <div className='text-muted-foreground text-xs'>{stageLabel(elapsedMs, t)} · {Math.floor(elapsedMs / 1000)}s</div>}
     </div>
   )
 }
 
-// ─── 任务卡 ───
 function TaskCard({ task, onRemove }: { task: ImageTask; onRemove?: () => void }) {
   const { t } = useTranslation()
   const [now, setNow] = useState(Date.now())
-
-  useEffect(() => {
-    if (task.status !== 'generating') return
-    const timer = setInterval(() => setNow(Date.now()), PROGRESS_TICK_MS)
-    return () => clearInterval(timer)
-  }, [task.status])
-
-  const elapsed = now - task.startMs
-
+  useEffect(() => { if (task.status !== 'generating') return; const timer = setInterval(() => setNow(Date.now()), PROGRESS_TICK_MS); return () => clearInterval(timer) }, [task.status])
   if (task.status === 'error') {
     return (
       <div className='border-destructive/30 rounded-lg border p-3'>
         <div className='text-destructive text-sm'>{task.errorMsg}</div>
-        <MetaStrip model={task.model} size={task.size} quality={task.quality} elapsedMs={elapsed} />
-        {onRemove && (
-          <button type='button' className='text-muted-foreground mt-1 text-xs hover:text-foreground' onClick={onRemove}>{t('Dismiss')}</button>
-        )}
+        <MetaStrip size={task.size} quality={task.quality} elapsedMs={now - task.startMs} />
+        {onRemove && <button type='button' className='text-muted-foreground mt-1 text-xs hover:text-foreground' onClick={onRemove}>{t('Dismiss')}</button>}
       </div>
     )
   }
-
   return (
     <div className='rounded-lg border p-3'>
       <p className='text-sm break-all line-clamp-2'>{task.prompt}</p>
-      <div className='mt-2'>
-        <CalibratedBar elapsedMs={elapsed} status={task.status} />
-      </div>
-      <MetaStrip model={task.model} size={task.size} quality={task.quality} elapsedMs={elapsed} />
+      <div className='mt-2'><CalibratedBar elapsedMs={now - task.startMs} status={task.status} /></div>
+      <MetaStrip size={task.size} quality={task.quality} elapsedMs={now - task.startMs} />
     </div>
   )
 }
 
-// ─── 结果卡片 ───
-function ResultCard({ record, onReuse, onRemove }: {
-  record: ImageGenRecord
-  onReuse?: (prompt: string) => void
-  onRemove?: () => void
-}) {
+function ResultCard({ record, onReuse, onRemove }: { record: ImageGenRecord; onReuse?: (p: string) => void; onRemove?: () => void }) {
   const { t } = useTranslation()
-
-  const handleDownload = () => {
-    record.images.forEach((img, i) => {
-      const a = document.createElement('a')
-      a.href = img.url
-      const slug = record.prompt.slice(0, 30).replace(/[^a-zA-Z0-9\u4e00-\u9fff]/g, '_')
-      a.download = `${record.model}_${slug}_${i + 1}.png`
-      a.click()
-    })
-  }
-
-  const handleCopyPrompt = () => {
-    navigator.clipboard?.writeText(record.prompt)
-  }
-
   return (
     <div className='group overflow-hidden rounded-lg border'>
-      {record.images[0] && (
-        <div className='aspect-square overflow-hidden'>
-          <img src={record.images[0].url} alt={record.prompt} className='h-full w-full object-cover' loading='lazy' />
-        </div>
-      )}
+      {record.images[0] && <div className='aspect-square overflow-hidden'><img src={record.images[0].url} alt={record.prompt} className='h-full w-full object-cover' loading='lazy' /></div>}
       <div className='p-2 space-y-1.5'>
         <p className='text-muted-foreground text-xs line-clamp-2'>{record.prompt}</p>
-        <MetaStrip model={record.model} size={record.size} quality={record.quality} elapsedMs={record.elapsedMs} />
+        <MetaStrip size={record.size} quality={record.quality} elapsedMs={record.elapsedMs} />
         <div className='flex gap-2'>
-          <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={handleDownload}>{t('Download')}</Button>
+          <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={() => record.images.forEach((img, i) => { const a = document.createElement('a'); a.href = img.url; a.download = `${record.model}_${record.prompt.slice(0,30).replace(/[^a-zA-Z0-9]/g,'_')}_${i+1}.png`; a.click() })}>{t('Download')}</Button>
           <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={() => onReuse?.(record.prompt)}>{t('Reuse')}</Button>
-          <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={handleCopyPrompt}>{t('Copy')}</Button>
+          <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={() => navigator.clipboard?.writeText(record.prompt)}>{t('Copy')}</Button>
           {onRemove && <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={() => onRemove(record.id)}>×</Button>}
         </div>
       </div>
@@ -169,23 +144,11 @@ function ResultCard({ record, onReuse, onRemove }: {
   )
 }
 
-// ─── 结构化模板选择器 ───
-function TemplateSelector({ active, onSelect }: { active: StructuredTemplate | null; onSelect: (tpl: StructuredTemplate | null) => void }) {
-  const { t } = useTranslation()
+function TemplateSelector({ active, onSelect }: { active: StructuredTemplate | null; onSelect: (t: StructuredTemplate | null) => void }) {
   return (
     <div className='flex flex-wrap gap-1.5'>
       {IMAGE_TEMPLATES.map((tpl) => (
-        <button
-          key={tpl.name}
-          type='button'
-          className={cn(
-            'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
-            active?.name === tpl.name
-              ? 'bg-primary text-primary-foreground border-primary'
-              : 'bg-muted text-muted-foreground hover:text-foreground border-transparent'
-          )}
-          onClick={() => onSelect(active?.name === tpl.name ? null : tpl)}
-        >
+        <button key={tpl.name} type='button' className={cn('rounded-md border px-2.5 py-1 text-xs font-medium transition-colors', active?.name === tpl.name ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground hover:text-foreground border-transparent')} onClick={() => onSelect(active?.name === tpl.name ? null : tpl)}>
           {tpl.nameZh}
         </button>
       ))}
@@ -193,9 +156,9 @@ function TemplateSelector({ active, onSelect }: { active: StructuredTemplate | n
   )
 }
 
-// ─── 主组件 ───
-export function ImageGenPanel({ models, model, onModelChange, group, priceBadge, pricing, onRecord, records, onRemoveRecord }: Props) {
+export function ImageGenPanel({ models, priceBadge, onRecord, records, onRemoveRecord }: Props) {
   const { t } = useTranslation()
+  const [selectedModel, setSelectedModel] = useState(models[0]?.value ?? '')
   const [prompt, setPrompt] = useState('')
   const [size, setSize] = useState('1024x1024')
   const [n, setN] = useState(1)
@@ -206,82 +169,33 @@ export function ImageGenPanel({ models, model, onModelChange, group, priceBadge,
   const [tasks, setTasks] = useState<ImageTask[]>([])
   const [loading, setLoading] = useState(false)
 
-  // 模板组装
-  const assembledPreview = useMemo(() => {
-    if (!template) return prompt
-    return assembleTemplatePrompt(template, templateValues)
-  }, [template, templateValues, prompt])
-
-  // 提交 prompt
+  const assembledPreview = useMemo(() => template ? assembleTemplatePrompt(template, templateValues) : prompt, [template, templateValues, prompt])
   const effectivePrompt = template && !userEditedPreview ? assembledPreview : prompt
 
-  const handleTemplateFieldChange = useCallback((key: string, value: string) => {
-    setTemplateValues((prev) => ({ ...prev, [key]: value }))
-    setUserEditedPreview(false)
-  }, [])
-
-  const handlePreviewEdit = useCallback((value: string) => {
-    setPrompt(value)
-    setUserEditedPreview(true)
-  }, [])
+  const handleTemplateFieldChange = useCallback((key: string, value: string) => { setTemplateValues((prev) => ({ ...prev, [key]: value })); setUserEditedPreview(false) }, [])
+  const handlePreviewEdit = useCallback((value: string) => { setPrompt(value); setUserEditedPreview(true) }, [])
 
   const handleGenerate = useCallback(async () => {
-    if (!model || !effectivePrompt.trim()) return
+    if (!selectedModel || !effectivePrompt.trim()) return
     setLoading(true)
     const startMs = Date.now()
     const taskPrompt = effectivePrompt.trim()
     try {
-      const body = { model, prompt: taskPrompt, n, size, quality }
+      const body = { model: selectedModel, prompt: taskPrompt, n, size, quality }
       const res = await api.post<{ data?: { url: string }[] }>('/pg/images/generations', body)
       const images = (res.data?.data ?? []) as { url: string }[]
-      const elapsedMs = Date.now() - startMs
-      // 加入共享历史
-      onRecord?.({
-        model,
-        prompt: taskPrompt,
-        size,
-        quality,
-        n,
-        images,
-        elapsedMs,
-        source: 'panel',
-      })
-      // 任务完成后不留在队列里（结果进历史网格）
+      onRecord?.({ model: selectedModel, prompt: taskPrompt, size, quality, n, images, elapsedMs: Date.now() - startMs, source: 'panel' })
     } catch (e) {
-      setTasks((prev) => [
-        {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          model,
-          prompt: taskPrompt,
-          size,
-          quality,
-          n,
-          status: 'error',
-          images: [],
-          errorMsg: e instanceof Error ? e.message : String(e),
-          startMs,
-          elapsedMs: Date.now() - startMs,
-        },
-        ...prev,
-      ])
-    } finally {
-      setLoading(false)
-    }
-  }, [model, effectivePrompt, n, size, quality, onRecord])
+      setTasks((prev) => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, model: selectedModel, prompt: taskPrompt, size, quality, n, status: 'error', images: [], errorMsg: e instanceof Error ? e.message : String(e), startMs, elapsedMs: Date.now() - startMs }, ...prev])
+    } finally { setLoading(false) }
+  }, [selectedModel, effectivePrompt, n, size, quality, onRecord])
 
   return (
     <div className='space-y-4'>
-      {/* 模型 + 价格 */}
-      <div className='flex gap-2'>
-        <Select value={model} onValueChange={onModelChange}>
-          <SelectTrigger className='w-[220px]'>
-            <SelectValue placeholder={t('Select model')} />
-          </SelectTrigger>
-          <SelectContent>
-            {models.map((m) => <SelectItem key={m.value} value={m.value}>{m.value}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {priceBadge && <span className='bg-muted text-muted-foreground flex items-center rounded-md px-2.5 py-1 text-xs'>{priceBadge}</span>}
+      {/* 价格 + 模型（无下拉选择器，只显示价格） */}
+      <div className='flex items-center gap-2'>
+        {priceBadge && <span className='bg-muted text-muted-foreground rounded-md px-2.5 py-1 text-xs'>{priceBadge}</span>}
+        {selectedModel && <span className='text-muted-foreground text-xs'>{selectedModel}</span>}
       </div>
 
       {/* 模板 */}
@@ -297,34 +211,19 @@ export function ImageGenPanel({ models, model, onModelChange, group, priceBadge,
             {template.fields.map((f) => (
               <div key={f.key} className='space-y-0.5'>
                 <label className='text-muted-foreground text-xs'>{f.labelZh}</label>
-                <input
-                  className='border-input bg-background h-8 w-full rounded border px-2 text-sm'
-                  placeholder={f.placeholder}
-                  value={templateValues[f.key] ?? ''}
-                  onChange={(e) => handleTemplateFieldChange(f.key, e.target.value)}
-                />
+                <input className='border-input bg-background h-8 w-full rounded border px-2 text-sm' placeholder={f.placeholder} value={templateValues[f.key] ?? ''} onChange={(e) => handleTemplateFieldChange(f.key, e.target.value)} />
               </div>
             ))}
           </div>
           <div className='space-y-0.5'>
             <div className='text-muted-foreground text-xs'>{t('Assembled prompt')}:</div>
-            <textarea
-              className='border-input bg-background min-h-[60px] w-full rounded border p-2 font-mono text-xs'
-              value={assembledPreview}
-              onChange={(e) => handlePreviewEdit(e.target.value)}
-            />
+            <textarea className='border-input bg-background min-h-[60px] w-full rounded border p-2 font-mono text-xs' value={assembledPreview} onChange={(e) => handlePreviewEdit(e.target.value)} />
           </div>
         </div>
       )}
 
-      {/* Prompt 输入（无模板时显示） */}
       {!template && (
-        <textarea
-          className='border-input bg-background min-h-[80px] w-full rounded-md border p-3 text-sm'
-          placeholder={t('Describe the image you want to generate...')}
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-        />
+        <textarea className='border-input bg-background min-h-[80px] w-full rounded-md border p-3 text-sm' placeholder={t('Describe the image you want to generate...')} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
       )}
 
       {/* 参数 */}
@@ -332,11 +231,15 @@ export function ImageGenPanel({ models, model, onModelChange, group, priceBadge,
         <div className='space-y-0.5'>
           <div className='text-muted-foreground text-xs'>{t('Size')}</div>
           <Select value={size} onValueChange={setSize}>
-            <SelectTrigger className='h-8 w-[130px] text-xs'><SelectValue /></SelectTrigger>
+            <SelectTrigger className='h-8 w-[200px] text-xs'><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value='1024x1024'>1024×1024</SelectItem>
-              <SelectItem value='1024x1536'>1024×1536</SelectItem>
-              <SelectItem value='1536x1024'>1536×1024</SelectItem>
+              {(['1K', '2K', '4K'] as const).map((tier) => (
+                <optgroup key={tier} label={`${tier} ${t('tier')}`}>
+                  {IMAGE_SIZES.filter((s) => s.tier === tier).map((s) => (
+                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                  ))}
+                </optgroup>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -362,12 +265,11 @@ export function ImageGenPanel({ models, model, onModelChange, group, priceBadge,
         </div>
       </div>
 
-      {/* 生成按钮 */}
-      <Button onClick={handleGenerate} disabled={loading || !model || !effectivePrompt.trim()} className='w-full'>
+      <Button onClick={handleGenerate} disabled={loading || !selectedModel || !effectivePrompt.trim()} className='w-full'>
         {loading ? t('Generating...') : t('Generate')}
       </Button>
 
-      {/* 错误任务队列 */}
+      {/* 错误任务 */}
       {tasks.filter((t) => t.status === 'error').length > 0 && (
         <div className='space-y-2'>
           <div className='text-destructive text-sm font-medium'>{t('Failed')}</div>
@@ -382,18 +284,7 @@ export function ImageGenPanel({ models, model, onModelChange, group, priceBadge,
         <div className='space-y-2'>
           <div className='text-foreground/80 text-sm font-semibold'>{t('History')}</div>
           <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
-            {records.map((rec) => (
-              <ResultCard
-                key={rec.id}
-                record={rec}
-                onReuse={(p) => {
-                  setPrompt(p)
-                  setTemplate(null)
-                  setUserEditedPreview(true)
-                }}
-                onRemove={onRemoveRecord}
-              />
-            ))}
+            {records.map((rec) => <ResultCard key={rec.id} record={rec} onReuse={(p) => { setPrompt(p); setTemplate(null); setUserEditedPreview(true) }} onRemove={onRemoveRecord} />)}
           </div>
         </div>
       )}

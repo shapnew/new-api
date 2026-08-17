@@ -4,10 +4,8 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { PricingModel } from '@/features/pricing/types'
 import type { ModelOption } from '../types'
 
-// ─── 追加式快捷词（点击追加到 prompt 尾部，不替换已有内容） ───
 const CAMERA_CHIPS = ['推近镜头', '拉远镜头', '环绕镜头', '跟随镜头', '航拍视角', '手持拍摄', '固定机位']
 const STYLE_CHIPS = ['电影级布光', '浅景深', '胶片质感', '赛博朋克', '吉卜力风格', '黑白纪实', '商业广告感']
 const EXPECTED_SEC = 60
@@ -19,11 +17,7 @@ function calibratedProgress(elapsedMs: number): number {
 
 type Props = {
   models: ModelOption[]
-  model: string
-  onModelChange: (v: string) => void
-  group: string
   priceBadge: string
-  pricing?: PricingModel
 }
 
 type TaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -51,8 +45,9 @@ function StatusBadge({ status }: { status: TaskStatus }) {
   return <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', cls)}>{label}</span>
 }
 
-export function VideoGenPanel({ models, model, onModelChange, group, priceBadge, pricing }: Props) {
+export function VideoGenPanel({ models, priceBadge }: Props) {
   const { t } = useTranslation()
+  const [selectedModel, setSelectedModel] = useState(models[0]?.value ?? '')
   const [prompt, setPrompt] = useState('')
   const [duration, setDuration] = useState('5')
   const [ratio, setRatio] = useState('16:9')
@@ -66,33 +61,22 @@ export function VideoGenPanel({ models, model, onModelChange, group, priceBadge,
   }, [])
 
   const handleGenerate = useCallback(async () => {
-    if (!model || !prompt.trim()) return
+    if (!selectedModel || !prompt.trim()) return
     setLoading(true)
     setError('')
     const startMs = Date.now()
     const taskPrompt = prompt.trim()
     try {
-      const body = { model, prompt: taskPrompt, duration: Number(duration), ratio, resolution }
+      const body = { model: selectedModel, prompt: taskPrompt, duration: Number(duration), ratio, resolution }
       const res = await api.post('/pg/videos', body)
       const taskId = (res.data as Record<string, unknown>)?.task_id as string ?? ''
-      setTasks((prev) => [{
-        taskId,
-        model,
-        prompt: taskPrompt,
-        status: 'pending',
-        startMs,
-        elapsedMs: 0,
-        params: { duration, ratio, resolution },
-      }, ...prev])
+      setTasks((prev) => [{ taskId, model: selectedModel, prompt: taskPrompt, status: 'pending', startMs, elapsedMs: 0, params: { duration, ratio, resolution } }, ...prev])
       setPrompt('')
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setLoading(false)
-    }
-  }, [model, prompt, duration, ratio, resolution])
+    } finally { setLoading(false) }
+  }, [selectedModel, prompt, duration, ratio, resolution])
 
-  // 轮询
   useEffect(() => {
     const pending = tasks.filter((t) => t.status === 'pending' || t.status === 'running')
     if (pending.length === 0) return
@@ -102,11 +86,7 @@ export function VideoGenPanel({ models, model, onModelChange, group, priceBadge,
           const data = res.data as Record<string, unknown>
           const status = (data.status ?? 'pending') as TaskStatus
           const videoUrl = (data.video_url ?? data.url ?? '') as string
-          setTasks((prev) => prev.map((t) =>
-            t.taskId === task.taskId
-              ? { ...t, status, videoUrl, elapsedMs: Date.now() - t.startMs }
-              : t
-          ))
+          setTasks((prev) => prev.map((t) => t.taskId === task.taskId ? { ...t, status, videoUrl, elapsedMs: Date.now() - t.startMs } : t))
         }).catch(() => {})
       }
     }, 3000)
@@ -115,54 +95,27 @@ export function VideoGenPanel({ models, model, onModelChange, group, priceBadge,
 
   return (
     <div className='space-y-4'>
-      {/* 模型 + 价格 */}
-      <div className='flex gap-2'>
-        <Select value={model} onValueChange={onModelChange}>
-          <SelectTrigger className='w-[220px]'>
-            <SelectValue placeholder={t('Select model')} />
-          </SelectTrigger>
-          <SelectContent>
-            {models.map((m) => <SelectItem key={m.value} value={m.value}>{m.value}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {priceBadge && <span className='bg-muted text-muted-foreground flex items-center rounded-md px-2.5 py-1 text-xs'>{priceBadge}</span>}
+      {/* 价格 + 模型（只显示价格和当前模型名） */}
+      <div className='flex items-center gap-2'>
+        {priceBadge && <span className='bg-muted text-muted-foreground rounded-md px-2.5 py-1 text-xs'>{priceBadge}</span>}
+        {selectedModel && <span className='text-muted-foreground text-xs'>{selectedModel}</span>}
       </div>
 
-      {/* Prompt */}
-      <textarea
-        className='border-input bg-background min-h-[80px] w-full rounded-md border p-3 text-sm'
-        placeholder={t('Describe the video you want to generate...')}
-        value={prompt}
-        onChange={(e) => setPrompt(e.target.value)}
-      />
+      <textarea className='border-input bg-background min-h-[80px] w-full rounded-md border p-3 text-sm' placeholder={t('Describe the video you want to generate...')} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
       <div className='text-muted-foreground text-xs text-right'>{prompt.length} {t('chars')}</div>
 
-      {/* 追加式快捷词 chips */}
+      {/* 快捷词 chips */}
       <div className='space-y-1.5'>
         <div className='text-foreground/80 text-xs font-medium'>{t('Camera')}</div>
         <div className='flex flex-wrap gap-1.5'>
           {CAMERA_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type='button'
-              className='bg-muted text-muted-foreground hover:text-foreground rounded-md border border-transparent px-2 py-0.5 text-xs transition-colors hover:border-current'
-              onClick={() => appendChip(chip)}
-            >
-              {chip}
-            </button>
+            <button key={chip} type='button' className='bg-muted text-muted-foreground hover:text-foreground rounded-md border border-transparent px-2 py-0.5 text-xs transition-colors hover:border-current' onClick={() => appendChip(chip)}>{chip}</button>
           ))}
         </div>
         <div className='text-foreground/80 text-xs font-medium'>{t('Style')}</div>
         <div className='flex flex-wrap gap-1.5'>
           {STYLE_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type='button'
-              className='bg-muted text-muted-foreground hover:text-foreground rounded-md border border-transparent px-2 py-0.5 text-xs transition-colors hover:border-current'
-              onClick={() => appendChip(chip)}
-            >
-              {chip}
-            </button>
+            <button key={chip} type='button' className='bg-muted text-muted-foreground hover:text-foreground rounded-md border border-transparent px-2 py-0.5 text-xs transition-colors hover:border-current' onClick={() => appendChip(chip)}>{chip}</button>
           ))}
         </div>
       </div>
@@ -201,18 +154,15 @@ export function VideoGenPanel({ models, model, onModelChange, group, priceBadge,
         </div>
       </div>
 
-      <Button onClick={handleGenerate} disabled={loading || !model || !prompt.trim()} className='w-full'>
+      <Button onClick={handleGenerate} disabled={loading || !selectedModel || !prompt.trim()} className='w-full'>
         {loading ? t('Submitting...') : t('Generate video')}
       </Button>
       {error && <p className='text-destructive text-sm'>{error}</p>}
 
-      {/* 任务列表 */}
       {tasks.length > 0 && (
         <div className='space-y-3'>
           <div className='text-foreground/80 text-sm font-semibold'>{t('Tasks')}</div>
-          {tasks.map((task) => (
-            <VideoTaskCard key={task.taskId} task={task} />
-          ))}
+          {tasks.map((task) => <VideoTaskCard key={task.taskId} task={task} />)}
         </div>
       )}
     </div>
@@ -222,68 +172,48 @@ export function VideoGenPanel({ models, model, onModelChange, group, priceBadge,
 function VideoTaskCard({ task }: { task: VideoTask }) {
   const { t } = useTranslation()
   const [now, setNow] = useState(Date.now())
-
   useEffect(() => {
     if (task.status !== 'pending' && task.status !== 'running') return
     const timer = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(timer)
   }, [task.status])
-
   const elapsed = now - task.startMs
   const pct = task.status === 'succeeded' ? 100 : task.status === 'failed' ? 0 : calibratedProgress(elapsed)
-
-  const handleReuseParams = () => {
-    // 简化：只复用 prompt（完整复用需要回调到父组件，这里提示一下）
-    navigator.clipboard?.writeText(task.prompt)
-  }
-
-  const handleDownload = () => {
-    if (!task.videoUrl) return
-    const a = document.createElement('a')
-    a.href = task.videoUrl
-    a.download = `${task.model}_${task.prompt.slice(0, 20)}_${Date.now()}.mp4`
-    a.click()
-  }
+  const handleDownload = () => { if (!task.videoUrl) return; const a = document.createElement('a'); a.href = task.videoUrl; a.download = `${task.model}_${task.prompt.slice(0, 20)}_${Date.now()}.mp4`; a.click() }
 
   return (
     <div className='rounded-lg border p-3 space-y-2'>
-      <div className='flex items-center justify-between'>
-        <div className='flex items-center gap-2'>
-          <StatusBadge status={task.status} />
-          <span className='text-muted-foreground font-mono text-xs'>{task.taskId.slice(0, 10)}...</span>
-        </div>
+      <div className='flex items-center gap-2'>
+        <StatusBadge status={task.status} />
+        <span className='text-muted-foreground font-mono text-xs'>{task.taskId.slice(0, 10)}...</span>
       </div>
       <p className='text-sm break-all line-clamp-2'>{task.prompt}</p>
-
-      {/* 进度条 */}
       {task.status !== 'succeeded' && task.status !== 'failed' && (
-        <div className='bg-muted h-1.5 w-full overflow-hidden rounded-full'>
-          <div className='bg-primary h-full rounded-full transition-all' style={{ width: `${pct}%` }} />
+        <div>
+          <div className='bg-muted h-1.5 w-full overflow-hidden rounded-full'>
+            <div className='bg-primary h-full rounded-full transition-all' style={{ width: `${pct}%` }} />
+          </div>
+          <div className='text-muted-foreground mt-1 text-xs'>
+            {task.status === 'pending' ? t('Queued') : t('Generating')} · {Math.floor(elapsed / 1000)}s
+          </div>
         </div>
       )}
-
-      {/* 元数据条 */}
       <div className='text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs'>
         <span>{task.model}</span>
-        <span>{task.params.ratio}</span>
-        <span>{task.params.duration}s</span>
-        <span>{task.params.resolution}</span>
+        <span>{t('Ratio')}: {task.params.ratio}</span>
+        <span>{t('Duration')}: {task.params.duration}s</span>
+        <span>{t('Resolution')}: {task.params.resolution}</span>
       </div>
-
-      {/* 结果 */}
       {task.status === 'succeeded' && task.videoUrl && (
         <div className='space-y-2'>
           <video controls className='max-h-72 w-full rounded-md' src={task.videoUrl} />
           <div className='flex gap-2'>
             <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={handleDownload}>{t('Download')}</Button>
-            <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={handleReuseParams}>{t('Copy prompt')}</Button>
+            <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={() => navigator.clipboard?.writeText(task.prompt)}>{t('Copy prompt')}</Button>
           </div>
         </div>
       )}
-
-      {task.status === 'failed' && task.errorMsg && (
-        <p className='text-destructive text-xs'>{task.errorMsg}</p>
-      )}
+      {task.status === 'failed' && task.errorMsg && <p className='text-destructive text-xs'>{task.errorMsg}</p>}
     </div>
   )
 }
