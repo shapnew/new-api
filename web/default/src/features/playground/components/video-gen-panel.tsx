@@ -100,10 +100,17 @@ export function VideoGenPanel({ models, priceBadge, onModelSelect }: Props) {
 
   return (
     <div className='space-y-4'>
-      {/* 价格 + 模型（只显示价格和当前模型名） */}
+      {/* 模型选择 + 价格 */}
       <div className='flex items-center gap-2'>
+        <Select value={selectedModel} onValueChange={(v) => { setSelectedModel(v); onModelSelect?.(v) }}>
+          <SelectTrigger className='h-8 w-[280px] text-sm'>
+            <SelectValue placeholder={t('Select model')} />
+          </SelectTrigger>
+          <SelectContent>
+            {models.map((m) => <SelectItem key={m.value} value={m.value}>{m.value}</SelectItem>)}
+          </SelectContent>
+        </Select>
         {priceBadge && <span className='bg-muted text-muted-foreground rounded-md px-2.5 py-1 text-xs'>{priceBadge}</span>}
-        {selectedModel && <span className='text-muted-foreground text-xs'>{selectedModel}</span>}
       </div>
 
       <textarea className='border-input bg-background min-h-[80px] w-full rounded-md border p-3 text-sm' placeholder={t('Describe the video you want to generate...')} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
