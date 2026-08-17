@@ -98,23 +98,22 @@ export function Playground() {
       if (!p) return false
       const outs = p.output_modalities ?? []
       const name = m.value.toLowerCase()
+      // 排除 image-2（太旧），只留 gpt-image-2 等
+      if (name === 'image-2') return false
       return outs.includes('image') || outs.includes('video') ||
-        /image|flux|seedream|dall|kolors|cogview|jimeng|wan.*image/.test(name)
+        /image|flux|dall|kolors|cogview|jimeng|wan.*image|seedream/.test(name)
     })
     return filtered.length > 0 ? filtered.sort((a, b) => a.value.localeCompare(b.value)) : models
   }, [models, byModel])
 
   const videoModels = useMemo(() => {
     const filtered = models.filter((m) => {
-      const p = byModel[m.value]
-      if (!p) return false
-      const outs = p.output_modalities ?? []
       const name = m.value.toLowerCase()
-      return outs.includes('video') ||
-        /video|sora|kling|wan.*video|runway|pika|haiper|luma/.test(name)
+      // 只保留 wan 和 happyhorse 系列
+      return /wan|happ[yH].*horse/.test(name)
     })
     return filtered.length > 0 ? filtered.sort((a, b) => a.value.localeCompare(b.value)) : models
-  }, [models, byModel])
+  }, [models])
 
   // 当前 tab 对应的选中模型（聊天 tab 用 config.model，图片/视频 tab 用各自面板的 selectedModel）
   const [imageSelectedModel, setImageSelectedModel] = useState('')
