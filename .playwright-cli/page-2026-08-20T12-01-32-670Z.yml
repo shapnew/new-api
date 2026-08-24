@@ -1,0 +1,286 @@
+- generic [ref=f12e2]:
+  - generic [ref=f12e5]:
+    - banner:
+      - navigation [ref=f12e7]:
+        - link "logo New API" [ref=f12e8] [cursor=pointer]:
+          - /url: /
+          - img "logo" [ref=f12e10]
+          - generic [ref=f12e11]: New API
+        - generic [ref=f12e12]:
+          - link "主页" [ref=f12e13] [cursor=pointer]:
+            - /url: /
+          - link "控制台" [ref=f12e14] [cursor=pointer]:
+            - /url: /dashboard
+          - link "模型广场" [ref=f12e15] [cursor=pointer]:
+            - /url: /pricing
+          - link "排行榜" [ref=f12e16] [cursor=pointer]:
+            - /url: /rankings
+          - link "文档" [ref=f12e17] [cursor=pointer]:
+            - /url: https://docs.newapi.pro
+          - link "关于" [ref=f12e18] [cursor=pointer]:
+            - /url: /about
+          - button "更改语言" [ref=f12e20] [cursor=pointer]
+          - button "切换主题" [ref=f12e22] [cursor=pointer]
+          - button "通知" [ref=f12e24] [cursor=pointer]
+          - button "登录" [ref=f12e26] [cursor=pointer]
+    - generic [ref=f12e28]:
+      - banner [ref=f12e29]:
+        - heading "模型广场" [level=1] [ref=f12e30]
+        - paragraph [ref=f12e31]: 本站当前已启用模型，总计 83 个
+        - paragraph [ref=f12e32]: 探索精选 AI 模型，清晰比较价格与能力，为不同场景选择合适的模型。
+        - generic [ref=f12e33]:
+          - textbox "搜索模型" [ref=f12e34]:
+            - /placeholder: 搜索模型名称、供应商、端点或标签...
+          - generic [ref=f12e35]: ⌘K
+      - generic [ref=f12e36]:
+        - complementary [ref=f12e37]:
+          - generic [ref=f12e38]:
+            - generic [ref=f12e39]:
+              - heading "筛选" [level=2] [ref=f12e40]
+              - paragraph [ref=f12e41]: 按供应商、分组、类型和标签细化模型。
+            - button "重置" [ref=f12e774] [cursor=pointer]
+          - generic [ref=f12e775]: 筛选已启用
+          - generic [ref=f12e42]:
+            - generic [ref=f12e43]:
+              - button "分组" [expanded] [ref=f12e44] [cursor=pointer]
+              - generic [ref=f12e49]:
+                - button "所有分组" [ref=f12e50] [cursor=pointer]
+                - button "default x1" [ref=f12e52] [cursor=pointer]:
+                  - generic [ref=f12e53]: default
+                  - generic [ref=f12e54]: x1
+                - button "vip x1" [ref=f12e55] [cursor=pointer]:
+                  - generic [ref=f12e56]: vip
+                  - generic [ref=f12e57]: x1
+            - generic [ref=f12e58]:
+              - button "所有供应商" [expanded] [ref=f12e59] [cursor=pointer]
+              - generic [ref=f12e64]:
+                - button "所有供应商 83" [ref=f12e65] [cursor=pointer]:
+                  - generic [ref=f12e66]: 所有供应商
+                  - generic [ref=f12e67]: "83"
+                - button "Claude Anthropic 14" [ref=f12e68] [cursor=pointer]:
+                  - img "Claude" [ref=f12e70]
+                  - generic [ref=f12e72]: Anthropic
+                  - generic [ref=f12e73]: "14"
+                - button "DeepSeek DeepSeek 2" [ref=f12e74] [cursor=pointer]:
+                  - img "DeepSeek" [ref=f12e76]
+                  - generic [ref=f12e78]: DeepSeek
+                  - generic [ref=f12e79]: "2"
+                - button "OpenAI OpenAI 10" [ref=f12e80] [cursor=pointer]:
+                  - img "OpenAI" [ref=f12e82]
+                  - generic [ref=f12e84]: OpenAI
+                  - generic [ref=f12e85]: "10"
+                - button "Qwen 阿里巴巴 12" [ref=f12e86] [cursor=pointer]:
+                  - img "Qwen" [ref=f12e88]
+                  - generic [ref=f12e90]: 阿里巴巴
+                  - generic [ref=f12e91]: "12"
+                - button "Zhipu 智谱 3" [ref=f12e92] [cursor=pointer]:
+                  - img "Zhipu" [ref=f12e94]
+                  - generic [ref=f12e96]: 智谱
+                  - generic [ref=f12e97]: "3"
+                - button "MoonshotAI Moonshot 4" [ref=f12e98] [cursor=pointer]:
+                  - img "MoonshotAI" [ref=f12e100]
+                  - generic [ref=f12e102]: Moonshot
+                  - generic [ref=f12e103]: "4"
+                - button "Grok xAI 2" [ref=f12e104] [cursor=pointer]:
+                  - img "Grok" [ref=f12e106]
+                  - generic [ref=f12e108]: xAI
+                  - generic [ref=f12e109]: "2"
+                - button "Gemini Google 4" [ref=f12e110] [cursor=pointer]:
+                  - img "Gemini" [ref=f12e112]
+                  - generic [ref=f12e117]: Google
+                  - generic [ref=f12e118]: "4"
+                - button "Minimax MiniMax 1" [ref=f12e119] [cursor=pointer]:
+                  - img "Minimax" [ref=f12e121]
+                  - generic [ref=f12e123]: MiniMax
+                  - generic [ref=f12e124]: "1"
+            - generic [ref=f12e125]:
+              - button "模型标签" [expanded] [ref=f12e126] [cursor=pointer]
+              - button "所有标签 83" [ref=f12e132] [cursor=pointer]:
+                - generic [ref=f12e133]: 所有标签
+                - generic [ref=f12e134]: "83"
+            - generic [ref=f12e135]:
+              - button "定价类型" [expanded] [ref=f12e136] [cursor=pointer]
+              - generic [ref=f12e141]:
+                - button "所有模型 83" [ref=f12e142] [cursor=pointer]:
+                  - generic [ref=f12e143]: 所有模型
+                  - generic [ref=f12e144]: "83"
+                - button "按量计费 82" [ref=f12e145] [cursor=pointer]:
+                  - generic [ref=f12e146]: 按量计费
+                  - generic [ref=f12e147]: "82"
+                - button "按次计费 1" [ref=f12e148] [cursor=pointer]:
+                  - generic [ref=f12e149]: 按次计费
+                  - generic [ref=f12e150]: "1"
+            - generic [ref=f12e151]:
+              - button "端点类型" [expanded] [ref=f12e152] [cursor=pointer]
+              - generic [ref=f12e157]:
+                - button "所有类型 83" [ref=f12e158] [cursor=pointer]:
+                  - generic [ref=f12e159]: 所有类型
+                  - generic [ref=f12e160]: "83"
+                - button "Chat 83" [ref=f12e161] [cursor=pointer]:
+                  - generic [ref=f12e162]: Chat
+                  - generic [ref=f12e163]: "83"
+                - button "Response 0" [ref=f12e164] [cursor=pointer]:
+                  - generic [ref=f12e165]: Response
+                  - generic [ref=f12e166]: "0"
+                - button "Anthropic 0" [ref=f12e167] [cursor=pointer]:
+                  - generic [ref=f12e168]: Anthropic
+                  - generic [ref=f12e169]: "0"
+                - button "Gemini 0" [ref=f12e170] [cursor=pointer]:
+                  - generic [ref=f12e171]: Gemini
+                  - generic [ref=f12e172]: "0"
+                - button "Rerank 0" [ref=f12e173] [cursor=pointer]:
+                  - generic [ref=f12e174]: Rerank
+                  - generic [ref=f12e175]: "0"
+                - button "图片 6" [active] [ref=f12e176] [cursor=pointer]:
+                  - generic [ref=f12e177]: 图片
+                  - generic [ref=f12e178]: "6"
+                - button "嵌入 4" [ref=f12e179] [cursor=pointer]:
+                  - generic [ref=f12e180]: 嵌入
+                  - generic [ref=f12e181]: "4"
+                - button "视频 18" [ref=f12e182] [cursor=pointer]:
+                  - generic [ref=f12e183]: 视频
+                  - generic [ref=f12e184]: "18"
+        - main [ref=f12e185]:
+          - generic [ref=f12e187]:
+            - generic [ref=f12e189]:
+              - generic [ref=f12e190]: "6"
+              - generic [ref=f12e191]: 个模型
+              - generic [ref=f12e776]: / 83
+            - generic [ref=f12e192]:
+              - generic [ref=f12e193]:
+                - group "价格显示模式" [ref=f12e194]:
+                  - button "标准" [pressed] [ref=f12e195] [cursor=pointer]
+                  - button "充值" [ref=f12e196] [cursor=pointer]
+                - group "Token 单位" [ref=f12e197]:
+                  - button "/1M" [pressed] [ref=f12e198] [cursor=pointer]
+                  - button "/1K" [ref=f12e199] [cursor=pointer]
+              - button "名称" [ref=f12e200] [cursor=pointer]
+              - group "视图模式" [ref=f12e202]:
+                - button [pressed] [ref=f12e203] [cursor=pointer]
+                - button [ref=f12e206] [cursor=pointer]
+          - generic [ref=f12e210]:
+            - generic [ref=f12e1281]:
+              - generic [ref=f12e1282]:
+                - generic [ref=f12e1283]:
+                  - generic [ref=f12e1284]: A
+                  - generic [ref=f12e1286]:
+                    - heading "aliyun/wan2.7-image-pro" [level=3] [ref=f12e1287]
+                    - generic [ref=f12e1288]:
+                      - generic [ref=f12e1289]: 输入 $75
+                      - generic [ref=f12e1290]: 输出 $75
+                - generic [ref=f12e1291]:
+                  - button "详情" [ref=f12e1292] [cursor=pointer]
+                  - button "复制" [ref=f12e1295] [cursor=pointer]
+              - paragraph [ref=f12e1299]: 暂无描述。
+              - generic [ref=f12e1300]:
+                - generic [ref=f12e1301]:
+                  - generic [ref=f12e1302]: default
+                  - generic "按量计费" [ref=f12e1303]
+                - generic [ref=f12e1305]:
+                  - generic [ref=f12e1306]: image-generation
+                  - generic [ref=f12e1307]: openai
+                  - generic [ref=f12e1308]: 1M
+            - generic [ref=f12e1309]:
+              - generic [ref=f12e1310]:
+                - generic [ref=f12e1311]:
+                  - img "Gemini" [ref=f12e1313]
+                  - generic [ref=f12e1318]:
+                    - heading "gemini-3-pro-image-preview" [level=3] [ref=f12e1319]
+                    - generic [ref=f12e1320]:
+                      - generic [ref=f12e1321]: 输入 $75
+                      - generic [ref=f12e1322]: 输出 $4,500
+                - generic [ref=f12e1323]:
+                  - button "详情" [ref=f12e1324] [cursor=pointer]
+                  - button "复制" [ref=f12e1327] [cursor=pointer]
+              - paragraph [ref=f12e1331]: 暂无描述。
+              - generic [ref=f12e1332]:
+                - generic [ref=f12e1333]:
+                  - generic [ref=f12e1334]: default
+                  - generic "按量计费" [ref=f12e1335]
+                - generic [ref=f12e1337]:
+                  - generic [ref=f12e1338]: image-generation
+                  - generic [ref=f12e1339]: openai
+                  - generic [ref=f12e1340]: 1M
+            - generic [ref=f12e1341]:
+              - generic [ref=f12e1342]:
+                - generic [ref=f12e1343]:
+                  - img "Gemini" [ref=f12e1345]
+                  - generic [ref=f12e1350]:
+                    - heading "gemini-3.1-flash-image-preview" [level=3] [ref=f12e1351]
+                    - generic [ref=f12e1352]:
+                      - generic [ref=f12e1353]: 输入 $75
+                      - generic [ref=f12e1354]: 输出 $300
+                - generic [ref=f12e1355]:
+                  - button "详情" [ref=f12e1356] [cursor=pointer]
+                  - button "复制" [ref=f12e1359] [cursor=pointer]
+              - paragraph [ref=f12e1363]: 暂无描述。
+              - generic [ref=f12e1364]:
+                - generic [ref=f12e1365]:
+                  - generic [ref=f12e1366]: default
+                  - generic "按量计费" [ref=f12e1367]
+                - generic [ref=f12e1369]:
+                  - generic [ref=f12e1370]: image-generation
+                  - generic [ref=f12e1371]: openai
+                  - generic [ref=f12e1372]: 1M
+            - generic [ref=f12e1373]:
+              - generic [ref=f12e1374]:
+                - generic [ref=f12e1375]:
+                  - img "OpenAI" [ref=f12e1377]
+                  - generic [ref=f12e1379]:
+                    - heading "gpt-image-2" [level=3] [ref=f12e1380]
+                    - generic [ref=f12e1381]: $1 / 请求
+                - generic [ref=f12e1383]:
+                  - button "详情" [ref=f12e1384] [cursor=pointer]
+                  - button "复制" [ref=f12e1387] [cursor=pointer]
+              - paragraph [ref=f12e1391]: 暂无描述。
+              - generic [ref=f12e1392]:
+                - generic [ref=f12e1393]:
+                  - generic [ref=f12e1394]: default
+                  - generic "按次计费" [ref=f12e1395]
+                - generic [ref=f12e1397]:
+                  - generic [ref=f12e1398]: image-generation
+                  - generic [ref=f12e1399]: openai
+                  - generic [ref=f12e1400]: 1M
+            - generic [ref=f12e1401]:
+              - generic [ref=f12e1402]:
+                - generic [ref=f12e1403]:
+                  - img "OpenAI" [ref=f12e1405]
+                  - generic [ref=f12e1407]:
+                    - heading "gpt-image-2-4k" [level=3] [ref=f12e1408]
+                    - generic [ref=f12e1409]:
+                      - generic [ref=f12e1410]: 输入 $75
+                      - generic [ref=f12e1411]: 输出 $150
+                - generic [ref=f12e1412]:
+                  - button "详情" [ref=f12e1413] [cursor=pointer]
+                  - button "复制" [ref=f12e1416] [cursor=pointer]
+              - paragraph [ref=f12e1420]: 暂无描述。
+              - generic [ref=f12e1421]:
+                - generic [ref=f12e1422]:
+                  - generic [ref=f12e1423]: default
+                  - generic "按量计费" [ref=f12e1424]
+                - generic [ref=f12e1426]:
+                  - generic [ref=f12e1427]: image-generation
+                  - generic [ref=f12e1428]: openai
+                  - generic [ref=f12e1429]: 1M
+            - generic [ref=f12e1430]:
+              - generic [ref=f12e1431]:
+                - generic [ref=f12e1432]:
+                  - generic [ref=f12e1433]: I
+                  - generic [ref=f12e1435]:
+                    - heading "image-2" [level=3] [ref=f12e1436]
+                    - generic [ref=f12e1437]:
+                      - generic [ref=f12e1438]: 输入 $75
+                      - generic [ref=f12e1439]: 输出 $75
+                - generic [ref=f12e1440]:
+                  - button "详情" [ref=f12e1441] [cursor=pointer]
+                  - button "复制" [ref=f12e1444] [cursor=pointer]
+              - paragraph [ref=f12e1448]: 暂无描述。
+              - generic [ref=f12e1449]:
+                - generic [ref=f12e1450]:
+                  - generic [ref=f12e1451]: default
+                  - generic "按量计费" [ref=f12e1452]
+                - generic [ref=f12e1454]:
+                  - generic [ref=f12e1455]: image-generation
+                  - generic [ref=f12e1456]: openai
+                  - generic [ref=f12e1457]: 1M
+  - region "Notifications alt+T"

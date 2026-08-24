@@ -57,7 +57,9 @@ const (
 	ChannelTypeCodex          = 57
 	ChannelTypeAdvancedCustom = 58
 	ChannelTypeHappyHorse     = 60
-	ChannelTypeDummy          = 61 // this one is only for count, do not add any channel after this
+	ChannelTypeSub2API        = 61
+	ChannelTypeNewAPI         = 62
+	ChannelTypeDummy          // this one is only for count, do not add any channel after this
 
 )
 
@@ -121,8 +123,10 @@ var ChannelBaseURLs = []string{
 	"https://api.replicate.com",                 //56
 	"https://chatgpt.com",                       //57
 	"",                                          //58
-	"",                                          //59 (reserved)
+	"",                                          //59
 	"https://api.silievo.com",                   //60 HappyHorse
+	"",                                          //61 Sub2API
+	"",                                          //62 NewAPI
 }
 
 var ChannelTypeNames = map[int]string{
@@ -182,6 +186,8 @@ var ChannelTypeNames = map[int]string{
 	ChannelTypeCodex:          "ChatGPT Subscription (Codex)",
 	ChannelTypeAdvancedCustom: "Advanced Custom",
 	ChannelTypeHappyHorse:     "HappyHorse",
+	ChannelTypeSub2API:        "Sub2API",
+	ChannelTypeNewAPI:         "New API",
 }
 
 func GetChannelTypeName(channelType int) string {

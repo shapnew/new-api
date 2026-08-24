@@ -1,0 +1,624 @@
+- generic [ref=f3e1]:
+  - generic [ref=f3e2]:
+    - generic [ref=f3e5]:
+      - banner:
+        - navigation [ref=f3e7]:
+          - link [ref=f3e1349] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f3e11]: New API
+          - generic [ref=f3e12]:
+            - link [ref=f3e1351] [cursor=pointer]:
+              - /url: /
+              - text: 主页
+            - link [ref=f3e1352] [cursor=pointer]:
+              - /url: /dashboard
+              - text: 控制台
+            - link [ref=f3e1353] [cursor=pointer]:
+              - /url: /pricing
+              - text: 模型广场
+            - link [ref=f3e1354] [cursor=pointer]:
+              - /url: /rankings
+              - text: 排行榜
+            - link [ref=f3e1355] [cursor=pointer]:
+              - /url: https://docs.newapi.pro
+              - text: 文档
+            - link [ref=f3e1356] [cursor=pointer]:
+              - /url: /about
+              - text: 关于
+            - button [ref=f3e1357] [cursor=pointer]:
+              - generic [ref=f3e21]: 更改语言
+            - button [ref=f3e1358] [cursor=pointer]:
+              - generic [ref=f3e23]: 切换主题
+            - button [ref=f3e1359] [cursor=pointer]
+            - button [ref=f3e1360] [cursor=pointer]:
+              - generic [ref=f3e27]: E
+      - generic [ref=f3e30]:
+        - banner [ref=f3e31]:
+          - heading [level=1] [ref=f3e1361]: 模型广场
+          - paragraph [ref=f3e33]: 本站当前已启用模型，总计 83 个
+          - paragraph [ref=f3e34]: 探索精选 AI 模型，清晰比较价格与能力，为不同场景选择合适的模型。
+          - generic [ref=f3e35]:
+            - textbox [ref=f3e1362]:
+              - /placeholder: 搜索模型名称、供应商、端点或标签...
+            - generic [ref=f3e37]: ⌘K
+        - generic [ref=f3e38]:
+          - complementary [ref=f3e39]:
+            - generic [ref=f3e40]:
+              - generic [ref=f3e41]:
+                - heading [level=2] [ref=f3e1363]: 筛选
+                - paragraph [ref=f3e43]: 按供应商、分组、类型和标签细化模型。
+              - button [disabled]: 重置
+            - generic [ref=f3e44]:
+              - generic [ref=f3e45]:
+                - button [expanded] [ref=f3e1364] [cursor=pointer]:
+                  - generic [ref=f3e47]: 分组
+                - generic [ref=f3e51]:
+                  - button [ref=f3e1365] [cursor=pointer]:
+                    - generic [ref=f3e53]: 所有分组
+                  - button [ref=f3e1366] [cursor=pointer]:
+                    - generic [ref=f3e55]: default
+                    - generic [ref=f3e56]: x1
+                  - button [ref=f3e1367] [cursor=pointer]:
+                    - generic [ref=f3e58]: vip
+                    - generic [ref=f3e59]: x1
+              - generic [ref=f3e60]:
+                - button [expanded] [ref=f3e1368] [cursor=pointer]:
+                  - generic [ref=f3e62]: 所有供应商
+                - generic [ref=f3e66]:
+                  - button [ref=f3e1369] [cursor=pointer]:
+                    - generic [ref=f3e68]: 所有供应商
+                    - generic [ref=f3e69]: "83"
+                  - button [ref=f3e1370] [cursor=pointer]:
+                    - generic [ref=f3e74]: DeepSeek
+                    - generic [ref=f3e75]: "2"
+                  - button [ref=f3e1372] [cursor=pointer]:
+                    - generic [ref=f3e80]: 智谱
+                    - generic [ref=f3e81]: "3"
+                  - button [ref=f3e1374] [cursor=pointer]:
+                    - generic [ref=f3e86]: xAI
+                    - generic [ref=f3e87]: "2"
+                  - button [ref=f3e1376] [cursor=pointer]:
+                    - generic [ref=f3e92]: MiniMax
+                    - generic [ref=f3e93]: "1"
+                  - button [ref=f3e1378] [cursor=pointer]:
+                    - generic [ref=f3e101]: Google
+                    - generic [ref=f3e102]: "4"
+                  - button [ref=f3e1380] [cursor=pointer]:
+                    - generic [ref=f3e107]: OpenAI
+                    - generic [ref=f3e108]: "10"
+                  - button [ref=f3e1382] [cursor=pointer]:
+                    - generic [ref=f3e113]: 阿里巴巴
+                    - generic [ref=f3e114]: "12"
+                  - button [ref=f3e1384] [cursor=pointer]:
+                    - generic [ref=f3e119]: Moonshot
+                    - generic [ref=f3e120]: "4"
+                  - button [ref=f3e1386] [cursor=pointer]:
+                    - generic [ref=f3e125]: Anthropic
+                    - generic [ref=f3e126]: "14"
+              - generic [ref=f3e127]:
+                - button [expanded] [ref=f3e1388] [cursor=pointer]:
+                  - generic [ref=f3e129]: 模型标签
+                - button [ref=f3e1389] [cursor=pointer]:
+                  - generic [ref=f3e135]: 所有标签
+                  - generic [ref=f3e136]: "83"
+              - generic [ref=f3e137]:
+                - button [expanded] [ref=f3e1390] [cursor=pointer]:
+                  - generic [ref=f3e139]: 定价类型
+                - generic [ref=f3e143]:
+                  - button [ref=f3e1391] [cursor=pointer]:
+                    - generic [ref=f3e145]: 所有模型
+                    - generic [ref=f3e146]: "83"
+                  - button [ref=f3e1392] [cursor=pointer]:
+                    - generic [ref=f3e148]: 按量计费
+                    - generic [ref=f3e149]: "82"
+                  - button [ref=f3e1393] [cursor=pointer]:
+                    - generic [ref=f3e151]: 按次计费
+                    - generic [ref=f3e152]: "1"
+              - generic [ref=f3e153]:
+                - button [expanded] [ref=f3e1394] [cursor=pointer]:
+                  - generic [ref=f3e155]: 端点类型
+                - generic [ref=f3e159]:
+                  - button [ref=f3e1395] [cursor=pointer]:
+                    - generic [ref=f3e161]: 所有类型
+                    - generic [ref=f3e162]: "83"
+                  - button [ref=f3e1396] [cursor=pointer]:
+                    - generic [ref=f3e164]: Chat
+                    - generic [ref=f3e165]: "83"
+                  - button [ref=f3e1397] [cursor=pointer]:
+                    - generic [ref=f3e167]: Response
+                    - generic [ref=f3e168]: "0"
+                  - button [ref=f3e1398] [cursor=pointer]:
+                    - generic [ref=f3e170]: Anthropic
+                    - generic [ref=f3e171]: "0"
+                  - button [ref=f3e1399] [cursor=pointer]:
+                    - generic [ref=f3e173]: Gemini
+                    - generic [ref=f3e174]: "0"
+                  - button [ref=f3e1400] [cursor=pointer]:
+                    - generic [ref=f3e176]: Rerank
+                    - generic [ref=f3e177]: "0"
+                  - button [ref=f3e1401] [cursor=pointer]:
+                    - generic [ref=f3e179]: 图片
+                    - generic [ref=f3e180]: "6"
+                  - button [ref=f3e1402] [cursor=pointer]:
+                    - generic [ref=f3e182]: 嵌入
+                    - generic [ref=f3e183]: "4"
+                  - button [ref=f3e1403] [cursor=pointer]:
+                    - generic [ref=f3e185]: 视频
+                    - generic [ref=f3e186]: "19"
+          - main [ref=f3e187]:
+            - generic [ref=f3e189]:
+              - generic [ref=f3e191]:
+                - generic [ref=f3e192]: "83"
+                - generic [ref=f3e193]: 个模型
+              - generic [ref=f3e194]:
+                - generic [ref=f3e195]:
+                  - group [ref=f3e1404]:
+                    - button [pressed] [ref=f3e1405] [cursor=pointer]: 标准
+                    - button [ref=f3e1406] [cursor=pointer]: 充值
+                  - group [ref=f3e1407]:
+                    - button [pressed] [ref=f3e1408] [cursor=pointer]: /1M
+                    - button [ref=f3e1409] [cursor=pointer]: /1K
+                - button [ref=f3e1410] [cursor=pointer]:
+                  - generic [ref=f3e203]: 名称
+                - group [ref=f3e1411]:
+                  - button [pressed] [ref=f3e205] [cursor=pointer]
+                  - button [ref=f3e208] [cursor=pointer]
+            - generic [ref=f3e784]:
+              - generic [ref=f3e785]:
+                - generic [ref=f3e786]:
+                  - generic [ref=f3e787]:
+                    - generic [ref=f3e788]:
+                      - generic [ref=f3e789]: A
+                      - generic [ref=f3e791]:
+                        - heading [level=3] [ref=f3e1412]: aliyun/cosyvoice-v3-flash
+                        - generic [ref=f3e793]:
+                          - generic [ref=f3e794]: 输入 $75
+                          - generic [ref=f3e795]: 输出 $75
+                    - generic [ref=f3e796]:
+                      - button [ref=f3e1413] [cursor=pointer]: 详情
+                      - button [ref=f3e1414] [cursor=pointer]
+                  - paragraph [ref=f3e804]: 暂无描述。
+                  - generic [ref=f3e805]:
+                    - generic [ref=f3e806]:
+                      - generic [ref=f3e807]: default
+                      - generic [ref=f3e1415]: 按量计费
+                    - generic [ref=f3e810]:
+                      - generic [ref=f3e811]: openai
+                      - generic [ref=f3e812]: 1M
+                - generic [ref=f3e813]:
+                  - generic [ref=f3e814]:
+                    - generic [ref=f3e815]:
+                      - generic [ref=f3e816]: A
+                      - generic [ref=f3e818]:
+                        - heading [level=3] [ref=f3e1416]: aliyun/cosyvoice-v3.5-flash
+                        - generic [ref=f3e820]:
+                          - generic [ref=f3e821]: 输入 $75
+                          - generic [ref=f3e822]: 输出 $75
+                    - generic [ref=f3e823]:
+                      - button [ref=f3e1417] [cursor=pointer]: 详情
+                      - button [ref=f3e1418] [cursor=pointer]
+                  - paragraph [ref=f3e831]: 暂无描述。
+                  - generic [ref=f3e832]:
+                    - generic [ref=f3e833]:
+                      - generic [ref=f3e834]: default
+                      - generic [ref=f3e1419]: 按量计费
+                    - generic [ref=f3e837]:
+                      - generic [ref=f3e838]: openai
+                      - generic [ref=f3e839]: 1M
+                - generic [ref=f3e840]:
+                  - generic [ref=f3e841]:
+                    - generic [ref=f3e842]:
+                      - generic [ref=f3e843]: A
+                      - generic [ref=f3e845]:
+                        - heading [level=3] [ref=f3e1420]: aliyun/cosyvoice-v3.5-plus
+                        - generic [ref=f3e847]:
+                          - generic [ref=f3e848]: 输入 $75
+                          - generic [ref=f3e849]: 输出 $75
+                    - generic [ref=f3e850]:
+                      - button [ref=f3e1421] [cursor=pointer]: 详情
+                      - button [ref=f3e1422] [cursor=pointer]
+                  - paragraph [ref=f3e858]: 暂无描述。
+                  - generic [ref=f3e859]:
+                    - generic [ref=f3e860]:
+                      - generic [ref=f3e861]: default
+                      - generic [ref=f3e1423]: 按量计费
+                    - generic [ref=f3e864]:
+                      - generic [ref=f3e865]: openai
+                      - generic [ref=f3e866]: 1M
+                - generic [ref=f3e867]:
+                  - generic [ref=f3e868]:
+                    - generic [ref=f3e873]:
+                      - heading [level=3] [ref=f3e1425]: aliyun/Kimi-K2.6
+                      - generic [ref=f3e875]:
+                        - generic [ref=f3e876]: 输入 $75
+                        - generic [ref=f3e877]: 输出 $75
+                    - generic [ref=f3e878]:
+                      - button [ref=f3e1426] [cursor=pointer]: 详情
+                      - button [ref=f3e1427] [cursor=pointer]
+                  - paragraph [ref=f3e886]: 暂无描述。
+                  - generic [ref=f3e887]:
+                    - generic [ref=f3e888]:
+                      - generic [ref=f3e889]: default
+                      - generic [ref=f3e1428]: 按量计费
+                    - generic [ref=f3e892]:
+                      - generic [ref=f3e893]: openai
+                      - generic [ref=f3e894]: 1M
+                - generic [ref=f3e895]:
+                  - generic [ref=f3e896]:
+                    - generic [ref=f3e901]:
+                      - heading [level=3] [ref=f3e1430]: aliyun/kimi-kimi-k3
+                      - generic [ref=f3e903]:
+                        - generic [ref=f3e904]: 输入 $75
+                        - generic [ref=f3e905]: 输出 $75
+                    - generic [ref=f3e906]:
+                      - button [ref=f3e1431] [cursor=pointer]: 详情
+                      - button [ref=f3e1432] [cursor=pointer]
+                  - paragraph [ref=f3e914]: 暂无描述。
+                  - generic [ref=f3e915]:
+                    - generic [ref=f3e916]:
+                      - generic [ref=f3e917]: default
+                      - generic [ref=f3e1433]: 按量计费
+                    - generic [ref=f3e920]:
+                      - generic [ref=f3e921]: openai
+                      - generic [ref=f3e922]: 1M
+                - generic [ref=f3e923]:
+                  - generic [ref=f3e924]:
+                    - generic [ref=f3e929]:
+                      - heading [level=3] [ref=f3e1435]: aliyun/qwen-max
+                      - generic [ref=f3e931]:
+                        - generic [ref=f3e932]: 输入 $75
+                        - generic [ref=f3e933]: 输出 $75
+                    - generic [ref=f3e934]:
+                      - button [ref=f3e1436] [cursor=pointer]: 详情
+                      - button [ref=f3e1437] [cursor=pointer]
+                  - paragraph [ref=f3e942]: 暂无描述。
+                  - generic [ref=f3e943]:
+                    - generic [ref=f3e944]:
+                      - generic [ref=f3e945]: default
+                      - generic [ref=f3e1438]: 按量计费
+                    - generic [ref=f3e948]:
+                      - generic [ref=f3e949]: openai
+                      - generic [ref=f3e950]: 1M
+                - generic [ref=f3e951]:
+                  - generic [ref=f3e952]:
+                    - generic [ref=f3e957]:
+                      - heading [level=3] [ref=f3e1440]: aliyun/qwen3-vl-embedding
+                      - generic [ref=f3e959]:
+                        - generic [ref=f3e960]: 输入 $75
+                        - generic [ref=f3e961]: 输出 $75
+                    - generic [ref=f3e962]:
+                      - button [ref=f3e1441] [cursor=pointer]: 详情
+                      - button [ref=f3e1442] [cursor=pointer]
+                  - paragraph [ref=f3e970]: 暂无描述。
+                  - generic [ref=f3e971]:
+                    - generic [ref=f3e972]:
+                      - generic [ref=f3e973]: default
+                      - generic [ref=f3e1443]: 按量计费
+                    - generic [ref=f3e976]:
+                      - generic [ref=f3e977]: embeddings
+                      - generic [ref=f3e978]: openai
+                      - generic [ref=f3e979]: 1M
+                - generic [ref=f3e980]:
+                  - generic [ref=f3e981]:
+                    - generic [ref=f3e986]:
+                      - heading [level=3] [ref=f3e1445]: aliyun/qwen3.6-flash
+                      - generic [ref=f3e988]:
+                        - generic [ref=f3e989]: 输入 $75
+                        - generic [ref=f3e990]: 输出 $75
+                    - generic [ref=f3e991]:
+                      - button [ref=f3e1446] [cursor=pointer]: 详情
+                      - button [ref=f3e1447] [cursor=pointer]
+                  - paragraph [ref=f3e999]: 暂无描述。
+                  - generic [ref=f3e1000]:
+                    - generic [ref=f3e1001]:
+                      - generic [ref=f3e1002]: default
+                      - generic [ref=f3e1448]: 按量计费
+                    - generic [ref=f3e1005]:
+                      - generic [ref=f3e1006]: openai
+                      - generic [ref=f3e1007]: 1M
+                - generic [ref=f3e1008]:
+                  - generic [ref=f3e1009]:
+                    - generic [ref=f3e1014]:
+                      - heading [level=3] [ref=f3e1450]: aliyun/qwen3.6-flash-2026-04-16
+                      - generic [ref=f3e1016]:
+                        - generic [ref=f3e1017]: 输入 $75
+                        - generic [ref=f3e1018]: 输出 $75
+                    - generic [ref=f3e1019]:
+                      - button [ref=f3e1451] [cursor=pointer]: 详情
+                      - button [ref=f3e1452] [cursor=pointer]
+                  - paragraph [ref=f3e1027]: 暂无描述。
+                  - generic [ref=f3e1028]:
+                    - generic [ref=f3e1029]:
+                      - generic [ref=f3e1030]: default
+                      - generic [ref=f3e1453]: 按量计费
+                    - generic [ref=f3e1033]:
+                      - generic [ref=f3e1034]: openai
+                      - generic [ref=f3e1035]: 1M
+                - generic [ref=f3e1036]:
+                  - generic [ref=f3e1037]:
+                    - generic [ref=f3e1042]:
+                      - heading [level=3] [ref=f3e1455]: aliyun/qwen3.6-max-preview
+                      - generic [ref=f3e1044]:
+                        - generic [ref=f3e1045]: 输入 $75
+                        - generic [ref=f3e1046]: 输出 $75
+                    - generic [ref=f3e1047]:
+                      - button [ref=f3e1456] [cursor=pointer]: 详情
+                      - button [ref=f3e1457] [cursor=pointer]
+                  - paragraph [ref=f3e1055]: 暂无描述。
+                  - generic [ref=f3e1056]:
+                    - generic [ref=f3e1057]:
+                      - generic [ref=f3e1058]: default
+                      - generic [ref=f3e1458]: 按量计费
+                    - generic [ref=f3e1061]:
+                      - generic [ref=f3e1062]: openai
+                      - generic [ref=f3e1063]: 1M
+                - generic [ref=f3e1064]:
+                  - generic [ref=f3e1065]:
+                    - generic [ref=f3e1070]:
+                      - heading [level=3] [ref=f3e1460]: aliyun/qwen3.6-plus
+                      - generic [ref=f3e1072]:
+                        - generic [ref=f3e1073]: 输入 $75
+                        - generic [ref=f3e1074]: 输出 $75
+                    - generic [ref=f3e1075]:
+                      - button [ref=f3e1461] [cursor=pointer]: 详情
+                      - button [ref=f3e1462] [cursor=pointer]
+                  - paragraph [ref=f3e1083]: 暂无描述。
+                  - generic [ref=f3e1084]:
+                    - generic [ref=f3e1085]:
+                      - generic [ref=f3e1086]: default
+                      - generic [ref=f3e1463]: 按量计费
+                    - generic [ref=f3e1089]:
+                      - generic [ref=f3e1090]: openai
+                      - generic [ref=f3e1091]: 1M
+                - generic [ref=f3e1092]:
+                  - generic [ref=f3e1093]:
+                    - generic [ref=f3e1098]:
+                      - heading [level=3] [ref=f3e1465]: aliyun/qwen3.6-plus-2026-04-02
+                      - generic [ref=f3e1100]:
+                        - generic [ref=f3e1101]: 输入 $75
+                        - generic [ref=f3e1102]: 输出 $75
+                    - generic [ref=f3e1103]:
+                      - button [ref=f3e1466] [cursor=pointer]: 详情
+                      - button [ref=f3e1467] [cursor=pointer]
+                  - paragraph [ref=f3e1111]: 暂无描述。
+                  - generic [ref=f3e1112]:
+                    - generic [ref=f3e1113]:
+                      - generic [ref=f3e1114]: default
+                      - generic [ref=f3e1468]: 按量计费
+                    - generic [ref=f3e1117]:
+                      - generic [ref=f3e1118]: openai
+                      - generic [ref=f3e1119]: 1M
+                - generic [ref=f3e1120]:
+                  - generic [ref=f3e1121]:
+                    - generic [ref=f3e1126]:
+                      - heading [level=3] [ref=f3e1470]: aliyun/qwen3.7-max
+                      - generic [ref=f3e1128]:
+                        - generic [ref=f3e1129]: 输入 $75
+                        - generic [ref=f3e1130]: 输出 $75
+                    - generic [ref=f3e1131]:
+                      - button [ref=f3e1471] [cursor=pointer]: 详情
+                      - button [ref=f3e1472] [cursor=pointer]
+                  - paragraph [ref=f3e1139]: 暂无描述。
+                  - generic [ref=f3e1140]:
+                    - generic [ref=f3e1141]:
+                      - generic [ref=f3e1142]: default
+                      - generic [ref=f3e1473]: 按量计费
+                    - generic [ref=f3e1145]:
+                      - generic [ref=f3e1146]: openai
+                      - generic [ref=f3e1147]: 1M
+                - generic [ref=f3e1148]:
+                  - generic [ref=f3e1149]:
+                    - generic [ref=f3e1154]:
+                      - heading [level=3] [ref=f3e1475]: aliyun/qwen3.7-max-2026-05-20
+                      - generic [ref=f3e1156]:
+                        - generic [ref=f3e1157]: 输入 $75
+                        - generic [ref=f3e1158]: 输出 $75
+                    - generic [ref=f3e1159]:
+                      - button [ref=f3e1476] [cursor=pointer]: 详情
+                      - button [ref=f3e1477] [cursor=pointer]
+                  - paragraph [ref=f3e1167]: 暂无描述。
+                  - generic [ref=f3e1168]:
+                    - generic [ref=f3e1169]:
+                      - generic [ref=f3e1170]: default
+                      - generic [ref=f3e1478]: 按量计费
+                    - generic [ref=f3e1173]:
+                      - generic [ref=f3e1174]: openai
+                      - generic [ref=f3e1175]: 1M
+                - generic [ref=f3e1176]:
+                  - generic [ref=f3e1177]:
+                    - generic [ref=f3e1182]:
+                      - heading [level=3] [ref=f3e1480]: aliyun/qwen3.7-plus
+                      - generic [ref=f3e1184]:
+                        - generic [ref=f3e1185]: 输入 $75
+                        - generic [ref=f3e1186]: 输出 $75
+                    - generic [ref=f3e1187]:
+                      - button [ref=f3e1481] [cursor=pointer]: 详情
+                      - button [ref=f3e1482] [cursor=pointer]
+                  - paragraph [ref=f3e1195]: 暂无描述。
+                  - generic [ref=f3e1196]:
+                    - generic [ref=f3e1197]:
+                      - generic [ref=f3e1198]: default
+                      - generic [ref=f3e1483]: 按量计费
+                    - generic [ref=f3e1201]:
+                      - generic [ref=f3e1202]: openai
+                      - generic [ref=f3e1203]: 1M
+                - generic [ref=f3e1204]:
+                  - generic [ref=f3e1205]:
+                    - generic [ref=f3e1210]:
+                      - heading [level=3] [ref=f3e1485]: aliyun/qwen3.7-plus-2026-05-26
+                      - generic [ref=f3e1212]:
+                        - generic [ref=f3e1213]: 输入 $75
+                        - generic [ref=f3e1214]: 输出 $75
+                    - generic [ref=f3e1215]:
+                      - button [ref=f3e1486] [cursor=pointer]: 详情
+                      - button [ref=f3e1487] [cursor=pointer]
+                  - paragraph [ref=f3e1223]: 暂无描述。
+                  - generic [ref=f3e1224]:
+                    - generic [ref=f3e1225]:
+                      - generic [ref=f3e1226]: default
+                      - generic [ref=f3e1488]: 按量计费
+                    - generic [ref=f3e1229]:
+                      - generic [ref=f3e1230]: openai
+                      - generic [ref=f3e1231]: 1M
+                - generic [ref=f3e1232]:
+                  - generic [ref=f3e1233]:
+                    - generic [ref=f3e1234]:
+                      - generic [ref=f3e1235]: A
+                      - generic [ref=f3e1237]:
+                        - heading [level=3] [ref=f3e1489]: aliyun/text-embedding-v4
+                        - generic [ref=f3e1239]:
+                          - generic [ref=f3e1240]: 输入 $75
+                          - generic [ref=f3e1241]: 输出 $75
+                    - generic [ref=f3e1242]:
+                      - button [ref=f3e1490] [cursor=pointer]: 详情
+                      - button [ref=f3e1491] [cursor=pointer]
+                  - paragraph [ref=f3e1250]: 暂无描述。
+                  - generic [ref=f3e1251]:
+                    - generic [ref=f3e1252]:
+                      - generic [ref=f3e1253]: default
+                      - generic [ref=f3e1492]: 按量计费
+                    - generic [ref=f3e1256]:
+                      - generic [ref=f3e1257]: embeddings
+                      - generic [ref=f3e1258]: openai
+                      - generic [ref=f3e1259]: 1M
+                - generic [ref=f3e1260]:
+                  - generic [ref=f3e1261]:
+                    - generic [ref=f3e1262]:
+                      - generic [ref=f3e1263]: A
+                      - generic [ref=f3e1265]:
+                        - heading [level=3] [ref=f3e1493]: aliyun/wan2.7-image-pro
+                        - generic [ref=f3e1267]:
+                          - generic [ref=f3e1268]: 输入 $75
+                          - generic [ref=f3e1269]: 输出 $75
+                    - generic [ref=f3e1270]:
+                      - button [ref=f3e1494] [cursor=pointer]: 详情
+                      - button [ref=f3e1495] [cursor=pointer]
+                  - paragraph [ref=f3e1278]: 暂无描述。
+                  - generic [ref=f3e1279]:
+                    - generic [ref=f3e1280]:
+                      - generic [ref=f3e1281]: default
+                      - generic [ref=f3e1496]: 按量计费
+                    - generic [ref=f3e1284]:
+                      - generic [ref=f3e1285]: image-generation
+                      - generic [ref=f3e1286]: openai
+                      - generic [ref=f3e1287]: 1M
+                - generic [ref=f3e1288]:
+                  - generic [ref=f3e1289]:
+                    - generic [ref=f3e1294]:
+                      - heading [level=3] [ref=f3e1498]: claude-haiku-4-5-20251001
+                      - generic [ref=f3e1296]:
+                        - generic [ref=f3e1297]: 输入 $1
+                        - generic [ref=f3e1298]: 输出 $5
+                        - generic [ref=f3e1299]: 缓存 $0.1
+                    - generic [ref=f3e1300]:
+                      - button [ref=f3e1499] [cursor=pointer]: 详情
+                      - button [ref=f3e1500] [cursor=pointer]
+                  - paragraph [ref=f3e1308]: 暂无描述。
+                  - generic [ref=f3e1309]:
+                    - generic [ref=f3e1310]:
+                      - generic [ref=f3e1311]: default
+                      - generic [ref=f3e1501]: 按量计费
+                    - generic [ref=f3e1314]:
+                      - generic [ref=f3e1315]: openai
+                      - generic [ref=f3e1316]: 1M
+                - generic [ref=f3e1317]:
+                  - generic [ref=f3e1318]:
+                    - generic [ref=f3e1323]:
+                      - heading [level=3] [ref=f3e1503]: claude-haiku-4-5-20251001-thinking
+                      - generic [ref=f3e1325]:
+                        - generic [ref=f3e1326]: 输入 $75
+                        - generic [ref=f3e1327]: 输出 $375
+                    - generic [ref=f3e1328]:
+                      - button [ref=f3e1504] [cursor=pointer]: 详情
+                      - button [ref=f3e1505] [cursor=pointer]
+                  - paragraph [ref=f3e1336]: 暂无描述。
+                  - generic [ref=f3e1337]:
+                    - generic [ref=f3e1338]:
+                      - generic [ref=f3e1339]: default
+                      - generic [ref=f3e1506]: 按量计费
+                    - generic [ref=f3e1342]:
+                      - generic [ref=f3e1343]: openai
+                      - generic [ref=f3e1344]: 1M
+              - generic [ref=f3e1345]:
+                - paragraph [ref=f3e1346]: 第 1 页，共 5 页
+                - generic [ref=f3e1347]:
+                  - button [disabled]: 上一页
+                  - button [ref=f3e1507] [cursor=pointer]: 下一页
+    - region "Notifications alt+T"
+  - dialog "aliyun/cosyvoice-v3-flash" [ref=f3e1511]:
+    - generic [ref=f3e1512]:
+      - heading "aliyun/cosyvoice-v3-flash" [level=2]
+      - paragraph: 模型详情
+    - generic [ref=f3e1514]:
+      - banner [ref=f3e1515]:
+        - generic [ref=f3e1516]:
+          - heading "aliyun/cosyvoice-v3-flash" [level=1] [ref=f3e1517]
+          - button "复制模型名称" [active] [ref=f3e1518] [cursor=pointer]
+          - button "探测" [ref=f3e1520] [cursor=pointer]
+        - generic [ref=f3e1522]:
+          - generic [ref=f3e1523]: ·
+          - generic "按量计费" [ref=f3e1524]
+      - generic [ref=f3e1526]:
+        - tablist [ref=f3e1527]:
+          - tab "概览" [selected] [ref=f3e1528] [cursor=pointer]
+          - tab "性能" [ref=f3e1530] [cursor=pointer]
+          - tab "API" [ref=f3e1532] [cursor=pointer]
+        - tabpanel "概览" [ref=f3e1534]:
+          - generic [ref=f3e1535]:
+            - generic [ref=f3e1540]:
+              - generic [ref=f3e1541]: TPS
+              - generic [ref=f3e1542]: —
+            - generic [ref=f3e1547]:
+              - generic [ref=f3e1548]: 平均延迟
+              - generic [ref=f3e1549]: —
+            - generic [ref=f3e1554]:
+              - generic [ref=f3e1555]: 成功率
+              - generic [ref=f3e1556]: —
+          - generic [ref=f3e1557]:
+            - heading "定价" [level=2] [ref=f3e1558]
+            - generic [ref=f3e1559]:
+              - heading "基础价格" [level=2] [ref=f3e1560]
+              - generic [ref=f3e1561]:
+                - generic [ref=f3e1562]:
+                  - generic [ref=f3e1563]: 输入
+                  - generic [ref=f3e1564]:
+                    - text: $75
+                    - generic [ref=f3e1565]: / 1M
+                - generic [ref=f3e1566]:
+                  - generic [ref=f3e1567]: 输出
+                  - generic [ref=f3e1568]:
+                    - text: $75
+                    - generic [ref=f3e1569]: / 1M
+            - generic [ref=f3e1570]:
+              - heading "按分组定价" [level=2] [ref=f3e1571]
+              - generic [ref=f3e1572]:
+                - generic [ref=f3e1573]: 自动分组链
+                - generic [ref=f3e1574]: →
+                - generic "default" [ref=f3e1576]
+              - table [ref=f3e1580]:
+                - rowgroup [ref=f3e1581]:
+                  - row [ref=f3e1582]:
+                    - columnheader "分组" [ref=f3e1583]
+                    - columnheader "倍率" [ref=f3e1584]
+                    - columnheader "输入" [ref=f3e1585]
+                    - columnheader "输出" [ref=f3e1586]
+                - rowgroup [ref=f3e1587]:
+                  - row [ref=f3e1588]:
+                    - cell "default" [ref=f3e1589]
+                    - cell "1x" [ref=f3e1592]
+                    - cell "$75" [ref=f3e1595]
+                    - cell "$75" [ref=f3e1598]
+              - paragraph [ref=f3e1602]: 价格显示单位 1M tokens
+          - generic [ref=f3e1603]:
+            - heading "模型" [level=2] [ref=f3e1604]
+            - generic [ref=f3e1605]:
+              - generic [ref=f3e1606]:
+                - generic [ref=f3e1607]: 类型
+                - generic "按量计费" [ref=f3e1608]
+              - generic [ref=f3e1610]:
+                - generic [ref=f3e1611]: 分组
+                - generic [ref=f3e1612]: default
+              - generic [ref=f3e1614]:
+                - generic [ref=f3e1615]: 端点
+                - generic [ref=f3e1616]: openai
+    - button "Close" [ref=f3e1618] [cursor=pointer]

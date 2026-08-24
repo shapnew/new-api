@@ -1,0 +1,143 @@
+- generic [ref=e2]:
+  - generic [ref=e27]:
+    - link "跳到主内容" [ref=e28] [cursor=pointer]:
+      - /url: "#content"
+    - banner [ref=e29]:
+      - generic [ref=e30]:
+        - button "Toggle Sidebar" [ref=e31] [cursor=pointer]
+        - link "返回主页" [ref=e33] [cursor=pointer]:
+          - /url: /
+          - img "徽标" [ref=e35]
+          - generic [ref=e36]: New API
+        - generic [ref=e37]:
+          - navigation [ref=e39]:
+            - link "主页" [ref=e40] [cursor=pointer]:
+              - /url: /
+            - link "控制台" [ref=e41] [cursor=pointer]:
+              - /url: /dashboard
+            - link "模型广场" [ref=e42] [cursor=pointer]:
+              - /url: /pricing
+            - link "排行榜" [ref=e43] [cursor=pointer]:
+              - /url: /rankings
+            - link "文档" [ref=e44] [cursor=pointer]:
+              - /url: https://docs.newapi.pro
+            - link "关于" [ref=e45] [cursor=pointer]:
+              - /url: /about
+          - button "搜索" [ref=e46] [cursor=pointer]:
+            - generic:
+              - generic: ⌘
+              - text: K
+          - button "通知" [ref=e48] [cursor=pointer]
+          - button "更改语言" [ref=e49] [cursor=pointer]
+          - button "打开主题设置" [ref=e51] [cursor=pointer]
+          - button "R" [ref=e52] [cursor=pointer]
+    - generic [ref=e55]:
+      - generic [ref=e58]:
+        - list [ref=e515]:
+          - listitem [ref=e516]:
+            - link "返回控制台" [ref=e517] [cursor=pointer]:
+              - /url: /dashboard/overview
+        - generic [ref=e522]:
+          - generic [ref=e523]: 系统管理
+          - list [ref=e524]:
+            - listitem [ref=e525]:
+              - button "站点与品牌" [ref=e526] [cursor=pointer]
+            - listitem [ref=e533]:
+              - button "身份验证" [ref=e534] [cursor=pointer]
+            - listitem [ref=e540]:
+              - button "计费与支付" [ref=e541] [cursor=pointer]
+            - listitem [ref=e547]:
+              - button "返佣设置" [expanded] [active] [ref=e548] [cursor=pointer]
+              - list [ref=e656]:
+                - listitem [ref=e657]:
+                  - link "返佣设置" [ref=e658] [cursor=pointer]:
+                    - /url: /system-settings/commission/settings
+                - listitem [ref=e660]:
+                  - link "返佣规则" [ref=e661] [cursor=pointer]:
+                    - /url: /system-settings/commission/rules
+            - listitem [ref=e558]:
+              - button "模型与路由" [expanded] [ref=e559] [cursor=pointer]
+              - list [ref=e567]:
+                - listitem [ref=e568]:
+                  - link "全局模型配置" [ref=e569] [cursor=pointer]:
+                    - /url: /system-settings/models/global
+                - listitem [ref=e571]:
+                  - link "路由可靠性" [ref=e572] [cursor=pointer]:
+                    - /url: /system-settings/models/routing-reliability
+                - listitem [ref=e574]:
+                  - link "Gemini" [ref=e575] [cursor=pointer]:
+                    - /url: /system-settings/models/gemini
+                - listitem [ref=e577]:
+                  - link "Claude" [ref=e578] [cursor=pointer]:
+                    - /url: /system-settings/models/claude
+                - listitem [ref=e580]:
+                  - link "Grok" [ref=e581] [cursor=pointer]:
+                    - /url: /system-settings/models/grok
+                - listitem [ref=e583]:
+                  - link "渠道亲和性" [ref=e584] [cursor=pointer]:
+                    - /url: /system-settings/models/channel-affinity
+                - listitem [ref=e586]:
+                  - link "模型端点映射" [ref=e587] [cursor=pointer]:
+                    - /url: /system-settings/models/model-endpoint-rules
+                - listitem [ref=e589]:
+                  - link "模型部署" [ref=e590] [cursor=pointer]:
+                    - /url: /system-settings/models/model-deployment
+            - listitem [ref=e592]:
+              - button "安全与限制" [ref=e593] [cursor=pointer]
+            - listitem [ref=e599]:
+              - button "控制台内容" [ref=e600] [cursor=pointer]
+            - listitem [ref=e606]:
+              - button "运维" [ref=e607] [cursor=pointer]
+        - button "Toggle Sidebar" [ref=e199]
+      - main [ref=e200]:
+        - main [ref=e614]:
+          - generic [ref=e616]:
+            - heading "模型端点映射" [level=2] [ref=e618]
+            - button "保存更改" [ref=e624] [cursor=pointer]
+          - generic [ref=e628]:
+            - generic [ref=e629]:
+              - generic [ref=e630]:
+                - generic [ref=e631]:
+                  - generic [ref=e632]: 启用端点映射
+                  - paragraph [ref=e633]: 启用后，命中的模型将使用配置的端点与转换器，而非默认链路
+                - switch "启用端点映射" [ref=e634]
+                - checkbox [ref=e635]
+              - generic [ref=e636]:
+                - generic [ref=e637]: 映射规则（JSON）
+                - textbox "映射规则（JSON）" [ref=e638]:
+                  - /placeholder: "[]"
+                  - text: "[]"
+                - paragraph [ref=e639]: 匹配支持：精确 "name"、"prefix:xxx"、"contains:xxx"。可转换格式（embedding/rerank/openai_image）可配置转换器；仅端点重写格式（openai/claude/gemini/audio/realtime）只允许改端点，不做字节级转换，流式安全。
+                - generic [ref=e640]:
+                  - text: "示例:"
+                  - generic [ref=e641]: "[ { \"name\": \"Dashscope multimodal embedding\", \"match\": \"prefix:qwen3-vl\", \"relay_format\": \"embedding\", \"endpoint\": \"\", \"request_converter\": \"dashscope_multimodal\", \"response_converter\": \"dashscope_embedding\" } ]"
+            - generic [ref=e642]:
+              - generic [ref=e643]: 规则测试工具
+              - paragraph [ref=e644]: 按模型名模拟一次查表，逐条检查规则匹配、端点决策与请求塑形。不会发出任何上游请求。
+              - generic [ref=e645]:
+                - generic [ref=e646]:
+                  - text: 模型名称
+                  - textbox "text-embedding-v4" [ref=e647]
+                - generic [ref=e648]:
+                  - text: 入站格式
+                  - combobox [ref=e649]:
+                    - option "embedding" [selected]
+                    - option "rerank"
+                    - option "openai_image"
+                    - option "openai (chat)"
+                    - option "openai_responses"
+                    - option "claude"
+                    - option "gemini"
+                    - option "openai_audio"
+                    - option "openai_realtime"
+                - generic [ref=e650]:
+                  - text: 渠道类型（0 = 不限）
+                  - textbox "0" [ref=e651]
+              - generic [ref=e652]:
+                - text: 示例请求体（可选，用于塑形预览）
+                - 'textbox "{\"model\":\"text-embedding-v4\",\"input\":\"hello\"}" [ref=e653]'
+              - button "测试匹配" [ref=e654] [cursor=pointer]
+  - generic [ref=e396]:
+    - heading "Command Palette" [level=2] [ref=e397]
+    - paragraph [ref=e398]: Search for a command to run...
+  - region "Notifications alt+T"

@@ -18,18 +18,16 @@ func flushLoop() {
 		if !setting.Enabled {
 			continue
 		}
-		flushCompletedBuckets()
+		Flush()
 		cleanupExpiredMetrics(setting.RetentionDays)
 	}
 }
 
-func flushCompletedBuckets() {
-	currentBucket := bucketStart(time.Now().Unix())
+// Flush persists every pending bucket, including the active bucket. Draining
+// makes repeated flushes additive without counting a sample twice.
+func Flush() {
 	hotBuckets.Range(func(key, value any) bool {
 		k := key.(bucketKey)
-		if k.bucketTs >= currentBucket {
-			return true
-		}
 
 		bucket := value.(*atomicBucket)
 		drained := bucket.drain()

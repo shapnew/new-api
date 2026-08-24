@@ -1,0 +1,60 @@
+- generic [ref=e2]:
+  - generic [ref=e5]:
+    - button "更改语言" [ref=e7] [cursor=pointer]
+    - generic [ref=e9]:
+      - generic [ref=e10]:
+        - img "系统徽标" [ref=e12]
+        - heading "初始化 New API" [level=1] [ref=e13]
+        - paragraph [ref=e14]: 请按照引导步骤在首次登录前准备您的工作区。
+      - generic [ref=e15]:
+        - generic [ref=e16]:
+          - generic [ref=e17]: 系统设置向导
+          - generic [ref=e18]: 完成这些步骤以完成初始安装。
+        - generic [ref=e19]:
+          - list [ref=e20]:
+            - listitem [ref=e21]:
+              - generic [ref=e22]:
+                - generic [ref=e23]: "1"
+                - generic [ref=e24]:
+                  - paragraph [ref=e25]: 数据库检查
+                  - paragraph [ref=e26]: 验证数据库连接
+            - listitem [ref=e27]:
+              - generic [ref=e28]:
+                - generic [ref=e29]: "2"
+                - generic [ref=e30]:
+                  - paragraph [ref=e31]: 管理员账户
+                  - paragraph [ref=e32]: 为管理员创建登录凭据
+            - listitem [ref=e33]:
+              - generic [ref=e34]:
+                - generic [ref=e35]: "3"
+                - generic [ref=e36]:
+                  - paragraph [ref=e37]: 使用模式
+                  - paragraph [ref=e38]: 选择平台的运行模式
+            - listitem [ref=e39]:
+              - generic [ref=e40]:
+                - generic [ref=e41]: "4"
+                - generic [ref=e42]:
+                  - paragraph [ref=e43]: 审核并初始化
+                  - paragraph [ref=e44]: 确认设置并完成安装
+          - generic [ref=e120]:
+            - generic [ref=e125]:
+              - heading "准备初始化" [level=2] [ref=e126]
+              - paragraph [ref=e127]: 仔细检查以下配置。您的系统将在初始化完成前保持锁定状态。
+            - generic [ref=e129]:
+              - generic [ref=e130]:
+                - term [ref=e131]: 数据库
+                - definition [ref=e132]:
+                  - generic [ref=e133]: sqlite
+                  - generic "sqlite" [ref=e134]
+              - separator [ref=e136]
+              - generic [ref=e137]:
+                - term [ref=e138]: 管理员账户
+                - definition [ref=e139]: admin3018
+              - separator [ref=e140]
+              - generic [ref=e141]:
+                - term [ref=e142]: 使用模式
+                - definition [ref=e143]: 对外运营模式
+        - generic [ref=e65]:
+          - button "返回" [ref=e83] [cursor=pointer]
+          - button "初始化系统" [ref=e144] [cursor=pointer]
+  - region "Notifications alt+T"

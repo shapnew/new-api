@@ -1,0 +1,375 @@
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e27]:
+      - link [ref=e353] [cursor=pointer]:
+        - /url: "#content"
+        - text: 跳到主内容
+      - banner [ref=e29]:
+        - generic [ref=e30]:
+          - button [ref=e354] [cursor=pointer]:
+            - generic [ref=e32]: Toggle Sidebar
+          - link [ref=e355] [cursor=pointer]:
+            - /url: /
+            - generic [ref=e36]: New API
+          - generic [ref=e37]:
+            - navigation [ref=e39]:
+              - link [ref=e357] [cursor=pointer]:
+                - /url: /
+                - text: 主页
+              - link [ref=e358] [cursor=pointer]:
+                - /url: /dashboard
+                - text: 控制台
+              - link [ref=e359] [cursor=pointer]:
+                - /url: /pricing
+                - text: 模型广场
+              - link [ref=e360] [cursor=pointer]:
+                - /url: /rankings
+                - text: 排行榜
+              - link [ref=e361] [cursor=pointer]:
+                - /url: https://docs.newapi.pro
+                - text: 文档
+              - link [ref=e362] [cursor=pointer]:
+                - /url: /about
+                - text: 关于
+            - button [ref=e363] [cursor=pointer]:
+              - generic [ref=e47]: 搜索
+              - generic:
+                - generic: ⌘
+                - text: K
+            - button [ref=e364] [cursor=pointer]
+            - button [ref=e365] [cursor=pointer]:
+              - generic [ref=e50]: 更改语言
+            - button [ref=e366] [cursor=pointer]
+            - button [ref=e367] [cursor=pointer]:
+              - generic [ref=e53]: R
+      - generic [ref=e55]:
+        - generic [ref=e58]:
+          - generic [ref=e60]:
+            - generic [ref=e61]:
+              - generic [ref=e62]: 聊天
+              - list [ref=e63]:
+                - listitem [ref=e64]:
+                  - link [ref=e368] [cursor=pointer]:
+                    - /url: /playground
+                    - generic [ref=e68]: 游乐场
+                - listitem [ref=e69]:
+                  - button [ref=e369] [cursor=pointer]:
+                    - generic [ref=e73]: 聊天
+            - generic [ref=e76]:
+              - generic [ref=e77]: 常规
+              - list [ref=e78]:
+                - listitem [ref=e79]:
+                  - link [ref=e370] [cursor=pointer]:
+                    - /url: /dashboard/overview
+                    - generic [ref=e83]: 概览
+                - listitem [ref=e84]:
+                  - link [ref=e371] [cursor=pointer]:
+                    - /url: /dashboard/models
+                    - generic [ref=e91]: 数据看板
+                - listitem [ref=e92]:
+                  - link [ref=e372] [cursor=pointer]:
+                    - /url: /keys
+                    - generic [ref=e98]: API 密钥
+                - listitem [ref=e99]:
+                  - link [ref=e373] [cursor=pointer]:
+                    - /url: /usage-logs/common
+                    - generic [ref=e104]: 使用日志
+                - listitem [ref=e105]:
+                  - link [ref=e374] [cursor=pointer]:
+                    - /url: /usage-logs/task
+                    - generic [ref=e110]: 任务日志
+            - generic [ref=e111]:
+              - generic [ref=e112]: 个人
+              - list [ref=e113]:
+                - listitem [ref=e114]:
+                  - link [ref=e375] [cursor=pointer]:
+                    - /url: /wallet
+                    - generic [ref=e119]: 钱包
+                - listitem [ref=e120]:
+                  - link [ref=e376] [cursor=pointer]:
+                    - /url: /commission
+                    - generic [ref=e128]: 返佣中心
+                - listitem [ref=e129]:
+                  - link [ref=e377] [cursor=pointer]:
+                    - /url: /profile
+                    - generic [ref=e134]: 个人资料
+            - generic [ref=e135]:
+              - generic [ref=e136]: 管理员
+              - list [ref=e137]:
+                - listitem [ref=e138]:
+                  - link [ref=e378] [cursor=pointer]:
+                    - /url: /channels
+                    - generic [ref=e146]: 渠道
+                - listitem [ref=e147]:
+                  - link [ref=e379] [cursor=pointer]:
+                    - /url: /models/metadata
+                    - generic [ref=e152]: 模型
+                - listitem [ref=e153]:
+                  - link [ref=e380] [cursor=pointer]:
+                    - /url: /system-settings/models/model-endpoint-rules
+                    - generic [ref=e160]: 模型端点映射
+                - listitem [ref=e161]:
+                  - link [ref=e381] [cursor=pointer]:
+                    - /url: /users
+                    - generic [ref=e168]: 用户
+                - listitem [ref=e169]:
+                  - link [ref=e382] [cursor=pointer]:
+                    - /url: /redemption-codes
+                    - generic [ref=e173]: 兑换码
+                - listitem [ref=e174]:
+                  - link [ref=e383] [cursor=pointer]:
+                    - /url: /subscriptions
+                    - generic [ref=e178]: 订阅
+                - listitem [ref=e179]:
+                  - link [ref=e384] [cursor=pointer]:
+                    - /url: /system-info
+                    - generic [ref=e192]: 系统信息
+                - listitem [ref=e193]:
+                  - link [ref=e385] [cursor=pointer]:
+                    - /url: /system-settings/site
+                    - generic [ref=e198]: 系统设置
+          - button [ref=e386]
+        - main [ref=e200]:
+          - main [ref=e202]:
+            - generic [ref=e204]:
+              - heading [level=2] [ref=e387]:
+                - generic [ref=e207]:
+                  - generic [ref=e208]: 渠道
+                  - link [ref=e388] [cursor=pointer]:
+                    - /url: /system-settings/models/routing-reliability
+                    - generic [ref=e210]: "最大重试: 0"
+              - generic [ref=e212]:
+                - generic [ref=e213]:
+                  - generic [ref=e217] [cursor=pointer]: 批量操作
+                  - switch [ref=e389]
+                  - checkbox [ref=e219]
+                - generic [ref=e220]:
+                  - generic [ref=e225] [cursor=pointer]: 标签模式
+                  - switch [ref=e390]
+                  - checkbox [ref=e227]
+                - generic [ref=e228]:
+                  - generic [ref=e231] [cursor=pointer]: 使用 ID 排序
+                  - switch [ref=e391]
+                  - checkbox [ref=e233]
+                - button [ref=e392] [cursor=pointer]:
+                  - generic [ref=e236]: 创建渠道
+                - button [ref=e237] [cursor=pointer]
+            - generic [ref=e239]:
+              - generic [ref=e240]:
+                - textbox [ref=e393]:
+                  - /placeholder: 按名称、ID 或密钥筛选...
+                - textbox [ref=e394]:
+                  - /placeholder: 按模型筛选...
+                - button [ref=e395] [cursor=pointer]: 状态
+                - button [ref=e396] [cursor=pointer]: 类型
+                - button [ref=e397] [cursor=pointer]: 分组
+                - generic [ref=e246]:
+                  - button [ref=e398] [cursor=pointer]
+                  - group [ref=e399]:
+                    - button [pressed] [ref=e249] [cursor=pointer]
+                    - button [ref=e252] [cursor=pointer]
+                  - button [ref=e400] [cursor=pointer]: 查看
+              - generic [ref=e259]:
+                - generic [ref=e260]:
+                  - generic [ref=e261]: OpenAI
+                  - generic [ref=e272]:
+                    - button [ref=e403] [cursor=pointer]
+                    - button [ref=e404] [cursor=pointer]
+                    - button [ref=e405] [cursor=pointer]
+                    - button [ref=e406] [cursor=pointer]:
+                      - generic [ref=e277]: 打开菜单
+                - generic [ref=e278]:
+                  - generic [ref=e279]:
+                    - generic [ref=e280]:
+                      - generic [ref=e281]: "#3"
+                      - generic [ref=e282]: 视频
+                    - generic [ref=e287]:
+                      - generic [ref=e288]: 已使用 / 剩余
+                      - generic [ref=e290]:
+                        - generic [ref=e407]: "0"
+                        - generic [ref=e408] [cursor=pointer]: "0"
+                  - generic [ref=e295]:
+                    - generic [ref=e296]: 优先级
+                    - generic [ref=e297]: 权重
+                    - generic [ref=e300]:
+                      - button [ref=e409] [cursor=pointer]
+                      - button [ref=e410]: "0"
+                      - button [ref=e411] [cursor=pointer]
+                    - generic [ref=e308]:
+                      - button [disabled] [ref=e412]
+                      - button [ref=e413]: "0"
+                      - button [ref=e414] [cursor=pointer]
+                    - generic [ref=e314]: 响应
+                    - generic [ref=e315]: 上次测试
+                    - generic [ref=e316]: 未测试
+                    - generic [ref=e319]: "-"
+                - generic [ref=e320]: default
+            - generic [ref=e326]:
+              - generic [ref=e327]:
+                - generic [ref=e328]: 总计：
+                - generic [ref=e329]: "1"
+              - generic [ref=e330]:
+                - paragraph [ref=e331]: 每页行数
+                - combobox [ref=e332] [cursor=pointer]:
+                  - generic [ref=e333]: "20"
+                - textbox [ref=e334]: "20"
+              - generic [ref=e335]:
+                - button [disabled]:
+                  - generic: 前往首页
+                - button [disabled]:
+                  - generic: 前往上一页
+                - button [ref=e417] [cursor=pointer]:
+                  - generic [ref=e338]: 前往第 1 页
+                  - text: "1"
+                - button [disabled]:
+                  - generic: 前往下一页
+                - button [disabled]:
+                  - generic: 前往末页
+    - generic [ref=e339]:
+      - heading [level=2] [ref=e418]: Command Palette
+      - paragraph [ref=e341]: Search for a command to run...
+    - region "Notifications alt+T"
+  - dialog [ref=e422]:
+    - generic [ref=e424]:
+      - generic [ref=e425]:
+        - heading "创建渠道OpenAI" [level=2] [ref=e426]
+        - paragraph [ref=e432]: 通过提供必要信息添加新的渠道。
+      - button "粘贴连接信息" [active] [ref=e433] [cursor=pointer]
+    - generic [ref=e436]:
+      - complementary [ref=e437]:
+        - generic [ref=e438]:
+          - generic [ref=e440]:
+            - img "OpenAI" [ref=e443]
+            - generic [ref=e445]:
+              - paragraph [ref=e446]: OpenAI
+              - paragraph [ref=e447]: 启用 · 0/3
+          - navigation "渠道" [ref=e448]:
+            - button "基本信息 未完成 未完成" [ref=e450] [cursor=pointer]:
+              - generic [ref=e455]:
+                - generic [ref=e456]: 基本信息
+                - generic [ref=e457]: 未完成
+              - generic "未完成" [ref=e458]
+            - button "凭证 未完成 未完成" [ref=e462] [cursor=pointer]:
+              - generic [ref=e467]:
+                - generic [ref=e468]: 凭证
+                - generic [ref=e469]: 未完成
+              - generic "未完成" [ref=e470]
+            - button "模型与分组 未完成 未完成" [ref=e474] [cursor=pointer]:
+              - generic [ref=e486]:
+                - generic [ref=e487]: 模型与分组
+                - generic [ref=e488]: 未完成
+              - generic "未完成" [ref=e489]
+            - button "高级设置 高级设置" [ref=e493] [cursor=pointer]:
+              - generic [ref=e498]: 高级设置
+              - generic "高级设置" [ref=e500]
+      - generic [ref=e503]:
+        - generic [ref=e505]:
+          - generic [ref=e511]:
+            - heading "基本信息" [level=3] [ref=e512]
+            - paragraph [ref=e513]: 名称、供应商类型和可用状态。
+          - generic [ref=e514]:
+            - group [ref=e515]:
+              - generic [ref=e516]:
+                - generic [ref=e517]: 类型 *
+                - generic [ref=e518]:
+                  - generic:
+                    - generic:
+                      - img "OpenAI"
+                  - combobox "搜索渠道类型..." [ref=e520]: OpenAI
+            - generic [ref=e521]:
+              - generic [ref=e522]: 名称 *
+              - textbox "名称 *" [ref=e523]:
+                - /placeholder: 例如，OpenAI GPT-4 生产环境
+          - generic [ref=e524]:
+            - generic [ref=e525]:
+              - generic [ref=e526]: 启用
+              - paragraph [ref=e527]: 启用或禁用此渠道
+            - switch "启用" [checked] [ref=e528]
+            - checkbox [checked] [ref=e529]
+          - group [ref=e530]:
+            - generic [ref=e531]:
+              - generic [ref=e532]: OpenAI 组织
+              - textbox "OpenAI 组织" [ref=e533]:
+                - /placeholder: org-...
+              - paragraph [ref=e534]: OpenAI 组织 ID（可选）
+        - generic [ref=e536]:
+          - generic [ref=e542]:
+            - heading "凭证" [level=3] [ref=e543]
+            - paragraph [ref=e544]: 身份验证
+          - group [ref=e546]:
+            - generic [ref=e547]:
+              - generic [ref=e548]: API 地址
+              - textbox "API 地址" [ref=e549]:
+                - /placeholder: 留空使用默认
+              - paragraph [ref=e550]: 自定义 API 基础 URL。对于官方渠道，New API 具有内置地址。仅针对第三方代理站点或特殊端点填写此项。请勿添加 /v1 或尾部斜杠。
+            - generic [ref=e551]:
+              - heading "身份验证" [level=4] [ref=e556]
+              - generic [ref=e557]:
+                - generic [ref=e558]: 添加模式
+                - combobox "添加模式" [ref=e559] [cursor=pointer]:
+                  - generic [ref=e560]: 单密钥
+                - textbox [ref=e561]: single
+              - generic [ref=e562]:
+                - generic [ref=e563]: API 密钥 *
+                - textbox "API 密钥 *" [ref=e564]:
+                  - /placeholder: 输入此渠道的 API 密钥
+                - paragraph [ref=e565]:
+                  - generic [ref=e566]: 来自提供商的 API 密钥
+        - generic [ref=e569]:
+          - generic [ref=e582]:
+            - heading "模型与分组" [level=3] [ref=e583]
+            - paragraph [ref=e584]: 已发布的模型、分组和模型重映射规则。
+          - generic [ref=e585]:
+            - generic [ref=e586]:
+              - generic [ref=e587]:
+                - generic [ref=e588]:
+                  - generic [ref=e589]:
+                    - generic [ref=e590]: 模型 *
+                    - paragraph [ref=e591]: 此渠道支持的模型列表。使用逗号分隔多个模型。
+                  - generic [ref=e592]: 已选 0 个
+                - combobox "选择模型或添加自定义模型" [ref=e594]
+                - textbox [ref=e595]
+              - separator [ref=e596]
+              - generic [ref=e597]:
+                - generic [ref=e598]:
+                  - paragraph [ref=e599]: 快捷操作
+                  - paragraph [ref=e600]: 使用预设或上游发现来更快填充模型列表。
+                - generic [ref=e601]:
+                  - button "填入相关模型" [ref=e602] [cursor=pointer]
+                  - button "填充所有模型" [ref=e603] [cursor=pointer]
+                  - button "从上游获取" [ref=e604] [cursor=pointer]
+                  - button "全部复制" [disabled]
+                  - button "清除全部" [disabled]
+            - generic [ref=e606]:
+              - generic [ref=e608]:
+                - generic [ref=e609]:
+                  - generic [ref=e610]: 模型映射
+                  - button "模型映射如何工作" [ref=e611] [cursor=pointer]
+                - paragraph [ref=e612]: 将请求模型名称映射到实际提供商模型名称 (JSON 格式)
+              - generic [ref=e614]:
+                - generic [ref=e615]:
+                  - tablist [ref=e616]:
+                    - tab "可视化" [selected] [ref=e617] [cursor=pointer]
+                    - tab "JSON" [ref=e618] [cursor=pointer]
+                  - button "填入模板" [ref=e619] [cursor=pointer]
+                - tabpanel "可视化" [ref=e620]:
+                  - generic [ref=e621]: 未配置模型映射。点击“添加映射”即可开始使用。
+                  - button "添加映射" [ref=e622] [cursor=pointer]
+            - generic [ref=e624]:
+              - generic [ref=e625]:
+                - generic [ref=e626]: 分组 *
+                - paragraph [ref=e627]: 可以访问此渠道的用户组。
+              - toolbar [ref=e628]:
+                - generic [ref=e629]:
+                  - generic [ref=e630]: default
+                  - button [ref=e631] [cursor=pointer]
+                - combobox "请选择可以访问此渠道的用户组。" [ref=e632]
+              - textbox [ref=e633]
+        - button "高级设置 请求覆盖、路由行为和上游模型自动化" [ref=e636] [cursor=pointer]:
+          - generic [ref=e642]:
+            - generic [ref=e643]: 高级设置
+            - generic [ref=e644]: 请求覆盖、路由行为和上游模型自动化
+    - generic [ref=e647]:
+      - button "取消" [ref=e648] [cursor=pointer]
+      - button "保存更改" [ref=e649] [cursor=pointer]
+    - button "Close" [ref=e650] [cursor=pointer]

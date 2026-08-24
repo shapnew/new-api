@@ -3,6 +3,7 @@ package dto
 import (
 	"testing"
 
+	relaydto "github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -11,12 +12,12 @@ func TestRatioOverrideIntegration(t *testing.T) {
 		// 假设分组倍率为 1.5
 		groupRatio := 1.5
 
-		config := &RatioOverrideConfig{
+		config := &relaydto.RatioOverrideConfig{
 			Default: 1.0,
 			Models: map[string]float64{
-				"gpt-4o":                  1.5,
+				"gpt-4o":                   1.5,
 				"claude-sonnet-4-20250514": 2.0,
-				"deepseek-chat":           0.8,
+				"deepseek-chat":            0.8,
 			},
 		}
 
@@ -54,7 +55,7 @@ func TestRatioOverrideIntegration(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.modelName, func(t *testing.T) {
-				override := GetUserModelRatioOverride(config, tt.modelName)
+				override := relaydto.GetUserModelRatioOverride(config, tt.modelName)
 				assert.Equal(t, tt.expectedOverride, override, "override ratio mismatch for model %s", tt.modelName)
 
 				finalRatio := groupRatio * override
@@ -66,11 +67,11 @@ func TestRatioOverrideIntegration(t *testing.T) {
 	t.Run("simulate billing scenario with only default", func(t *testing.T) {
 		groupRatio := 2.0
 
-		config := &RatioOverrideConfig{
+		config := &relaydto.RatioOverrideConfig{
 			Default: 0.5, // 降低到一半
 		}
 
-		override := GetUserModelRatioOverride(config, "any-model")
+		override := relaydto.GetUserModelRatioOverride(config, "any-model")
 		assert.Equal(t, 0.5, override)
 
 		finalRatio := groupRatio * override
@@ -79,7 +80,7 @@ func TestRatioOverrideIntegration(t *testing.T) {
 
 	t.Run("simulate billing scenario with no override", func(t *testing.T) {
 		// Config is nil (no override)
-		override := GetUserModelRatioOverride(nil, "gpt-4o")
+		override := relaydto.GetUserModelRatioOverride(nil, "gpt-4o")
 		assert.Equal(t, float64(0), override, "nil config should return 0")
 
 		// When override is 0, group ratio should remain unchanged
@@ -93,11 +94,11 @@ func TestRatioOverrideIntegration(t *testing.T) {
 
 	t.Run("simulate discount scenario", func(t *testing.T) {
 		// 用户特定折扣：某些模型打折
-		config := &RatioOverrideConfig{
+		config := &relaydto.RatioOverrideConfig{
 			Models: map[string]float64{
-				"gpt-4o":             0.8, // 20% 折扣
-				"deepseek-chat":      0.5, // 50% 折扣
-				"expensive-model":    0.1, // 90% 折扣
+				"gpt-4o":          0.8, // 20% 折扣
+				"deepseek-chat":   0.5, // 50% 折扣
+				"expensive-model": 0.1, // 90% 折扣
 			},
 		}
 
@@ -113,7 +114,7 @@ func TestRatioOverrideIntegration(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.modelName, func(t *testing.T) {
-				override := GetUserModelRatioOverride(config, tt.modelName)
+				override := relaydto.GetUserModelRatioOverride(config, tt.modelName)
 				assert.Equal(t, tt.expectedRatio, override, "discount ratio mismatch for model %s", tt.modelName)
 			})
 		}
@@ -123,10 +124,10 @@ func TestRatioOverrideIntegration(t *testing.T) {
 		// 用户需要使用高级模型，倍率更高
 		groupRatio := 1.0
 
-		config := &RatioOverrideConfig{
+		config := &relaydto.RatioOverrideConfig{
 			Default: 1.5,
 			Models: map[string]float64{
-				"gpt-4o":                  2.0,
+				"gpt-4o":                   2.0,
 				"claude-sonnet-4-20250514": 2.5,
 				"claude-opus-4-20250514":   3.0,
 			},
@@ -145,7 +146,7 @@ func TestRatioOverrideIntegration(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.modelName, func(t *testing.T) {
-				override := GetUserModelRatioOverride(config, tt.modelName)
+				override := relaydto.GetUserModelRatioOverride(config, tt.modelName)
 				assert.Equal(t, tt.expectedRatio, override, "premium ratio mismatch for model %s", tt.modelName)
 
 				finalRatio := groupRatio * override

@@ -1,0 +1,205 @@
+- generic [ref=e2]:
+  - generic [ref=e302]:
+    - link "跳到主内容" [ref=e303] [cursor=pointer]:
+      - /url: "#content"
+    - banner [ref=e304]:
+      - generic [ref=e305]:
+        - button "Toggle Sidebar" [ref=e306] [cursor=pointer]
+        - link "返回主页" [ref=e308] [cursor=pointer]:
+          - /url: /
+          - img "徽标" [ref=e310]
+          - generic [ref=e311]: New API
+        - generic [ref=e312]:
+          - navigation [ref=e314]:
+            - link "主页" [ref=e315] [cursor=pointer]:
+              - /url: /
+            - link "控制台" [ref=e316] [cursor=pointer]:
+              - /url: /dashboard
+            - link "模型广场" [ref=e317] [cursor=pointer]:
+              - /url: /pricing
+            - link "排行榜" [ref=e318] [cursor=pointer]:
+              - /url: /rankings
+            - link "文档" [ref=e319] [cursor=pointer]:
+              - /url: https://docs.newapi.pro
+            - link "关于" [ref=e320] [cursor=pointer]:
+              - /url: /about
+          - button "搜索" [ref=e321] [cursor=pointer]:
+            - generic:
+              - generic: ⌘
+              - text: K
+          - button "通知" [ref=e323] [cursor=pointer]
+          - button "更改语言" [ref=e324] [cursor=pointer]
+          - button "打开主题设置" [ref=e326] [cursor=pointer]
+          - button "R" [ref=e327] [cursor=pointer]
+    - generic [ref=e330]:
+      - generic [ref=e333]:
+        - generic [ref=e335]:
+          - generic [ref=e336]:
+            - generic [ref=e337]: 聊天
+            - list [ref=e338]:
+              - listitem [ref=e339]:
+                - link "游乐场" [ref=e340] [cursor=pointer]:
+                  - /url: /playground
+              - listitem [ref=e344]:
+                - button "聊天" [ref=e345] [cursor=pointer]
+          - generic [ref=e351]:
+            - generic [ref=e352]: 常规
+            - list [ref=e353]:
+              - listitem [ref=e354]:
+                - link "概览" [ref=e355] [cursor=pointer]:
+                  - /url: /dashboard/overview
+              - listitem [ref=e359]:
+                - link "数据看板" [ref=e360] [cursor=pointer]:
+                  - /url: /dashboard/models
+              - listitem [ref=e367]:
+                - link "API 密钥" [ref=e368] [cursor=pointer]:
+                  - /url: /keys
+              - listitem [ref=e374]:
+                - link "使用日志" [ref=e375] [cursor=pointer]:
+                  - /url: /usage-logs/common
+              - listitem [ref=e380]:
+                - link "任务日志" [ref=e381] [cursor=pointer]:
+                  - /url: /usage-logs/task
+          - generic [ref=e386]:
+            - generic [ref=e387]: 个人
+            - list [ref=e388]:
+              - listitem [ref=e389]:
+                - link "钱包" [ref=e390] [cursor=pointer]:
+                  - /url: /wallet
+              - listitem [ref=e395]:
+                - link "返佣中心" [ref=e396] [cursor=pointer]:
+                  - /url: /commission
+              - listitem [ref=e404]:
+                - link "个人资料" [ref=e405] [cursor=pointer]:
+                  - /url: /profile
+          - generic [ref=e410]:
+            - generic [ref=e411]: 管理员
+            - list [ref=e412]:
+              - listitem [ref=e413]:
+                - link "渠道" [ref=e414] [cursor=pointer]:
+                  - /url: /channels
+              - listitem [ref=e422]:
+                - link "模型" [ref=e423] [cursor=pointer]:
+                  - /url: /models/metadata
+              - listitem [ref=e428]:
+                - link "模型端点映射" [ref=e429] [cursor=pointer]:
+                  - /url: /system-settings/models/model-endpoint-rules
+              - listitem [ref=e436]:
+                - link "用户" [ref=e437] [cursor=pointer]:
+                  - /url: /users
+              - listitem [ref=e444]:
+                - link "兑换码" [ref=e445] [cursor=pointer]:
+                  - /url: /redemption-codes
+              - listitem [ref=e449]:
+                - link "订阅" [ref=e450] [cursor=pointer]:
+                  - /url: /subscriptions
+              - listitem [ref=e454]:
+                - link "系统信息" [ref=e455] [cursor=pointer]:
+                  - /url: /system-info
+              - listitem [ref=e468]:
+                - link "系统设置" [ref=e469] [cursor=pointer]:
+                  - /url: /system-settings/site
+        - button "Toggle Sidebar" [ref=e474]
+      - main [ref=e475]:
+        - main [ref=e477]:
+          - heading "概览" [level=2] [ref=e481]
+          - generic [ref=e484]:
+            - generic [ref=e487]:
+              - generic: "const request = await client.responses.create({ model: 'gpt-4.1-mini', input: 'Start routing traffic', }) if (request.output_text) { console.log(request.output_text) }"
+              - generic [ref=e488]:
+                - generic [ref=e493]:
+                  - generic [ref=e494]:
+                    - heading "设置引导已完成" [level=3] [ref=e495]
+                    - generic [ref=e496]: 设置进度：3/3
+                  - paragraph [ref=e497]: 设置引导已收起，让用量信息保持在焦点位置。
+                - generic [ref=e498]:
+                  - button "API 密钥" [ref=e499] [cursor=pointer]
+                  - button "渠道" [ref=e501] [cursor=pointer]
+                  - button "使用日志" [ref=e503] [cursor=pointer]
+                  - button "定价" [ref=e505] [cursor=pointer]
+                  - button "显示设置引导" [ref=e507] [cursor=pointer]
+            - generic [ref=e509]:
+              - generic [ref=e510]:
+                - generic [ref=e512]:
+                  - heading "用量概览" [level=3] [ref=e513]
+                  - paragraph [ref=e514]: 监控余额、用量和请求量
+                - generic [ref=e515]:
+                  - generic [ref=e517]:
+                    - generic [ref=e518]: 近 24 小时消耗
+                    - generic [ref=e524]:
+                      - generic [ref=e525]: $0.0029
+                      - paragraph [ref=e526]: 近 24 小时消耗量 (USD)
+                  - generic [ref=e533]:
+                    - generic [ref=e534]: 历史使用情况
+                    - generic [ref=e541]:
+                      - generic [ref=e542]: $1.35
+                      - paragraph [ref=e543]: 总消耗 (USD)
+                  - generic [ref=e550]:
+                    - generic [ref=e551]: 请求计数
+                    - generic [ref=e557]:
+                      - generic [ref=e558]: "43"
+                      - paragraph [ref=e559]: 总请求数
+              - generic [ref=e565]:
+                - generic [ref=e566]:
+                  - generic [ref=e567]:
+                    - generic [ref=e568]: 剩余额度
+                    - generic [ref=e569]: 正常
+                  - generic [ref=e572]: $198.65
+                  - generic [ref=e573]:
+                    - generic [ref=e574]:
+                      - generic [ref=e575]: 近 24 小时消耗
+                      - generic [ref=e579]: $0.0029
+                    - generic [ref=e580]:
+                      - generic [ref=e581]: 可用时长
+                      - generic [ref=e586]: 999+ 天
+                - button "钱包" [ref=e587] [cursor=pointer]
+            - generic [ref=e589]:
+              - generic [ref=e590]:
+                - generic [ref=e592]:
+                  - generic [ref=e593]:
+                    - heading "性能健康" [level=3] [ref=e598]
+                    - generic [ref=e599]: 最近 24 小时的性能指标
+                  - generic [ref=e600]:
+                    - generic [ref=e601]:
+                      - generic [ref=e602]:
+                        - generic [ref=e603]: 成功率
+                        - generic [ref=e609]: 100.00%
+                      - generic [ref=e610]:
+                        - generic [ref=e611]: 平均延迟
+                        - generic [ref=e617]: 44ms
+                      - generic [ref=e618]:
+                        - generic [ref=e619]: 吞吐量
+                        - generic [ref=e625]: 181.8 t/s
+                    - generic [ref=e626]:
+                      - generic [ref=e627]: 流量最高的模型
+                      - generic [ref=e629]:
+                        - generic [ref=e630]: mock-chat
+                        - generic [ref=e631]: 100.00%
+                - generic [ref=e635]:
+                  - generic [ref=e637]:
+                    - generic [ref=e638]: API 信息
+                    - generic [ref=e645]: 已配置路由和延迟检测
+                  - generic [ref=e646]: 未配置 API 路由
+                - generic [ref=e648]:
+                  - generic [ref=e650]:
+                    - generic [ref=e651]: 公告
+                    - generic [ref=e657]: 最新平台更新和通知
+                  - generic [ref=e658]: 目前暂无公告
+                - generic [ref=e660]:
+                  - generic [ref=e662]:
+                    - generic [ref=e663]: 常见问答
+                    - generic [ref=e669]: 访问与计费常见问题解答
+                  - generic [ref=e670]: 暂无 FAQ 条目
+              - generic [ref=e672]:
+                - generic [ref=e674]:
+                  - generic [ref=e675]: 运行时间
+                  - generic [ref=e680]: 来自 Uptime Kuma 的分组监控状态
+                - generic [ref=e681]: 未配置正常运行时间监控
+  - generic [ref=e682]:
+    - heading "Command Palette" [level=2] [ref=e683]
+    - paragraph [ref=e684]: Search for a command to run...
+  - region "Notifications alt+T":
+    - list:
+      - listitem [ref=e685]:
+        - button "Close toast" [ref=e686] [cursor=pointer]
+        - generic [ref=e694]: 欢迎回来！

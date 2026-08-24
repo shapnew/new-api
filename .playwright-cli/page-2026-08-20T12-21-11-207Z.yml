@@ -1,0 +1,249 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e29]:
+    - link "跳到主内容" [ref=f1e30] [cursor=pointer]:
+      - /url: "#content"
+    - banner [ref=f1e31]:
+      - generic [ref=f1e32]:
+        - button "Toggle Sidebar" [ref=f1e33] [cursor=pointer]
+        - link "返回主页" [ref=f1e35] [cursor=pointer]:
+          - /url: /
+          - img "徽标" [ref=f1e37]
+          - generic [ref=f1e38]: New API
+        - generic [ref=f1e39]:
+          - button "搜索" [ref=f1e40] [cursor=pointer]:
+            - generic:
+              - generic: ⌘
+              - text: K
+          - button "通知" [ref=f1e42] [cursor=pointer]
+          - button "更改语言" [ref=f1e43] [cursor=pointer]
+          - button "打开主题设置" [ref=f1e45] [cursor=pointer]
+          - button "A" [ref=f1e46] [cursor=pointer]
+    - generic [ref=f1e49]:
+      - generic [ref=f1e52]:
+        - generic [ref=f1e54]:
+          - generic [ref=f1e55]:
+            - generic [ref=f1e56]: 聊天
+            - list [ref=f1e57]:
+              - listitem [ref=f1e58]:
+                - link "游乐场" [ref=f1e59] [cursor=pointer]:
+                  - /url: /playground
+              - listitem [ref=f1e63]:
+                - button "聊天" [ref=f1e64] [cursor=pointer]
+          - generic [ref=f1e70]:
+            - generic [ref=f1e71]: 常规
+            - list [ref=f1e72]:
+              - listitem [ref=f1e73]:
+                - link "概览" [ref=f1e74] [cursor=pointer]:
+                  - /url: /dashboard/overview
+              - listitem [ref=f1e78]:
+                - link "数据看板" [ref=f1e79] [cursor=pointer]:
+                  - /url: /dashboard/models
+              - listitem [ref=f1e86]:
+                - link "API 密钥" [ref=f1e87] [cursor=pointer]:
+                  - /url: /keys
+              - listitem [ref=f1e93]:
+                - link "使用日志" [ref=f1e94] [cursor=pointer]:
+                  - /url: /usage-logs/common
+              - listitem [ref=f1e99]:
+                - link "任务日志" [ref=f1e100] [cursor=pointer]:
+                  - /url: /usage-logs/task
+          - generic [ref=f1e105]:
+            - generic [ref=f1e106]: 个人
+            - list [ref=f1e107]:
+              - listitem [ref=f1e108]:
+                - link "钱包" [ref=f1e109] [cursor=pointer]:
+                  - /url: /wallet
+              - listitem [ref=f1e114]:
+                - link "个人资料" [ref=f1e115] [cursor=pointer]:
+                  - /url: /profile
+          - generic [ref=f1e120]:
+            - generic [ref=f1e121]: 管理员
+            - list [ref=f1e122]:
+              - listitem [ref=f1e123]:
+                - link "渠道" [ref=f1e124] [cursor=pointer]:
+                  - /url: /channels
+              - listitem [ref=f1e132]:
+                - link "模型" [ref=f1e133] [cursor=pointer]:
+                  - /url: /models/metadata
+              - listitem [ref=f1e138]:
+                - link "模型端点映射" [ref=f1e139] [cursor=pointer]:
+                  - /url: /system-settings/models/model-endpoint-rules
+              - listitem [ref=f1e146]:
+                - link "用户" [ref=f1e147] [cursor=pointer]:
+                  - /url: /users
+              - listitem [ref=f1e154]:
+                - link "兑换码" [ref=f1e155] [cursor=pointer]:
+                  - /url: /redemption-codes
+              - listitem [ref=f1e159]:
+                - link "订阅" [ref=f1e160] [cursor=pointer]:
+                  - /url: /subscriptions
+              - listitem [ref=f1e164]:
+                - link "系统信息" [ref=f1e165] [cursor=pointer]:
+                  - /url: /system-info
+              - listitem [ref=f1e178]:
+                - link "系统设置" [ref=f1e179] [cursor=pointer]:
+                  - /url: /system-settings/site
+        - button "Toggle Sidebar" [ref=f1e184]
+      - main [ref=f1e185]:
+        - main [ref=f1e187]:
+          - heading "概览" [level=2] [ref=f1e191]
+          - generic [ref=f1e194]:
+            - generic [ref=f1e195]:
+              - generic [ref=f1e197]:
+                - generic: "const request = await client.responses.create({ model: 'gpt-4.1-mini', input: 'Start routing traffic', }) if (request.output_text) { console.log(request.output_text) }"
+                - generic [ref=f1e198]:
+                  - generic [ref=f1e199]:
+                    - generic [ref=f1e200]:
+                      - generic [ref=f1e201]:
+                        - generic [ref=f1e202]: 开始使用
+                        - heading "几分钟内开始使用你的 API 网关" [level=3] [ref=f1e206]
+                        - paragraph [ref=f1e207]: 集中展示密钥、余额、路由和服务健康状态。
+                      - generic [ref=f1e208]:
+                        - button "隐藏设置引导" [ref=f1e209] [cursor=pointer]
+                        - button "创建 API 密钥" [ref=f1e210] [cursor=pointer]
+                    - list [ref=f1e211]:
+                      - listitem [ref=f1e212]:
+                        - link "1. 创建 API 密钥 为你的应用或服务创建密钥" [ref=f1e217] [cursor=pointer]:
+                          - /url: /keys
+                          - generic [ref=f1e223]:
+                            - generic [ref=f1e224]:
+                              - generic [ref=f1e225]: "1."
+                              - generic [ref=f1e226]: 创建 API 密钥
+                            - generic [ref=f1e227]: 为你的应用或服务创建密钥
+                      - listitem [ref=f1e230]:
+                        - link "2. 添加额度 生产流量前保持充足余额" [ref=f1e235] [cursor=pointer]:
+                          - /url: /wallet
+                          - generic [ref=f1e240]:
+                            - generic [ref=f1e241]:
+                              - generic [ref=f1e242]: "2."
+                              - generic [ref=f1e243]: 添加额度
+                            - generic [ref=f1e244]: 生产流量前保持充足余额
+                      - listitem [ref=f1e247]:
+                        - link "3. 发送请求 使用 Playground 或你的客户端验证路由" [ref=f1e251] [cursor=pointer]:
+                          - /url: /playground
+                          - generic [ref=f1e257]:
+                            - generic [ref=f1e258]:
+                              - generic [ref=f1e259]: "3."
+                              - generic [ref=f1e260]: 发送请求
+                            - generic [ref=f1e261]: 使用 Playground 或你的客户端验证路由
+                  - generic [ref=f1e264]:
+                    - generic [ref=f1e265]:
+                      - generic [ref=f1e271]:
+                        - generic [ref=f1e272]: 首个 API 请求
+                        - generic [ref=f1e273]: 创建 API 密钥以解锁真实请求
+                      - button "创建 API 密钥" [ref=f1e274] [cursor=pointer]
+                    - generic [ref=f1e280]:
+                      - code [ref=f1e281]: curl http://127.0.0.1:3018/v1/chat/completions \
+                      - code [ref=f1e282]: "-H \"Content-Type: application/json\" \\"
+                      - code [ref=f1e283]: "-H \"Authorization: Bearer sk-...\" \\"
+                      - code [ref=f1e284]: "-d '{\"model\":\"gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}]}'"
+                    - generic [ref=f1e285]:
+                      - generic [ref=f1e286]:
+                        - generic [ref=f1e287]: 路由已启用
+                        - generic [ref=f1e297]: 当前域名
+                      - generic [ref=f1e298]:
+                        - generic [ref=f1e299]: 认证已配置
+                        - generic [ref=f1e305]: 需要 API 密钥
+                      - generic [ref=f1e306]:
+                        - generic [ref=f1e307]: 已选择模型
+                        - generic [ref=f1e313]: 加载中
+              - generic [ref=f1e315]:
+                - generic [ref=f1e316]:
+                  - generic [ref=f1e317]: 推荐操作
+                  - heading "保持平台就绪" [level=3] [ref=f1e318]
+                - generic [ref=f1e319]:
+                  - button "API 密钥 为你的应用或服务创建密钥" [ref=f1e320] [cursor=pointer]:
+                    - generic [ref=f1e322]:
+                      - generic [ref=f1e323]: API 密钥
+                      - generic [ref=f1e324]: 为你的应用或服务创建密钥
+                  - button "渠道 配置上游提供者和路由。" [ref=f1e325] [cursor=pointer]:
+                    - generic [ref=f1e327]:
+                      - generic [ref=f1e328]: 渠道
+                      - generic [ref=f1e329]: 配置上游提供者和路由。
+                  - button "使用日志 查看请求、错误和计费详情" [ref=f1e330] [cursor=pointer]:
+                    - generic [ref=f1e332]:
+                      - generic [ref=f1e333]: 使用日志
+                      - generic [ref=f1e334]: 查看请求、错误和计费详情
+                  - button "定价 扩展流量前查看模型费率" [ref=f1e335] [cursor=pointer]:
+                    - generic [ref=f1e337]:
+                      - generic [ref=f1e338]: 定价
+                      - generic [ref=f1e339]: 扩展流量前查看模型费率
+            - generic [ref=f1e341]:
+              - generic [ref=f1e342]:
+                - generic [ref=f1e344]:
+                  - heading "用量概览" [level=3] [ref=f1e345]
+                  - paragraph [ref=f1e346]: 监控余额、用量和请求量
+                - generic [ref=f1e347]:
+                  - generic [ref=f1e349]:
+                    - generic [ref=f1e350]: 近 24 小时消耗
+                    - generic [ref=f1e356]:
+                      - generic [ref=f1e357]: $0
+                      - paragraph [ref=f1e358]: 近 24 小时消耗量 (USD)
+                  - generic [ref=f1e364]:
+                    - generic [ref=f1e365]: 历史使用情况
+                    - generic [ref=f1e372]:
+                      - generic [ref=f1e373]: $0
+                      - paragraph [ref=f1e374]: 总消耗 (USD)
+                  - generic [ref=f1e380]:
+                    - generic [ref=f1e381]: 请求计数
+                    - generic [ref=f1e387]:
+                      - generic [ref=f1e388]: "0"
+                      - paragraph [ref=f1e389]: 总请求数
+              - generic [ref=f1e394]:
+                - generic [ref=f1e395]:
+                  - generic [ref=f1e396]:
+                    - generic [ref=f1e397]: 剩余额度
+                    - generic [ref=f1e398]: 正常
+                  - generic [ref=f1e401]: $200
+                  - generic [ref=f1e402]:
+                    - generic [ref=f1e403]:
+                      - generic [ref=f1e404]: 近 24 小时消耗
+                      - generic [ref=f1e408]: $0
+                    - generic [ref=f1e409]:
+                      - generic [ref=f1e410]: 可用时长
+                      - generic [ref=f1e415]: 暂无使用记录
+                - button "钱包" [ref=f1e416] [cursor=pointer]
+            - generic [ref=f1e418]:
+              - generic [ref=f1e419]:
+                - generic [ref=f1e421]:
+                  - generic [ref=f1e422]:
+                    - heading "性能健康" [level=3] [ref=f1e427]
+                    - generic [ref=f1e428]: 最近 24 小时的性能指标
+                  - generic [ref=f1e430]:
+                    - generic [ref=f1e431]:
+                      - generic [ref=f1e432]: 成功率
+                      - generic [ref=f1e438]: —
+                    - generic [ref=f1e439]:
+                      - generic [ref=f1e440]: 平均延迟
+                      - generic [ref=f1e446]: —
+                    - generic [ref=f1e447]:
+                      - generic [ref=f1e448]: 吞吐量
+                      - generic [ref=f1e454]: —
+                - generic [ref=f1e456]:
+                  - generic [ref=f1e458]:
+                    - generic [ref=f1e459]: API 信息
+                    - generic [ref=f1e466]: 已配置路由和延迟检测
+                  - generic [ref=f1e467]: 未配置 API 路由
+                - generic [ref=f1e469]:
+                  - generic [ref=f1e471]:
+                    - generic [ref=f1e472]: 公告
+                    - generic [ref=f1e478]: 最新平台更新和通知
+                  - generic [ref=f1e479]: 目前暂无公告
+                - generic [ref=f1e481]:
+                  - generic [ref=f1e483]:
+                    - generic [ref=f1e484]: 常见问答
+                    - generic [ref=f1e490]: 访问与计费常见问题解答
+                  - generic [ref=f1e491]: 暂无 FAQ 条目
+              - generic [ref=f1e493]:
+                - generic [ref=f1e495]:
+                  - generic [ref=f1e496]: 运行时间
+                  - generic [ref=f1e501]: 来自 Uptime Kuma 的分组监控状态
+                - generic [ref=f1e502]: 未配置正常运行时间监控
+  - generic [ref=f1e503]:
+    - heading "Command Palette" [level=2] [ref=f1e504]
+    - paragraph [ref=f1e505]: Search for a command to run...
+  - region "Notifications alt+T":
+    - list:
+      - listitem [ref=f1e506]:
+        - button "Close toast" [ref=f1e507] [cursor=pointer]
+        - generic [ref=f1e515]: 欢迎回来！

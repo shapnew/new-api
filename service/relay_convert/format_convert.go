@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/dto"
-	"github.com/QuantumNous/new-api/service/openaicompat"
-	"github.com/QuantumNous/new-api/types"
+	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/relaykit/relayconvert"
+	"github.com/QuantumNous/new-api/relaykit/types"
 )
 
 // ConvertRequestFormat 在 text-llm 族内转换请求格式
@@ -59,7 +59,7 @@ func chatToResponses(body []byte) (io.Reader, error) {
 	if err := common.Unmarshal(body, &req); err != nil {
 		return nil, fmt.Errorf("unmarshal chat request: %w", err)
 	}
-	resp, err := openaicompat.ChatCompletionsRequestToResponsesRequest(&req)
+	resp, err := relayconvert.ChatCompletionsRequestToResponsesRequest(&req)
 	if err != nil {
 		return nil, fmt.Errorf("convert chat→responses: %w", err)
 	}

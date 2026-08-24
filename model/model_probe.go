@@ -33,17 +33,31 @@ func GetModelProbes(modelName string, limit int) ([]ModelProbe, error) {
 	return probes, err
 }
 
-// GetModelProbeStats 获取模型连通率统计。
+// GetModelProbeStats 获取模型深度探测连通率统计。
+// Route-only probes are intentionally excluded: they only prove local routing
+// and must never be presented as upstream health.
 func GetModelProbeStats(modelName string, window int) (successCount int, totalCount int, avgLatencyMs int) {
-	var stats struct {
-		SuccessCount int
-		TotalCount   int
-		AvgLatency   int
+	query := DB.Where("model_name = ? AND probe_type = ?", modelName, "deep").
+		Order("created_at DESC")
+	if window > 0 {
+		query = query.Limit(window)
 	}
-	DB.Model(&ModelProbe{}).Where("model_name = ? AND probe_type = 'deep'", modelName).
-		Select("COUNT(*) as total_count, SUM(CASE WHEN success THEN 1 ELSE 0 END) as success_count, AVG(latency_ms) as avg_latency").
-		Scan(&stats)
-	return stats.SuccessCount, stats.TotalCount, stats.AvgLatency
+
+	var probes []ModelProbe
+	if err := query.Find(&probes).Error; err != nil {
+		return 0, 0, 0
+	}
+	for _, probe := range probes {
+		totalCount++
+		if probe.Success {
+			successCount++
+		}
+		avgLatencyMs += probe.LatencyMs
+	}
+	if totalCount > 0 {
+		avgLatencyMs /= totalCount
+	}
+	return successCount, totalCount, avgLatencyMs
 }
 
 // CleanupOldProbes 删除超过指定天数的历史记录。

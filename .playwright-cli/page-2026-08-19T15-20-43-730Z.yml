@@ -1,0 +1,175 @@
+- generic [ref=e2]:
+  - generic [ref=e27]:
+    - link "跳到主内容" [ref=e28] [cursor=pointer]:
+      - /url: "#content"
+    - banner [ref=e29]:
+      - generic [ref=e30]:
+        - button "Toggle Sidebar" [ref=e31] [cursor=pointer]
+        - link "返回主页" [ref=e33] [cursor=pointer]:
+          - /url: /
+          - img "徽标" [ref=e35]
+          - generic [ref=e36]: New API
+        - generic [ref=e37]:
+          - navigation [ref=e39]:
+            - link "主页" [ref=e40] [cursor=pointer]:
+              - /url: /
+            - link "控制台" [ref=e41] [cursor=pointer]:
+              - /url: /dashboard
+            - link "模型广场" [ref=e42] [cursor=pointer]:
+              - /url: /pricing
+            - link "排行榜" [ref=e43] [cursor=pointer]:
+              - /url: /rankings
+            - link "文档" [ref=e44] [cursor=pointer]:
+              - /url: https://docs.newapi.pro
+            - link "关于" [ref=e45] [cursor=pointer]:
+              - /url: /about
+          - button "搜索" [ref=e46] [cursor=pointer]:
+            - generic:
+              - generic: ⌘
+              - text: K
+          - button "通知" [ref=e48] [cursor=pointer]
+          - button "更改语言" [ref=e49] [cursor=pointer]
+          - button "打开主题设置" [ref=e51] [cursor=pointer]
+          - button "R" [ref=e52] [cursor=pointer]
+    - generic [ref=e55]:
+      - generic [ref=e58]:
+        - generic [ref=e60]:
+          - generic [ref=e61]:
+            - generic [ref=e62]: 聊天
+            - list [ref=e63]:
+              - listitem [ref=e64]:
+                - link "游乐场" [ref=e65] [cursor=pointer]:
+                  - /url: /playground
+              - listitem [ref=e69]:
+                - button "聊天" [ref=e70] [cursor=pointer]
+          - generic [ref=e76]:
+            - generic [ref=e77]: 常规
+            - list [ref=e78]:
+              - listitem [ref=e79]:
+                - link "概览" [ref=e80] [cursor=pointer]:
+                  - /url: /dashboard/overview
+              - listitem [ref=e84]:
+                - link "数据看板" [ref=e85] [cursor=pointer]:
+                  - /url: /dashboard/models
+              - listitem [ref=e92]:
+                - link "API 密钥" [ref=e93] [cursor=pointer]:
+                  - /url: /keys
+              - listitem [ref=e99]:
+                - link "使用日志" [ref=e100] [cursor=pointer]:
+                  - /url: /usage-logs/common
+              - listitem [ref=e105]:
+                - link "任务日志" [ref=e106] [cursor=pointer]:
+                  - /url: /usage-logs/task
+          - generic [ref=e111]:
+            - generic [ref=e112]: 个人
+            - list [ref=e113]:
+              - listitem [ref=e114]:
+                - link "钱包" [ref=e115] [cursor=pointer]:
+                  - /url: /wallet
+              - listitem [ref=e120]:
+                - link "返佣中心" [active] [ref=e121] [cursor=pointer]:
+                  - /url: /commission
+              - listitem [ref=e129]:
+                - link "个人资料" [ref=e130] [cursor=pointer]:
+                  - /url: /profile
+          - generic [ref=e135]:
+            - generic [ref=e136]: 管理员
+            - list [ref=e137]:
+              - listitem [ref=e138]:
+                - link "渠道" [ref=e139] [cursor=pointer]:
+                  - /url: /channels
+              - listitem [ref=e147]:
+                - link "模型" [ref=e148] [cursor=pointer]:
+                  - /url: /models/metadata
+              - listitem [ref=e153]:
+                - link "模型端点映射" [ref=e154] [cursor=pointer]:
+                  - /url: /system-settings/models/model-endpoint-rules
+              - listitem [ref=e161]:
+                - link "用户" [ref=e162] [cursor=pointer]:
+                  - /url: /users
+              - listitem [ref=e169]:
+                - link "兑换码" [ref=e170] [cursor=pointer]:
+                  - /url: /redemption-codes
+              - listitem [ref=e174]:
+                - link "订阅" [ref=e175] [cursor=pointer]:
+                  - /url: /subscriptions
+              - listitem [ref=e179]:
+                - link "系统信息" [ref=e180] [cursor=pointer]:
+                  - /url: /system-info
+              - listitem [ref=e193]:
+                - link "系统设置" [ref=e194] [cursor=pointer]:
+                  - /url: /system-settings/site
+        - button "Toggle Sidebar" [ref=e199]
+      - main [ref=e200]:
+        - main [ref=e411]:
+          - heading "返佣中心" [level=2] [ref=e415]
+          - generic [ref=e417]:
+            - generic [ref=e419]:
+              - generic [ref=e420]:
+                - generic [ref=e429]:
+                  - heading "返佣概览" [level=3] [ref=e430]
+                  - paragraph [ref=e431]: 邀请好友注册消费,即可获得返佣奖励
+                - button "转入余额" [ref=e432] [cursor=pointer]
+              - generic [ref=e433]:
+                - generic [ref=e434]:
+                  - generic [ref=e435]: 累计返佣
+                  - generic [ref=e440]: $0
+                - generic [ref=e441]:
+                  - generic [ref=e442]: 待结算
+                  - generic [ref=e447]: $0
+                - generic [ref=e448]:
+                  - generic [ref=e449]: 已结算
+                  - generic [ref=e454]: $0
+                - generic [ref=e455]:
+                  - generic [ref=e456]: 邀请人数
+                  - generic [ref=e463]: "0"
+              - generic [ref=e464]:
+                - textbox [ref=e465]: http://127.0.0.1:3010/sign-up?aff=nkxEiw
+                - button "复制邀请链接" [ref=e466] [cursor=pointer]
+            - generic [ref=e467]:
+              - generic [ref=e468]:
+                - generic [ref=e469]:
+                  - generic [ref=e470]: 返佣明细
+                  - combobox [ref=e471] [cursor=pointer]:
+                    - generic [ref=e472]: all
+                  - textbox [ref=e473]: all
+                - table [ref=e477]:
+                  - rowgroup [ref=e478]:
+                    - row [ref=e479]:
+                      - columnheader "消费者" [ref=e480]
+                      - columnheader "层级" [ref=e481]
+                      - columnheader "模型" [ref=e482]
+                      - columnheader "消费额" [ref=e483]
+                      - columnheader "比例" [ref=e484]
+                      - columnheader "返佣" [ref=e485]
+                      - columnheader "状态" [ref=e486]
+                      - columnheader "时间" [ref=e487]
+                  - rowgroup [ref=e488]:
+                    - row [ref=e489]:
+                      - cell "暂无返佣记录" [ref=e490]
+              - generic [ref=e491]:
+                - generic [ref=e492]:
+                  - generic [ref=e493]: 返佣统计
+                  - combobox [ref=e494] [cursor=pointer]:
+                    - generic [ref=e495]: all
+                  - textbox [ref=e496]: all
+                - generic [ref=e498]:
+                  - generic [ref=e499]:
+                    - generic [ref=e500]:
+                      - generic [ref=e501]: L1
+                      - generic [ref=e502]: "邀请人数: 0"
+                    - generic [ref=e503]: "返佣: $0"
+                  - generic [ref=e504]:
+                    - generic [ref=e505]:
+                      - generic [ref=e506]: L2
+                      - generic [ref=e507]: "邀请人数: 0"
+                    - generic [ref=e508]: "返佣: $0"
+                  - generic [ref=e509]:
+                    - generic [ref=e510]:
+                      - generic [ref=e511]: L3
+                      - generic [ref=e512]: "邀请人数: 0"
+                    - generic [ref=e513]: "返佣: $0"
+  - generic [ref=e396]:
+    - heading "Command Palette" [level=2] [ref=e397]
+    - paragraph [ref=e398]: Search for a command to run...
+  - region "Notifications alt+T"

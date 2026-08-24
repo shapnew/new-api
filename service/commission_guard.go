@@ -107,20 +107,20 @@ func (g *CommissionGuard) checkInvitationFrequency(inviterID int) error {
 
 // checkSameIPDevice 检查同IP注册用户数（持久化版本）
 func (g *CommissionGuard) checkSameIPDevice(userID int, inviterID int) error {
-	// 获取当前用户的注册IP
-	var currentUser model.User
-	if err := model.DB.Select("register_ip").First(&currentUser, userID).Error; err != nil {
+	// 获取当前用户的注册IP（直接查列，User struct 可能不含此字段）
+	var registerIP string
+	if err := model.DB.Raw("SELECT register_ip FROM users WHERE id = ?", userID).Scan(&registerIP).Error; err != nil {
 		return nil // 查询失败，放行
 	}
 
-	if currentUser.RegisterIP == "" {
+	if registerIP == "" {
 		return nil // 无IP记录，放行
 	}
 
 	// 查询同IP下与该邀请人关联的用户数
 	var count int64
 	err := model.DB.Model(&model.User{}).
-		Where("register_ip = ? AND inviter_id = ? AND id != ?", currentUser.RegisterIP, inviterID, userID).
+		Where("register_ip = ? AND inviter_id = ? AND id != ?", registerIP, inviterID, userID).
 		Count(&count).Error
 
 	if err != nil {
@@ -136,7 +136,7 @@ func (g *CommissionGuard) checkSameIPDevice(userID int, inviterID int) error {
 	// 全局:同 IP 注册的账号总数(不分邀请人，堵环形绕过)
 	var globalCount int64
 	if err := model.DB.Model(&model.User{}).
-		Where("register_ip = ? AND register_ip != ''", currentUser.RegisterIP).
+		Where("register_ip = ? AND register_ip != ''", registerIP).
 		Count(&globalCount).Error; err == nil {
 		if globalCount > int64(common.CommissionGlobalIPLimit) {
 			return fmt.Errorf("同IP注册账号总数过多(%d)，疑似刷单", globalCount)
@@ -150,17 +150,17 @@ func (g *CommissionGuard) checkSameIPDevice(userID int, inviterID int) error {
 func (g *CommissionGuard) GetUserIPStats(userID int) map[string]interface{} {
 	stats := make(map[string]interface{})
 
-	// 查询用户的 register_ip
-	var user model.User
-	if err := model.DB.Select("register_ip").First(&user, userID).Error; err != nil {
+	// 查询用户的 register_ip（直接查列）
+	var registerIP string
+	if err := model.DB.Raw("SELECT register_ip FROM users WHERE id = ?", userID).Scan(&registerIP).Error; err != nil {
 		stats["register_ip"] = ""
 		stats["same_ip_count"] = 0
 		return stats
 	}
 
-	stats["register_ip"] = user.RegisterIP
+	stats["register_ip"] = registerIP
 
-	if user.RegisterIP == "" {
+	if registerIP == "" {
 		stats["same_ip_count"] = 0
 		return stats
 	}
@@ -168,7 +168,7 @@ func (g *CommissionGuard) GetUserIPStats(userID int) map[string]interface{} {
 	// 查询同IP用户数
 	var count int64
 	model.DB.Model(&model.User{}).
-		Where("register_ip = ?", user.RegisterIP).
+		Where("register_ip = ?", registerIP).
 		Count(&count)
 
 	stats["same_ip_count"] = count
@@ -209,15 +209,15 @@ func (g *CommissionGuard) DetectSuspiciousActivity(userID int) (bool, []string) 
 	}
 
 	// 3. 检查IP聚集（B3: 改为查库实现）
-	var user model.User
-	if err := model.DB.Select("register_ip").First(&user, userID).Error; err == nil && user.RegisterIP != "" {
+	var registerIP string
+	if err := model.DB.Raw("SELECT register_ip FROM users WHERE id = ?", userID).Scan(&registerIP).Error; err == nil && registerIP != "" {
 		var ipCount int64
 		model.DB.Model(&model.User{}).
-			Where("register_ip = ?", user.RegisterIP).
+			Where("register_ip = ?", registerIP).
 			Count(&ipCount)
 
 		if ipCount > 5 {
-			reasons = append(reasons, fmt.Sprintf("IP %s 关联%d个用户", user.RegisterIP, ipCount))
+			reasons = append(reasons, fmt.Sprintf("IP %s 关联%d个用户", registerIP, ipCount))
 		}
 	}
 

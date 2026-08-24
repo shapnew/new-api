@@ -1,0 +1,220 @@
+- generic [ref=f10e1]:
+  - generic [ref=f10e2]:
+    - generic [ref=f10e5]:
+      - link [ref=f10e286] [cursor=pointer]:
+        - /url: "#content"
+        - text: 跳到主内容
+      - banner [ref=f10e7]:
+        - generic [ref=f10e8]:
+          - button [ref=f10e287] [cursor=pointer]:
+            - generic [ref=f10e10]: Toggle Sidebar
+          - link [ref=f10e288] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f10e14]: New API
+          - generic [ref=f10e15]:
+            - navigation [ref=f10e17]:
+              - link [ref=f10e290] [cursor=pointer]:
+                - /url: /
+                - text: 主页
+              - link [ref=f10e291] [cursor=pointer]:
+                - /url: /dashboard
+                - text: 控制台
+              - link [ref=f10e292] [cursor=pointer]:
+                - /url: /pricing
+                - text: 模型广场
+              - link [ref=f10e293] [cursor=pointer]:
+                - /url: /rankings
+                - text: 排行榜
+              - link [ref=f10e294] [cursor=pointer]:
+                - /url: https://docs.newapi.pro
+                - text: 文档
+              - link [ref=f10e295] [cursor=pointer]:
+                - /url: /about
+                - text: 关于
+            - button [ref=f10e296] [cursor=pointer]:
+              - generic [ref=f10e25]: 搜索
+              - generic:
+                - generic: ⌘
+                - text: K
+            - button [ref=f10e297] [cursor=pointer]
+            - button [ref=f10e298] [cursor=pointer]:
+              - generic [ref=f10e28]: 更改语言
+            - button [ref=f10e299] [cursor=pointer]
+            - button [ref=f10e300] [cursor=pointer]:
+              - generic [ref=f10e31]: C
+      - generic [ref=f10e33]:
+        - generic [ref=f10e36]:
+          - generic [ref=f10e38]:
+            - generic [ref=f10e39]:
+              - generic [ref=f10e40]: 聊天
+              - list [ref=f10e41]:
+                - listitem [ref=f10e42]:
+                  - link [ref=f10e301] [cursor=pointer]:
+                    - /url: /playground
+                    - generic [ref=f10e46]: 游乐场
+                - listitem [ref=f10e47]:
+                  - button [ref=f10e302] [cursor=pointer]:
+                    - generic [ref=f10e51]: 聊天
+            - generic [ref=f10e54]:
+              - generic [ref=f10e55]: 常规
+              - list [ref=f10e56]:
+                - listitem [ref=f10e57]:
+                  - link [ref=f10e303] [cursor=pointer]:
+                    - /url: /dashboard/overview
+                    - generic [ref=f10e61]: 概览
+                - listitem [ref=f10e62]:
+                  - link [ref=f10e304] [cursor=pointer]:
+                    - /url: /dashboard/models
+                    - generic [ref=f10e69]: 数据看板
+                - listitem [ref=f10e70]:
+                  - link [ref=f10e305] [cursor=pointer]:
+                    - /url: /keys
+                    - generic [ref=f10e76]: API 密钥
+                - listitem [ref=f10e77]:
+                  - link [ref=f10e306] [cursor=pointer]:
+                    - /url: /usage-logs/common
+                    - generic [ref=f10e82]: 使用日志
+                - listitem [ref=f10e83]:
+                  - link [ref=f10e307] [cursor=pointer]:
+                    - /url: /usage-logs/task
+                    - generic [ref=f10e88]: 任务日志
+            - generic [ref=f10e89]:
+              - generic [ref=f10e90]: 个人
+              - list [ref=f10e91]:
+                - listitem [ref=f10e92]:
+                  - link [ref=f10e308] [cursor=pointer]:
+                    - /url: /wallet
+                    - generic [ref=f10e97]: 钱包
+                - listitem [ref=f10e98]:
+                  - link [ref=f10e309] [cursor=pointer]:
+                    - /url: /commission
+                    - generic [ref=f10e106]: 返佣中心
+                - listitem [ref=f10e107]:
+                  - link [ref=f10e310] [cursor=pointer]:
+                    - /url: /profile
+                    - generic [ref=f10e112]: 个人资料
+            - generic [ref=f10e113]:
+              - generic [ref=f10e114]: 管理员
+              - list [ref=f10e115]:
+                - listitem [ref=f10e116]:
+                  - link [ref=f10e311] [cursor=pointer]:
+                    - /url: /channels
+                    - generic [ref=f10e124]: 渠道
+                - listitem [ref=f10e125]:
+                  - link [ref=f10e312] [cursor=pointer]:
+                    - /url: /models/metadata
+                    - generic [ref=f10e130]: 模型
+                - listitem [ref=f10e131]:
+                  - link [ref=f10e313] [cursor=pointer]:
+                    - /url: /system-settings/models/model-endpoint-rules
+                    - generic [ref=f10e138]: 模型端点映射
+                - listitem [ref=f10e139]:
+                  - link [ref=f10e314] [cursor=pointer]:
+                    - /url: /users
+                    - generic [ref=f10e146]: 用户
+                - listitem [ref=f10e147]:
+                  - link [ref=f10e315] [cursor=pointer]:
+                    - /url: /redemption-codes
+                    - generic [ref=f10e151]: 兑换码
+                - listitem [ref=f10e152]:
+                  - link [ref=f10e316] [cursor=pointer]:
+                    - /url: /subscriptions
+                    - generic [ref=f10e156]: 订阅
+                - listitem [ref=f10e157]:
+                  - link [ref=f10e317] [cursor=pointer]:
+                    - /url: /system-info
+                    - generic [ref=f10e170]: 系统信息
+                - listitem [ref=f10e171]:
+                  - link [ref=f10e318] [cursor=pointer]:
+                    - /url: /system-settings/site
+                    - generic [ref=f10e176]: 系统设置
+          - button [ref=f10e319]
+        - main [ref=f10e178]:
+          - main [ref=f10e180]:
+            - heading [level=2] [ref=f10e320]: 返佣中心
+            - generic [ref=f10e186]:
+              - generic [ref=f10e188]:
+                - generic [ref=f10e189]:
+                  - generic [ref=f10e198]:
+                    - heading [level=3] [ref=f10e321]: 返佣概览
+                    - paragraph [ref=f10e200]: 邀请好友注册消费,即可获得返佣奖励
+                  - button [ref=f10e322] [cursor=pointer]: 转入余额
+                - generic [ref=f10e202]:
+                  - generic [ref=f10e203]:
+                    - generic [ref=f10e204]: 累计返佣
+                    - generic [ref=f10e209]: $0
+                  - generic [ref=f10e210]:
+                    - generic [ref=f10e211]: 待结算
+                    - generic [ref=f10e216]: $0
+                  - generic [ref=f10e217]:
+                    - generic [ref=f10e218]: 已结算
+                    - generic [ref=f10e223]: $0
+                  - generic [ref=f10e224]:
+                    - generic [ref=f10e225]: 邀请人数
+                    - generic [ref=f10e232]: "0"
+                - generic [ref=f10e233]:
+                  - textbox [ref=f10e234]: http://127.0.0.1:3016/sign-up?aff=OMlJ
+                  - button [ref=f10e323] [cursor=pointer]
+              - generic [ref=f10e236]:
+                - generic [ref=f10e237]:
+                  - generic [ref=f10e238]:
+                    - generic [ref=f10e239]: 返佣明细
+                    - combobox [ref=f10e240] [cursor=pointer]:
+                      - generic [ref=f10e241]: all
+                    - textbox [ref=f10e242]: all
+                  - table [ref=f10e246]:
+                    - rowgroup [ref=f10e247]:
+                      - row [ref=f10e324]:
+                        - columnheader [ref=f10e325]: 消费者
+                        - columnheader [ref=f10e326]: 层级
+                        - columnheader [ref=f10e327]: 模型
+                        - columnheader [ref=f10e328]: 消费额
+                        - columnheader [ref=f10e329]: 比例
+                        - columnheader [ref=f10e330]: 返佣
+                        - columnheader [ref=f10e331]: 状态
+                        - columnheader [ref=f10e332]: 时间
+                    - rowgroup [ref=f10e257]:
+                      - row [ref=f10e333]:
+                        - cell [ref=f10e334]: 暂无返佣记录
+                - generic [ref=f10e260]:
+                  - generic [ref=f10e261]:
+                    - generic [ref=f10e262]: 返佣统计
+                    - combobox [ref=f10e263] [cursor=pointer]:
+                      - generic [ref=f10e264]: all
+                    - textbox [ref=f10e265]: all
+                  - generic [ref=f10e267]:
+                    - generic [ref=f10e268]:
+                      - generic [ref=f10e269]:
+                        - generic [ref=f10e270]: L1
+                        - generic [ref=f10e271]: "邀请人数: 0"
+                      - generic [ref=f10e272]: "返佣: $0"
+                    - generic [ref=f10e273]:
+                      - generic [ref=f10e274]:
+                        - generic [ref=f10e275]: L2
+                        - generic [ref=f10e276]: "邀请人数: 0"
+                      - generic [ref=f10e277]: "返佣: $0"
+                    - generic [ref=f10e278]:
+                      - generic [ref=f10e279]:
+                        - generic [ref=f10e280]: L3
+                        - generic [ref=f10e281]: "邀请人数: 0"
+                      - generic [ref=f10e282]: "返佣: $0"
+    - generic [ref=f10e283]:
+      - heading [level=2] [ref=f10e335]: Command Palette
+      - paragraph [ref=f10e285]: Search for a command to run...
+    - region "Notifications alt+T"
+  - dialog [ref=f10e339]:
+    - generic [ref=f10e340]:
+      - heading "转入余额" [level=2] [ref=f10e341]
+      - paragraph [ref=f10e342]: 将返佣额度转入账户余额,即可用于消费
+    - generic [ref=f10e343]:
+      - generic [ref=f10e344]:
+        - generic [ref=f10e345]: 可转额度
+        - generic [ref=f10e346]: $0
+      - generic [ref=f10e347]:
+        - generic [ref=f10e348]: 转入金额 (USD)
+        - spinbutton "转入金额 (USD)" [active] [ref=f10e349]: "1"
+        - paragraph [ref=f10e350]: "最小金额: $1"
+    - generic [ref=f10e351]:
+      - button "取消" [ref=f10e352] [cursor=pointer]
+      - button "确认转账" [disabled]
+    - button "Close" [ref=f10e353] [cursor=pointer]

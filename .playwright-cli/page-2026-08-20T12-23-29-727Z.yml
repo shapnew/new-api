@@ -1,0 +1,29 @@
+- generic [ref=f2e2]:
+  - generic [ref=f2e5]:
+    - link [ref=f2e6] [cursor=pointer]:
+      - /url: /
+      - img "徽标" [ref=f2e8]
+      - heading "New API" [level=1] [ref=f2e9]
+    - generic [ref=f2e12]:
+      - heading "登录" [level=2] [ref=f2e14]
+      - generic [ref=f2e15]:
+        - generic [ref=f2e16]:
+          - generic [ref=f2e17]: 用户名或电子邮件
+          - textbox "用户名或电子邮件" [ref=f2e18]:
+            - /placeholder: 输入您的用户名或电子邮件
+            - text: root
+        - generic [ref=f2e19]:
+          - generic [ref=f2e20]: 密码
+          - generic [ref=f2e21]:
+            - textbox "密码" [ref=f2e22]:
+              - /placeholder: 输入密码
+              - text: "123456"
+            - button "Toggle password visibility" [ref=f2e23] [cursor=pointer]
+          - link "忘记密码？" [ref=f2e24] [cursor=pointer]:
+            - /url: /forgot-password
+        - button "登录" [ref=f2e25] [cursor=pointer]
+  - region "Notifications alt+T":
+    - list:
+      - listitem [ref=f2e26]:
+        - button "Close toast" [ref=f2e27] [cursor=pointer]
+        - generic [ref=f2e35]: 用户名或密码错误，或用户已被封禁

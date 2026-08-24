@@ -49,6 +49,28 @@ func SuggestedEndpoint(m Modality) string {
 	return ""
 }
 
+// RelayFormatModality 将入站格式映射到模态
+func RelayFormatModality(f string) Modality {
+	switch f {
+	case "openai", "openai_responses", "openai_responses_compaction",
+		"claude", "gemini":
+		return ModalityTextLLM
+	case "openai_image":
+		return ModalityImage
+	case "openai_audio":
+		return ModalityAudio
+	case "embedding":
+		return ModalityEmbedding
+	case "rerank":
+		return ModalityRerank
+	case "task":
+		return ModalityVideoAsync
+	case "openai_realtime":
+		return ModalityTextLLM
+	}
+	return ""
+}
+
 // ModalityLabel 模态的中文标签（用于错误消息）
 func ModalityLabel(m Modality) string {
 	switch m {

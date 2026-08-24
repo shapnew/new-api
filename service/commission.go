@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -11,9 +12,91 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 
+	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
+
+const commissionSettlementBatchSize = 500
+
+// CommissionSettlementResult describes one automatic or manual settlement
+// pass. The state change and the inviter credit are committed atomically per
+// batch, so rerunning the pass cannot pay the same log twice.
+type CommissionSettlementResult struct {
+	SettledCount int `json:"settled_count"`
+}
+
+// SettlePendingCommissions settles pending commission logs and credits the
+// inviter in the same transaction. userIDs may be empty to process all users.
+func SettlePendingCommissions(ctx context.Context, userIDs []int, batchSize int) (CommissionSettlementResult, error) {
+	if batchSize <= 0 {
+		batchSize = commissionSettlementBatchSize
+	}
+	result := CommissionSettlementResult{}
+	lastID := int64(0)
+
+	for {
+		query := model.DB.WithContext(ctx).Model(&model.CommissionLog{}).
+			Where("status = ? AND id > ?", "pending", lastID).
+			Order("id ASC").Limit(batchSize)
+		if len(userIDs) > 0 {
+			query = query.Where("inviter_id IN ?", userIDs)
+		}
+		var logs []model.CommissionLog
+		if err := query.Find(&logs).Error; err != nil {
+			return result, err
+		}
+		if len(logs) == 0 {
+			return result, nil
+		}
+
+		affectedInviters := make(map[int]struct{})
+		batchSettled := 0
+		err := model.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			for _, log := range logs {
+				if log.CommissionQuota <= 0 {
+					return fmt.Errorf("commission log %d has invalid quota %d", log.Id, log.CommissionQuota)
+				}
+				inviter, err := model.LockUserForUpdate(tx, log.InviterID)
+				if err != nil {
+					return fmt.Errorf("lock inviter %d: %w", log.InviterID, err)
+				}
+				if int64(inviter.AffQuota) > int64(common.MaxQuota)-int64(log.CommissionQuota) ||
+					int64(inviter.AffHistoryQuota) > int64(common.MaxQuota)-int64(log.CommissionQuota) {
+					return fmt.Errorf("commission log %d would overflow inviter quota", log.Id)
+				}
+
+				settledAt := time.Now()
+				updated := tx.Model(&model.CommissionLog{}).
+					Where("id = ? AND status = ?", log.Id, "pending").
+					Updates(map[string]interface{}{"status": "settled", "settled_at": settledAt})
+				if updated.Error != nil {
+					return updated.Error
+				}
+				if updated.RowsAffected == 0 {
+					continue
+				}
+				if err := tx.Model(&model.User{}).Where("id = ?", log.InviterID).Updates(map[string]interface{}{
+					"aff_quota":   gorm.Expr("aff_quota + ?", log.CommissionQuota),
+					"aff_history": gorm.Expr("aff_history + ?", log.CommissionQuota),
+				}).Error; err != nil {
+					return err
+				}
+				affectedInviters[log.InviterID] = struct{}{}
+				batchSettled++
+			}
+			return nil
+		})
+		if err != nil {
+			return result, err
+		}
+		for inviterID := range affectedInviters {
+			_ = model.InvalidateUserCache(inviterID)
+		}
+		result.SettledCount += batchSettled
+		lastID = logs[len(logs)-1].Id
+	}
+}
 
 // CommissionService 返佣服务
 type CommissionService struct {
@@ -58,6 +141,9 @@ type CommissionDetail struct {
 
 // CalculateCommission 计算返佣（不执行，仅计算）
 func (s *CommissionService) CalculateCommission(req CommissionRequest) (*CommissionResult, error) {
+	if req.UserID <= 0 || req.QuotaUsed <= 0 {
+		return nil, errors.New("invalid commission request")
+	}
 	// E1: 使用可配置的最大返佣层级
 	inviterChain, err := s.getInviterChain(req.UserID, common.CommissionMaxLevel)
 	if err != nil {
@@ -72,6 +158,9 @@ func (s *CommissionService) CalculateCommission(req CommissionRequest) (*Commiss
 	rule, err := model.GetApplicableRule(req.ModelName, req.QuotaUsed)
 	if err != nil {
 		return nil, err
+	}
+	if rule.FixedAmount < 0 || rule.FixedAmount > common.MaxQuota {
+		return nil, fmt.Errorf("commission rule fixed amount is outside quota bounds")
 	}
 
 	result := &CommissionResult{}
@@ -98,12 +187,30 @@ func (s *CommissionService) CalculateCommission(req CommissionRequest) (*Commiss
 			rate = rule.Level3Rate
 		}
 
-		if rate <= 0 {
-			continue
+		// Calculate commission based on rule type
+		var commissionQuota int
+		switch rule.RuleType {
+		case "fixed":
+			// Fixed: only level 1 gets FixedAmount; levels 2/3 get 0
+			if level == 0 {
+				commissionQuota = rule.FixedAmount
+			}
+		case "hybrid":
+			// Hybrid: percentage + fixed for level 1; percentage only for levels 2/3
+			percentagePart := common.QuotaRound(float64(req.QuotaUsed) * rate)
+			if level == 0 {
+				if int64(percentagePart)+int64(rule.FixedAmount) > int64(common.MaxQuota) {
+					return nil, fmt.Errorf("commission for model %s exceeds quota limit", req.ModelName)
+				}
+				commissionQuota = percentagePart + rule.FixedAmount
+			} else {
+				commissionQuota = percentagePart
+			}
+		default:
+			// percentage (default)
+			commissionQuota = common.QuotaRound(float64(req.QuotaUsed) * rate)
 		}
 
-		// 计算返佣金额（四舍五入，避免小额消费返佣恒为0）
-		commissionQuota := int(math.Round(float64(req.QuotaUsed) * rate))
 		if commissionQuota <= 0 {
 			continue
 		}
@@ -167,9 +274,7 @@ func (s *CommissionService) ProcessCommission(req CommissionRequest) (*Commissio
 	err = model.DB.Transaction(func(tx *gorm.DB) error {
 		for i, detail := range result.Details {
 			// 1. 行锁串行化同一邀请人（按 InviterID 升序处理避免死锁）
-			var inviter model.User
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-				Select("id").First(&inviter, detail.InviterID).Error; err != nil {
+			if _, err := model.LockUserForUpdate(tx, detail.InviterID); err != nil {
 				common.SysLog(fmt.Sprintf("行锁邀请人失败: inviter=%d, err=%v", detail.InviterID, err))
 				continue
 			}
@@ -230,7 +335,6 @@ func (s *CommissionService) ProcessCommission(req CommissionRequest) (*Commissio
 				if err := tx.Model(&model.User{}).
 					Where("id = ?", detail.InviterID).
 					Updates(map[string]interface{}{
-						"quota":       gorm.Expr("quota + ?", detail.CommissionQuota),
 						"aff_quota":   gorm.Expr("aff_quota + ?", detail.CommissionQuota),
 						"aff_history": gorm.Expr("aff_history + ?", detail.CommissionQuota),
 					}).Error; err != nil {
@@ -279,58 +383,53 @@ func (s *CommissionService) RefundCommission(logID int64) error {
 	affectedInviterIds := make(map[int]struct{})
 	err = model.DB.Transaction(func(tx *gorm.DB) error {
 		for _, log := range logs {
+			if log.Status == "pending" {
+				if err := tx.Model(&model.CommissionLog{}).Where("id = ? AND status = ?", log.Id, "pending").Update("status", "cancelled").Error; err != nil {
+					return err
+				}
+				continue
+			}
 			if log.Status != "settled" {
-				continue // 只扣回已结算的
+				continue
 			}
 
-			// 3. 先抢状态：条件更新 settled → refunded（并发安全）
-			res := tx.Model(&model.CommissionLog{}).
-				Where("id = ? AND status = ?", log.Id, "settled").
-				Update("status", "refunded")
+			inviter, err := model.LockUserForUpdate(tx, log.InviterID)
+			if err != nil {
+				return err
+			}
+			commission := int64(log.CommissionQuota)
+			if commission <= 0 || int64(inviter.AffHistoryQuota) < commission {
+				return fmt.Errorf("commission log %d has insufficient affiliate history", log.Id)
+			}
+			available := int64(inviter.AffQuota)
+			if available > commission {
+				available = commission
+			}
+			transferred := commission - available
+			if int64(inviter.Quota) < transferred {
+				return fmt.Errorf("commission log %d cannot be refunded: transferred balance is insufficient", log.Id)
+			}
+
+			res := tx.Model(&model.CommissionLog{}).Where("id = ? AND status = ?", log.Id, "settled").Update("status", "refunded")
 			if res.Error != nil {
 				return res.Error
 			}
 			if res.RowsAffected == 0 {
-				continue // 已被并发退款处理，跳过扣钱
+				continue
 			}
-
-			// 4. 扣除返佣金额（行锁读取 → Go侧min → 普通UPDATE，SQLite兼容）
-			// C1: 同时扣减 aff_history（报表口径修正）
-			var inviter model.User
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-				Select("quota, aff_quota, aff_history").First(&inviter, log.InviterID).Error; err != nil {
-				return err
-			}
-
-			// 计算新余额（防止负数）
-			newQuota := inviter.Quota - log.CommissionQuota
-			if newQuota < 0 {
-				newQuota = 0
-			}
-			newAffQuota := inviter.AffQuota - log.CommissionQuota
-			if newAffQuota < 0 {
-				newAffQuota = 0
-			}
-			newAffHistory := inviter.AffHistoryQuota - log.CommissionQuota
-			if newAffHistory < 0 {
-				newAffHistory = 0
-			}
-
-			if err := tx.Model(&model.User{}).
-				Where("id = ?", log.InviterID).
-				Updates(map[string]interface{}{
-					"quota":          newQuota,
-					"aff_quota":      newAffQuota,
-					"aff_history":    newAffHistory,
-				}).Error; err != nil {
+			if err := tx.Model(&model.User{}).Where("id = ?", log.InviterID).Updates(map[string]interface{}{
+				"quota":       inviter.Quota - int(transferred),
+				"aff_quota":   inviter.AffQuota - int(available),
+				"aff_history": inviter.AffHistoryQuota - log.CommissionQuota,
+			}).Error; err != nil {
 				return err
 			}
 
 			// 记录需要失效缓存的用户ID
 			affectedInviterIds[log.InviterID] = struct{}{}
 
-			common.SysLog(fmt.Sprintf("返佣扣回: log_id=%d, inviter=%d, quota=%d",
-				log.Id, log.InviterID, log.CommissionQuota))
+			common.SysLog(fmt.Sprintf("返佣扣回: log_id=%d, inviter=%d, quota=%d, transferred=%d",
+				log.Id, log.InviterID, log.CommissionQuota, transferred))
 		}
 
 		return nil
@@ -399,7 +498,7 @@ func (s *CommissionService) checkDailyLimitTx(tx *gorm.DB, inviterID int, newCom
 	// 计算今日已返佣总额（time.Time 范围，适配 datetime 列）
 	now := time.Now()
 	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()) // 不要 .Unix()
-	dayEnd := dayStart.Add(24 * time.Hour)                                                 // 替代 dayStart + 86400
+	dayEnd := dayStart.Add(24 * time.Hour)                                                // 替代 dayStart + 86400
 
 	var totalToday int64
 	err := tx.Model(&model.CommissionLog{}).
@@ -443,6 +542,9 @@ func (s *CommissionService) checkMonthlyLimitTx(tx *gorm.DB, inviterID int, newC
 // TransferAffQuotaToQuota 转移邀请额度到余额
 func (s *CommissionService) TransferAffQuotaToQuota(userID int, quota int) error {
 	// 检查quota是否小于最小额度
+	if quota <= 0 {
+		return errors.New("转移额度必须大于 0！")
+	}
 	if float64(quota) < common.QuotaPerUnit {
 		return fmt.Errorf("转移额度最小为%s！", logger.LogQuota(int(common.QuotaPerUnit)))
 	}
@@ -478,4 +580,28 @@ func (s *CommissionService) TransferAffQuotaToQuota(userID int, quota int) error
 	_ = model.InvalidateUserCache(userID)
 
 	return nil
+}
+
+// CommissionAmountToQuota converts the amount entered in the billing currency
+// to the database quota unit. The conversion is deliberately server-side so a
+// changed QuotaPerUnit cannot make the client transfer too much or too little.
+func CommissionAmountToQuota(amount float64) (int, error) {
+	if math.IsNaN(amount) || math.IsInf(amount, 0) || amount <= 0 || common.QuotaPerUnit <= 0 {
+		return 0, errors.New("转移金额必须大于 0")
+	}
+	quota, err := common.QuotaFromDecimalStrict(
+		decimal.NewFromFloat(amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+	)
+	if err != nil || quota < int(common.QuotaPerUnit) {
+		return 0, errors.New("转移金额不能低于一个额度单位")
+	}
+	return quota, nil
+}
+
+func (s *CommissionService) TransferAffAmountToQuota(userID int, amount float64) error {
+	quota, err := CommissionAmountToQuota(amount)
+	if err != nil {
+		return err
+	}
+	return s.TransferAffQuotaToQuota(userID, quota)
 }

@@ -31,11 +31,11 @@ func seedPair(t *testing.T) (inviter, consumer int) {
 	return
 }
 
-func quotaOfUser(t *testing.T, id int) int {
+func affiliateQuotaOfUser(t *testing.T, id int) int {
 	t.Helper()
 	var u model.User
-	model.DB.Select("quota").First(&u, id)
-	return u.Quota
+	model.DB.Select("quota, aff_quota, aff_history").First(&u, id)
+	return u.AffQuota
 }
 
 // 日限额:第二笔应被拦
@@ -45,8 +45,8 @@ func TestDailyLimitBlocks(t *testing.T) {
 	svc := NewCommissionService()
 	svc.ProcessCommission(CommissionRequest{UserID: b, LogID: 8201, ModelName: "m", QuotaUsed: 10000})
 	svc.ProcessCommission(CommissionRequest{UserID: b, LogID: 8202, ModelName: "m", QuotaUsed: 10000})
-	if got := quotaOfUser(t, a); got != 1000 {
-		t.Fatalf("日限额未生效: quota=%d, 期望 1000", got)
+	if got := affiliateQuotaOfUser(t, a); got != 1000 {
+		t.Fatalf("日限额未生效: aff_quota=%d, 期望 1000", got)
 	}
 }
 
@@ -57,8 +57,8 @@ func TestDailyLimitExactBoundary(t *testing.T) {
 	svc := NewCommissionService()
 	svc.ProcessCommission(CommissionRequest{UserID: b, LogID: 8301, ModelName: "m", QuotaUsed: 10000})
 	svc.ProcessCommission(CommissionRequest{UserID: b, LogID: 8302, ModelName: "m", QuotaUsed: 10000})
-	if got := quotaOfUser(t, a); got != 2000 {
-		t.Fatalf("边界值处理错误: quota=%d, 期望 2000(恰好达上限应放行)", got)
+	if got := affiliateQuotaOfUser(t, a); got != 2000 {
+		t.Fatalf("边界值处理错误: aff_quota=%d, 期望 2000(恰好达上限应放行)", got)
 	}
 }
 
@@ -69,7 +69,7 @@ func TestMonthlyLimitBlocks(t *testing.T) {
 	svc := NewCommissionService()
 	svc.ProcessCommission(CommissionRequest{UserID: b, LogID: 8401, ModelName: "m", QuotaUsed: 10000})
 	svc.ProcessCommission(CommissionRequest{UserID: b, LogID: 8402, ModelName: "m", QuotaUsed: 10000})
-	if got := quotaOfUser(t, a); got != 1000 {
-		t.Fatalf("月限额未生效: quota=%d, 期望 1000", got)
+	if got := affiliateQuotaOfUser(t, a); got != 1000 {
+		t.Fatalf("月限额未生效: aff_quota=%d, 期望 1000", got)
 	}
 }

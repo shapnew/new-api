@@ -26,7 +26,8 @@ const (
 
 // Default values
 const (
-	DefaultDuration = 5
+	DefaultDuration   = 5
+	MaxReferenceMedia = 5
 )
 
 // ModelList 支持的模型列表
@@ -69,23 +70,29 @@ type VideoRequest struct {
 // VideoResponse 视频生成响应 (SiliEvo 格式)
 type VideoResponse struct {
 	Success bool               `json:"success"`
+	ID      string             `json:"id,omitempty"`
+	Object  string             `json:"object,omitempty"`
+	Created int64              `json:"created,omitempty"`
+	Model   string             `json:"model,omitempty"`
+	Status  string             `json:"status,omitempty"`
 	Data    *VideoResponseData `json:"data,omitempty"`
 }
 
 type VideoResponseData struct {
 	TaskID string `json:"task_id"`
+	ID     string `json:"id,omitempty"`
 	Model  string `json:"model"`
 	Status string `json:"status,omitempty"`
 }
 
 // QueryTaskResponse 查询任务响应 (SiliEvo 格式)
 type QueryTaskResponse struct {
-	ID     string              `json:"id"`
-	Object string              `json:"object"`
-	Model  string              `json:"model"`
-	Status string              `json:"status"`
-	Data   []json.RawMessage   `json:"data"`
-	Error  *QueryTaskError     `json:"error,omitempty"`
+	ID     string            `json:"id"`
+	Object string            `json:"object"`
+	Model  string            `json:"model"`
+	Status string            `json:"status"`
+	Data   []json.RawMessage `json:"data"`
+	Error  *QueryTaskError   `json:"error,omitempty"`
 }
 
 type QueryTaskError struct {

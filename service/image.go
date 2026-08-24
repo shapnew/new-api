@@ -67,6 +67,10 @@ func DecodeBase64FileData(base64String string) (string, string, error) {
 
 // GetImageFromUrl 获取图片的类型和base64编码的数据
 func GetImageFromUrl(url string) (mimeType string, data string, err error) {
+	client := GetSSRFProtectedHTTPClient()
+	if client == nil {
+		return "", "", errors.New("image download client is not initialized")
+	}
 	resp, err := DoDownloadRequest(url)
 	if err != nil {
 		return "", "", fmt.Errorf("failed to download image: %w", err)

@@ -1,0 +1,882 @@
+- generic [ref=f4e1]:
+  - generic [ref=f4e2]:
+    - generic [ref=f4e5]:
+      - link [ref=f4e239] [cursor=pointer]:
+        - /url: "#content"
+        - text: 跳到主内容
+      - banner [ref=f4e7]:
+        - generic [ref=f4e8]:
+          - button [ref=f4e240] [cursor=pointer]:
+            - generic [ref=f4e10]: Toggle Sidebar
+          - link [ref=f4e241] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f4e14]: New API
+          - generic [ref=f4e15]:
+            - button [ref=f4e243] [cursor=pointer]:
+              - generic [ref=f4e17]: 搜索
+              - generic:
+                - generic: ⌘
+                - text: K
+            - button [ref=f4e244] [cursor=pointer]
+            - button [ref=f4e245] [cursor=pointer]:
+              - generic [ref=f4e20]: 更改语言
+            - button [ref=f4e246] [cursor=pointer]
+            - button [ref=f4e247] [cursor=pointer]:
+              - generic [ref=f4e23]: A
+      - generic [ref=f4e25]:
+        - generic [ref=f4e28]:
+          - generic [ref=f4e30]:
+            - generic [ref=f4e31]:
+              - generic [ref=f4e32]: 聊天
+              - list [ref=f4e33]:
+                - listitem [ref=f4e34]:
+                  - link [ref=f4e248] [cursor=pointer]:
+                    - /url: /playground
+                    - generic [ref=f4e38]: 游乐场
+                - listitem [ref=f4e39]:
+                  - button [ref=f4e249] [cursor=pointer]:
+                    - generic [ref=f4e43]: 聊天
+            - generic [ref=f4e46]:
+              - generic [ref=f4e47]: 常规
+              - list [ref=f4e48]:
+                - listitem [ref=f4e49]:
+                  - link [ref=f4e250] [cursor=pointer]:
+                    - /url: /dashboard/overview
+                    - generic [ref=f4e53]: 概览
+                - listitem [ref=f4e54]:
+                  - link [ref=f4e251] [cursor=pointer]:
+                    - /url: /dashboard/models
+                    - generic [ref=f4e61]: 数据看板
+                - listitem [ref=f4e62]:
+                  - link [ref=f4e252] [cursor=pointer]:
+                    - /url: /keys
+                    - generic [ref=f4e68]: API 密钥
+                - listitem [ref=f4e69]:
+                  - link [ref=f4e253] [cursor=pointer]:
+                    - /url: /usage-logs/common
+                    - generic [ref=f4e74]: 使用日志
+                - listitem [ref=f4e75]:
+                  - link [ref=f4e254] [cursor=pointer]:
+                    - /url: /usage-logs/task
+                    - generic [ref=f4e80]: 任务日志
+            - generic [ref=f4e81]:
+              - generic [ref=f4e82]: 个人
+              - list [ref=f4e83]:
+                - listitem [ref=f4e84]:
+                  - link [ref=f4e255] [cursor=pointer]:
+                    - /url: /wallet
+                    - generic [ref=f4e89]: 钱包
+                - listitem [ref=f4e90]:
+                  - link [ref=f4e256] [cursor=pointer]:
+                    - /url: /profile
+                    - generic [ref=f4e95]: 个人资料
+            - generic [ref=f4e96]:
+              - generic [ref=f4e97]: 管理员
+              - list [ref=f4e98]:
+                - listitem [ref=f4e99]:
+                  - link [ref=f4e257] [cursor=pointer]:
+                    - /url: /channels
+                    - generic [ref=f4e107]: 渠道
+                - listitem [ref=f4e108]:
+                  - link [ref=f4e258] [cursor=pointer]:
+                    - /url: /models/metadata
+                    - generic [ref=f4e113]: 模型
+                - listitem [ref=f4e114]:
+                  - link [ref=f4e259] [cursor=pointer]:
+                    - /url: /system-settings/models/model-endpoint-rules
+                    - generic [ref=f4e121]: 模型端点映射
+                - listitem [ref=f4e122]:
+                  - link [ref=f4e260] [cursor=pointer]:
+                    - /url: /users
+                    - generic [ref=f4e129]: 用户
+                - listitem [ref=f4e130]:
+                  - link [ref=f4e261] [cursor=pointer]:
+                    - /url: /redemption-codes
+                    - generic [ref=f4e134]: 兑换码
+                - listitem [ref=f4e135]:
+                  - link [ref=f4e262] [cursor=pointer]:
+                    - /url: /subscriptions
+                    - generic [ref=f4e139]: 订阅
+                - listitem [ref=f4e140]:
+                  - link [ref=f4e263] [cursor=pointer]:
+                    - /url: /system-info
+                    - generic [ref=f4e153]: 系统信息
+                - listitem [ref=f4e154]:
+                  - link [ref=f4e264] [cursor=pointer]:
+                    - /url: /system-settings/site
+                    - generic [ref=f4e159]: 系统设置
+          - button [ref=f4e265]
+        - main [ref=f4e161]:
+          - main [ref=f4e163]:
+            - generic [ref=f4e165]:
+              - heading [level=2] [ref=f4e266]:
+                - generic [ref=f4e168]:
+                  - generic [ref=f4e169]: 渠道
+                  - link [ref=f4e267] [cursor=pointer]:
+                    - /url: /system-settings/models/routing-reliability
+                    - generic [ref=f4e171]: "最大重试: 0"
+              - generic [ref=f4e173]:
+                - generic [ref=f4e174]:
+                  - generic [ref=f4e178] [cursor=pointer]: 批量操作
+                  - switch [ref=f4e268]
+                  - checkbox [ref=f4e180]
+                - generic [ref=f4e181]:
+                  - generic [ref=f4e186] [cursor=pointer]: 标签模式
+                  - switch [ref=f4e269]
+                  - checkbox [ref=f4e188]
+                - generic [ref=f4e189]:
+                  - generic [ref=f4e192] [cursor=pointer]: 使用 ID 排序
+                  - switch [ref=f4e270]
+                  - checkbox [ref=f4e194]
+                - button [ref=f4e271] [cursor=pointer]:
+                  - generic [ref=f4e197]: 创建渠道
+                - button [ref=f4e198] [cursor=pointer]
+            - generic [ref=f4e200]:
+              - generic [ref=f4e201]:
+                - textbox [ref=f4e272]:
+                  - /placeholder: 按名称、ID 或密钥筛选...
+                - textbox [ref=f4e273]:
+                  - /placeholder: 按模型筛选...
+                - button [ref=f4e274] [cursor=pointer]: 状态
+                - button [ref=f4e275] [cursor=pointer]: 类型
+                - button [ref=f4e276] [cursor=pointer]: 分组
+                - generic [ref=f4e207]:
+                  - button [ref=f4e277] [cursor=pointer]
+                  - group [ref=f4e278]:
+                    - button [pressed] [ref=f4e210] [cursor=pointer]
+                    - button [ref=f4e213] [cursor=pointer]
+                  - button [ref=f4e279] [cursor=pointer]: 查看
+              - generic [ref=f4e220]:
+                - generic [ref=f4e222]: 未找到渠道
+                - generic [ref=f4e223]: 没有可用的渠道。创建您的第一个渠道即可开始使用。
+            - generic [ref=f4e226]:
+              - generic [ref=f4e227]:
+                - generic [ref=f4e228]: 总计：
+                - generic [ref=f4e229]: "0"
+              - generic [ref=f4e230]:
+                - paragraph [ref=f4e231]: 每页行数
+                - combobox [ref=f4e232] [cursor=pointer]:
+                  - generic [ref=f4e233]: "20"
+                - textbox [ref=f4e234]: "20"
+              - generic [ref=f4e235]:
+                - button [disabled]:
+                  - generic: 前往首页
+                - button [disabled]:
+                  - generic: 前往上一页
+                - button [disabled]:
+                  - generic: 前往下一页
+                - button [disabled]:
+                  - generic: 前往末页
+    - generic [ref=f4e236]:
+      - heading [level=2] [ref=f4e280]: Command Palette
+      - paragraph [ref=f4e238]: Search for a command to run...
+    - region "Notifications alt+T"
+  - generic:
+    - dialog "OpenAI 创建渠道OpenAI" [ref=f4e449]:
+      - generic [ref=f4e286]:
+        - generic [ref=f4e287]:
+          - heading [level=2] [ref=f4e450]:
+            - generic [ref=f4e293]: 创建渠道OpenAI
+          - paragraph [ref=f4e294]: 通过提供必要信息添加新的渠道。
+        - button [ref=f4e451] [cursor=pointer]:
+          - generic [ref=f4e296]: 粘贴连接信息
+      - generic [ref=f4e299]:
+        - generic [ref=f4e301]:
+          - generic [ref=f4e307]:
+            - heading [level=3] [ref=f4e452]: 基本信息
+            - paragraph [ref=f4e309]: 名称、供应商类型和可用状态。
+          - generic [ref=f4e310]:
+            - group [ref=f4e311]:
+              - generic [ref=f4e312]:
+                - generic [ref=f4e313]: 类型 *
+                - combobox [ref=f4e453]: OpenAI
+            - generic [ref=f4e317]:
+              - generic [ref=f4e318]: 名称 *
+              - textbox [ref=f4e454]:
+                - /placeholder: 例如，OpenAI GPT-4 生产环境
+                - text: browser-seed
+          - generic [ref=f4e320]:
+            - generic [ref=f4e321]:
+              - generic [ref=f4e322]: 启用
+              - paragraph [ref=f4e323]: 启用或禁用此渠道
+            - switch [checked] [ref=f4e455]
+            - checkbox [checked] [ref=f4e325]
+          - group [ref=f4e326]:
+            - generic [ref=f4e327]:
+              - generic [ref=f4e328]: OpenAI 组织
+              - textbox [ref=f4e456]:
+                - /placeholder: org-...
+              - paragraph [ref=f4e330]: OpenAI 组织 ID（可选）
+        - generic [ref=f4e332]:
+          - generic [ref=f4e338]:
+            - heading [level=3] [ref=f4e457]: 凭证
+            - paragraph [ref=f4e340]: 身份验证
+          - group [ref=f4e342]:
+            - generic [ref=f4e343]:
+              - generic [ref=f4e344]: API 地址
+              - textbox [ref=f4e458]:
+                - /placeholder: 留空使用默认
+              - paragraph [ref=f4e346]: 自定义 API 基础 URL。对于官方渠道，New API 具有内置地址。仅针对第三方代理站点或特殊端点填写此项。请勿添加 /v1 或尾部斜杠。
+            - generic [ref=f4e347]:
+              - heading [level=4] [ref=f4e459]: 身份验证
+              - generic [ref=f4e353]:
+                - generic [ref=f4e354]: 添加模式
+                - combobox [ref=f4e460] [cursor=pointer]:
+                  - generic [ref=f4e356]: 单密钥
+                - textbox [ref=f4e357]: single
+              - generic [ref=f4e358]:
+                - generic [ref=f4e359]: API 密钥 *
+                - textbox [ref=f4e461]:
+                  - /placeholder: 输入此渠道的 API 密钥
+                  - text: dummy-key
+                - paragraph [ref=f4e361]:
+                  - generic [ref=f4e362]: 来自提供商的 API 密钥
+        - generic [ref=f4e365]:
+          - generic [ref=f4e378]:
+            - heading [level=3] [ref=f4e462]: 模型与分组
+            - paragraph [ref=f4e380]: 已发布的模型、分组和模型重映射规则。
+          - generic [ref=f4e381]:
+            - generic [ref=f4e382]:
+              - generic [ref=f4e383]:
+                - generic [ref=f4e384]:
+                  - generic [ref=f4e385]:
+                    - generic [ref=f4e386]: 模型 *
+                    - paragraph [ref=f4e387]: 此渠道支持的模型列表。使用逗号分隔多个模型。
+                  - generic [ref=f4e388]: 已选 3 个
+                - toolbar [ref=f4e1633]:
+                  - generic [ref=f4e1634]:
+                    - button "gpt-4o" [ref=f4e1635] [cursor=pointer]
+                    - button [ref=f4e1636] [cursor=pointer]
+                  - generic [ref=f4e1639]:
+                    - button "gemini-3-pro-image" [ref=f4e1640] [cursor=pointer]
+                    - button [ref=f4e1641] [cursor=pointer]
+                  - generic [ref=f4e1642]:
+                    - button "grok-imagine-video" [ref=f4e1643] [cursor=pointer]
+                    - button [ref=f4e1644] [cursor=pointer]
+                  - button "Dismiss" [ref=f4e463] [cursor=pointer]
+                  - combobox "选择模型或添加自定义模型" [expanded] [active] [ref=f4e390]
+                - textbox [ref=f4e391]
+              - separator [ref=f4e392]
+              - generic [ref=f4e393]:
+                - generic [ref=f4e394]:
+                  - paragraph [ref=f4e395]: 快捷操作
+                  - paragraph [ref=f4e396]: 使用预设或上游发现来更快填充模型列表。
+                - generic [ref=f4e397]:
+                  - button [ref=f4e464] [cursor=pointer]: 填入相关模型
+                  - button [ref=f4e465] [cursor=pointer]: 填充所有模型
+                  - button [ref=f4e466] [cursor=pointer]: 从上游获取
+                  - button [ref=f4e1637] [cursor=pointer]: 全部复制
+                  - button [ref=f4e1638] [cursor=pointer]: 清除全部
+            - generic [ref=f4e402]:
+              - generic [ref=f4e404]:
+                - generic [ref=f4e405]:
+                  - generic [ref=f4e406]: 模型映射
+                  - button [ref=f4e467] [cursor=pointer]
+                - paragraph [ref=f4e408]: 将请求模型名称映射到实际提供商模型名称 (JSON 格式)
+              - generic [ref=f4e410]:
+                - generic [ref=f4e411]:
+                  - tablist [ref=f4e412]:
+                    - tab [selected] [ref=f4e468] [cursor=pointer]: 可视化
+                    - tab [ref=f4e469] [cursor=pointer]: JSON
+                  - button [ref=f4e470] [cursor=pointer]: 填入模板
+                - tabpanel [ref=f4e471]:
+                  - generic [ref=f4e417]: 未配置模型映射。点击“添加映射”即可开始使用。
+                  - button [ref=f4e472] [cursor=pointer]: 添加映射
+            - generic [ref=f4e420]:
+              - generic [ref=f4e421]:
+                - generic [ref=f4e422]: 分组 *
+                - paragraph [ref=f4e423]: 可以访问此渠道的用户组。
+              - toolbar [ref=f4e424]:
+                - generic [ref=f4e425]:
+                  - generic [ref=f4e426]: default
+                  - button [ref=f4e427] [cursor=pointer]
+                - combobox [ref=f4e473]
+              - textbox [ref=f4e429]
+        - button [ref=f4e474] [cursor=pointer]:
+          - generic [ref=f4e438]:
+            - generic [ref=f4e439]: 高级设置
+            - generic [ref=f4e440]: 请求覆盖、路由行为和上游模型自动化
+      - generic [ref=f4e443]:
+        - button [ref=f4e475] [cursor=pointer]: 取消
+        - button [ref=f4e476] [cursor=pointer]: 保存更改
+      - button [ref=f4e477] [cursor=pointer]:
+        - generic [ref=f4e447]: Close
+    - generic:
+      - listbox [ref=f4e479]:
+        - option "gpt-3.5-turbo" [ref=f4e480]
+        - option "gpt-3.5-turbo-0613" [ref=f4e482]
+        - option "gpt-3.5-turbo-1106" [ref=f4e484]
+        - option "gpt-3.5-turbo-0125" [ref=f4e486]
+        - option "gpt-3.5-turbo-16k" [ref=f4e488]
+        - option "gpt-3.5-turbo-16k-0613" [ref=f4e490]
+        - option "gpt-3.5-turbo-instruct" [ref=f4e492]
+        - option "gpt-3.5-turbo-instruct-0914" [ref=f4e494]
+        - option "gpt-4" [ref=f4e496]
+        - option "gpt-4-0613" [ref=f4e498]
+        - option "gpt-4-1106-preview" [ref=f4e500]
+        - option "gpt-4-0125-preview" [ref=f4e502]
+        - option "gpt-4-32k" [ref=f4e504]
+        - option "gpt-4-32k-0613" [ref=f4e506]
+        - option "gpt-4-turbo-preview" [ref=f4e508]
+        - option "gpt-4-turbo" [ref=f4e510]
+        - option "gpt-4-turbo-2024-04-09" [ref=f4e512]
+        - option "gpt-4-vision-preview" [ref=f4e514]
+        - option "chatgpt-4o-latest" [ref=f4e516]
+        - option "gpt-4o" [selected] [ref=f4e518]
+        - option "gpt-4o-2024-05-13" [ref=f4e520]
+        - option "gpt-4o-2024-08-06" [ref=f4e522]
+        - option "gpt-4o-2024-11-20" [ref=f4e524]
+        - option "gpt-4o-transcribe" [ref=f4e526]
+        - option "gpt-4o-transcribe-diarize" [ref=f4e528]
+        - option "gpt-4o-search-preview" [ref=f4e530]
+        - option "gpt-4o-search-preview-2025-03-11" [ref=f4e532]
+        - option "gpt-4o-mini" [ref=f4e534]
+        - option "gpt-4o-mini-2024-07-18" [ref=f4e536]
+        - option "gpt-4o-mini-transcribe" [ref=f4e538]
+        - option "gpt-4o-mini-transcribe-2025-03-20" [ref=f4e540]
+        - option "gpt-4o-mini-transcribe-2025-12-15" [ref=f4e542]
+        - option "gpt-4o-mini-tts" [ref=f4e544]
+        - option "gpt-4o-mini-tts-2025-03-20" [ref=f4e546]
+        - option "gpt-4o-mini-tts-2025-12-15" [ref=f4e548]
+        - option "gpt-4o-mini-search-preview" [ref=f4e550]
+        - option "gpt-4o-mini-search-preview-2025-03-11" [ref=f4e552]
+        - option "gpt-4.5-preview" [ref=f4e554]
+        - option "gpt-4.5-preview-2025-02-27" [ref=f4e556]
+        - option "gpt-4.1" [ref=f4e558]
+        - option "gpt-4.1-2025-04-14" [ref=f4e560]
+        - option "gpt-4.1-mini" [ref=f4e562]
+        - option "gpt-4.1-mini-2025-04-14" [ref=f4e564]
+        - option "gpt-4.1-nano" [ref=f4e566]
+        - option "gpt-4.1-nano-2025-04-14" [ref=f4e568]
+        - option "o1" [ref=f4e570]
+        - option "o1-2024-12-17" [ref=f4e572]
+        - option "o1-preview" [ref=f4e574]
+        - option "o1-preview-2024-09-12" [ref=f4e576]
+        - option "o1-mini" [ref=f4e578]
+        - option "o1-mini-2024-09-12" [ref=f4e580]
+        - option "o1-pro" [ref=f4e582]
+        - option "o1-pro-2025-03-19" [ref=f4e584]
+        - option "o3-mini" [ref=f4e586]
+        - option "o3-mini-2025-01-31" [ref=f4e588]
+        - option "o3-mini-high" [ref=f4e590]
+        - option "o3-mini-2025-01-31-high" [ref=f4e592]
+        - option "o3-mini-low" [ref=f4e594]
+        - option "o3-mini-2025-01-31-low" [ref=f4e596]
+        - option "o3-mini-medium" [ref=f4e598]
+        - option "o3-mini-2025-01-31-medium" [ref=f4e600]
+        - option "o3" [ref=f4e602]
+        - option "o3-2025-04-16" [ref=f4e604]
+        - option "o3-pro" [ref=f4e606]
+        - option "o3-pro-2025-06-10" [ref=f4e608]
+        - option "o3-deep-research" [ref=f4e610]
+        - option "o3-deep-research-2025-06-26" [ref=f4e612]
+        - option "o4-mini" [ref=f4e614]
+        - option "o4-mini-2025-04-16" [ref=f4e616]
+        - option "o4-mini-deep-research" [ref=f4e618]
+        - option "o4-mini-deep-research-2025-06-26" [ref=f4e620]
+        - option "gpt-5" [ref=f4e622]
+        - option "gpt-5-2025-08-07" [ref=f4e624]
+        - option "gpt-5-chat-latest" [ref=f4e626]
+        - option "gpt-5-mini" [ref=f4e628]
+        - option "gpt-5-mini-2025-08-07" [ref=f4e630]
+        - option "gpt-5-nano" [ref=f4e632]
+        - option "gpt-5-nano-2025-08-07" [ref=f4e634]
+        - option "gpt-5-codex" [ref=f4e636]
+        - option "gpt-5-pro" [ref=f4e638]
+        - option "gpt-5-pro-2025-10-06" [ref=f4e640]
+        - option "gpt-5-search-api" [ref=f4e642]
+        - option "gpt-5-search-api-2025-10-14" [ref=f4e644]
+        - option "gpt-5.1" [ref=f4e646]
+        - option "gpt-5.1-2025-11-13" [ref=f4e648]
+        - option "gpt-5.1-chat-latest" [ref=f4e650]
+        - option "gpt-5.1-codex" [ref=f4e652]
+        - option "gpt-5.1-codex-mini" [ref=f4e654]
+        - option "gpt-5.1-codex-max" [ref=f4e656]
+        - option "gpt-5.2" [ref=f4e658]
+        - option "gpt-5.2-2025-12-11" [ref=f4e660]
+        - option "gpt-5.2-chat-latest" [ref=f4e662]
+        - option "gpt-5.2-pro" [ref=f4e664]
+        - option "gpt-5.2-pro-2025-12-11" [ref=f4e666]
+        - option "gpt-5.2-codex" [ref=f4e668]
+        - option "gpt-5.3-chat-latest" [ref=f4e670]
+        - option "gpt-5.3-codex" [ref=f4e672]
+        - option "gpt-5.4" [ref=f4e674]
+        - option "gpt-5.4-2026-03-05" [ref=f4e676]
+        - option "gpt-5.4-pro" [ref=f4e678]
+        - option "gpt-5.4-pro-2026-03-05" [ref=f4e680]
+        - option "gpt-4o-audio-preview" [ref=f4e682]
+        - option "gpt-4o-audio-preview-2024-10-01" [ref=f4e684]
+        - option "gpt-4o-audio-preview-2024-12-17" [ref=f4e686]
+        - option "gpt-4o-audio-preview-2025-06-03" [ref=f4e688]
+        - option "gpt-4o-realtime-preview" [ref=f4e690]
+        - option "gpt-4o-realtime-preview-2024-10-01" [ref=f4e692]
+        - option "gpt-4o-realtime-preview-2024-12-17" [ref=f4e694]
+        - option "gpt-4o-realtime-preview-2025-06-03" [ref=f4e696]
+        - option "gpt-4o-mini-realtime-preview" [ref=f4e698]
+        - option "gpt-4o-mini-realtime-preview-2024-12-17" [ref=f4e700]
+        - option "gpt-4o-mini-audio-preview" [ref=f4e702]
+        - option "gpt-4o-mini-audio-preview-2024-12-17" [ref=f4e704]
+        - option "gpt-audio" [ref=f4e706]
+        - option "gpt-audio-2025-08-28" [ref=f4e708]
+        - option "gpt-audio-mini" [ref=f4e710]
+        - option "gpt-audio-mini-2025-10-06" [ref=f4e712]
+        - option "gpt-audio-mini-2025-12-15" [ref=f4e714]
+        - option "gpt-audio-1.5" [ref=f4e716]
+        - option "gpt-realtime" [ref=f4e718]
+        - option "gpt-realtime-2025-08-28" [ref=f4e720]
+        - option "gpt-realtime-mini" [ref=f4e722]
+        - option "gpt-realtime-mini-2025-10-06" [ref=f4e724]
+        - option "gpt-realtime-mini-2025-12-15" [ref=f4e726]
+        - option "gpt-realtime-1.5" [ref=f4e728]
+        - option "gpt-realtime-2" [ref=f4e730]
+        - option "gpt-realtime-2.1" [ref=f4e732]
+        - option "gpt-realtime-2.1-mini" [ref=f4e734]
+        - option "gpt-realtime-whisper" [ref=f4e736]
+        - option "gpt-realtime-translate" [ref=f4e738]
+        - option "text-embedding-ada-002" [ref=f4e740]
+        - option "text-embedding-3-small" [ref=f4e742]
+        - option "text-embedding-3-large" [ref=f4e744]
+        - option "text-curie-001" [ref=f4e746]
+        - option "text-babbage-001" [ref=f4e748]
+        - option "text-ada-001" [ref=f4e750]
+        - option "text-moderation-latest" [ref=f4e752]
+        - option "text-moderation-stable" [ref=f4e754]
+        - option "omni-moderation-latest" [ref=f4e756]
+        - option "omni-moderation-2024-09-26" [ref=f4e758]
+        - option "text-davinci-edit-001" [ref=f4e760]
+        - option "davinci-002" [ref=f4e762]
+        - option "babbage-002" [ref=f4e764]
+        - option "dall-e-2" [ref=f4e766]
+        - option "dall-e-3" [ref=f4e768]
+        - option "gpt-image-1" [ref=f4e770]
+        - option "gpt-image-1-mini" [ref=f4e772]
+        - option "gpt-image-1.5" [ref=f4e774]
+        - option "chatgpt-image-latest" [ref=f4e776]
+        - option "whisper-1" [ref=f4e778]
+        - option "tts-1" [ref=f4e780]
+        - option "tts-1-1106" [ref=f4e782]
+        - option "tts-1-hd" [ref=f4e784]
+        - option "tts-1-hd-1106" [ref=f4e786]
+        - option "computer-use-preview" [ref=f4e788]
+        - option "computer-use-preview-2025-03-11" [ref=f4e790]
+        - option "sora-2" [ref=f4e792]
+        - option "sora-2-pro" [ref=f4e794]
+        - option "claude-3-sonnet-20240229" [ref=f4e796]
+        - option "claude-3-opus-20240229" [ref=f4e798]
+        - option "claude-3-haiku-20240307" [ref=f4e800]
+        - option "claude-3-5-haiku-20241022" [ref=f4e802]
+        - option "claude-haiku-4-5-20251001" [ref=f4e804]
+        - option "claude-3-5-sonnet-20240620" [ref=f4e806]
+        - option "claude-3-5-sonnet-20241022" [ref=f4e808]
+        - option "claude-3-7-sonnet-20250219" [ref=f4e810]
+        - option "claude-3-7-sonnet-20250219-thinking" [ref=f4e812]
+        - option "claude-sonnet-4-20250514" [ref=f4e814]
+        - option "claude-sonnet-4-20250514-thinking" [ref=f4e816]
+        - option "claude-opus-4-20250514" [ref=f4e818]
+        - option "claude-opus-4-20250514-thinking" [ref=f4e820]
+        - option "claude-opus-4-1-20250805" [ref=f4e822]
+        - option "claude-opus-4-1-20250805-thinking" [ref=f4e824]
+        - option "claude-sonnet-4-5-20250929" [ref=f4e826]
+        - option "claude-sonnet-4-5-20250929-thinking" [ref=f4e828]
+        - option "claude-opus-4-5-20251101" [ref=f4e830]
+        - option "claude-opus-4-5-20251101-thinking" [ref=f4e832]
+        - option "claude-opus-4-6" [ref=f4e834]
+        - option "claude-opus-4-6-max" [ref=f4e836]
+        - option "claude-opus-4-6-high" [ref=f4e838]
+        - option "claude-opus-4-6-medium" [ref=f4e840]
+        - option "claude-opus-4-6-low" [ref=f4e842]
+        - option "claude-sonnet-4-6" [ref=f4e844]
+        - option "claude-opus-4-7" [ref=f4e846]
+        - option "claude-opus-4-7-max" [ref=f4e848]
+        - option "claude-opus-4-7-xhigh" [ref=f4e850]
+        - option "claude-opus-4-7-high" [ref=f4e852]
+        - option "claude-opus-4-7-medium" [ref=f4e854]
+        - option "claude-opus-4-7-low" [ref=f4e856]
+        - option "claude-opus-4-7-thinking" [ref=f4e858]
+        - option "claude-opus-4-8" [ref=f4e860]
+        - option "claude-opus-4-8-max" [ref=f4e862]
+        - option "claude-opus-4-8-xhigh" [ref=f4e864]
+        - option "claude-opus-4-8-high" [ref=f4e866]
+        - option "claude-opus-4-8-medium" [ref=f4e868]
+        - option "claude-opus-4-8-low" [ref=f4e870]
+        - option "claude-opus-4-8-thinking" [ref=f4e872]
+        - option "PaLM-2" [ref=f4e874]
+        - option "ERNIE-4.0-8K" [ref=f4e876]
+        - option "ERNIE-3.5-8K" [ref=f4e878]
+        - option "ERNIE-3.5-8K-0205" [ref=f4e880]
+        - option "ERNIE-3.5-8K-1222" [ref=f4e882]
+        - option "ERNIE-Bot-8K" [ref=f4e884]
+        - option "ERNIE-3.5-4K-0205" [ref=f4e886]
+        - option "ERNIE-Speed-8K" [ref=f4e888]
+        - option "ERNIE-Speed-128K" [ref=f4e890]
+        - option "ERNIE-Lite-8K-0922" [ref=f4e892]
+        - option "ERNIE-Lite-8K-0308" [ref=f4e894]
+        - option "ERNIE-Tiny-8K" [ref=f4e896]
+        - option "BLOOMZ-7B" [ref=f4e898]
+        - option "Embedding-V1" [ref=f4e900]
+        - option "bge-large-zh" [ref=f4e902]
+        - option "bge-large-en" [ref=f4e904]
+        - option "tao-8k" [ref=f4e906]
+        - option "chatglm_turbo" [ref=f4e908]
+        - option "chatglm_pro" [ref=f4e910]
+        - option "chatglm_std" [ref=f4e912]
+        - option "chatglm_lite" [ref=f4e914]
+        - option "qwen-turbo" [ref=f4e916]
+        - option "qwen-plus" [ref=f4e918]
+        - option "qwen-max" [ref=f4e920]
+        - option "qwen-max-longcontext" [ref=f4e922]
+        - option "qwq-32b" [ref=f4e924]
+        - option "qwen3-235b-a22b" [ref=f4e926]
+        - option "text-embedding-v1" [ref=f4e928]
+        - option "gte-rerank-v2" [ref=f4e930]
+        - option "SparkDesk" [ref=f4e932]
+        - option "SparkDesk-v1.1" [ref=f4e934]
+        - option "SparkDesk-v2.1" [ref=f4e936]
+        - option "SparkDesk-v3.1" [ref=f4e938]
+        - option "SparkDesk-v3.5" [ref=f4e940]
+        - option "SparkDesk-v4.0" [ref=f4e942]
+        - option "hunyuan-lite" [ref=f4e944]
+        - option "hunyuan-standard" [ref=f4e946]
+        - option "hunyuan-standard-256K" [ref=f4e948]
+        - option "hunyuan-pro" [ref=f4e950]
+        - option "gemini-2.5-flash" [ref=f4e952]
+        - option "gemini-2.5-pro" [ref=f4e954]
+        - option "gemini-2.0-flash" [ref=f4e956]
+        - option "gemini-2.0-flash-001" [ref=f4e958]
+        - option "gemini-2.0-flash-lite-001" [ref=f4e960]
+        - option "gemini-2.0-flash-lite" [ref=f4e962]
+        - option "gemini-2.5-flash-lite" [ref=f4e964]
+        - option "gemini-3-pro-image" [selected] [ref=f4e966]
+        - option "gemini-3.1-flash-image" [ref=f4e968]
+        - option "gemini-flash-latest" [ref=f4e970]
+        - option "gemini-flash-lite-latest" [ref=f4e972]
+        - option "gemini-pro-latest" [ref=f4e974]
+        - option "gemini-2.5-flash-native-audio-latest" [ref=f4e976]
+        - option "gemini-2.5-flash-preview-tts" [ref=f4e978]
+        - option "gemini-2.5-pro-preview-tts" [ref=f4e980]
+        - option "gemini-2.5-flash-image" [ref=f4e982]
+        - option "gemini-2.5-flash-lite-preview-09-2025" [ref=f4e984]
+        - option "gemini-3-pro-preview" [ref=f4e986]
+        - option "gemini-3-flash-preview" [ref=f4e988]
+        - option "gemini-3.1-pro-preview" [ref=f4e990]
+        - option "gemini-3.1-pro-preview-customtools" [ref=f4e992]
+        - option "gemini-3.1-flash-lite-preview" [ref=f4e994]
+        - option "gemini-3-pro-image-preview" [ref=f4e996]
+        - option "nano-banana-pro-preview" [ref=f4e998]
+        - option "gemini-3.1-flash-image-preview" [ref=f4e1000]
+        - option "gemini-robotics-er-1.5-preview" [ref=f4e1002]
+        - option "gemini-2.5-computer-use-preview-10-2025" [ref=f4e1004]
+        - option "deep-research-pro-preview-12-2025" [ref=f4e1006]
+        - option "gemini-2.5-flash-native-audio-preview-09-2025" [ref=f4e1008]
+        - option "gemini-2.5-flash-native-audio-preview-12-2025" [ref=f4e1010]
+        - option "gemma-3-1b-it" [ref=f4e1012]
+        - option "gemma-3-4b-it" [ref=f4e1014]
+        - option "gemma-3-12b-it" [ref=f4e1016]
+        - option "gemma-3-27b-it" [ref=f4e1018]
+        - option "gemma-3n-e4b-it" [ref=f4e1020]
+        - option "gemma-3n-e2b-it" [ref=f4e1022]
+        - option "gemini-embedding-001" [ref=f4e1024]
+        - option "gemini-embedding-2-preview" [ref=f4e1026]
+        - option "imagen-4.0-generate-001" [ref=f4e1028]
+        - option "imagen-4.0-ultra-generate-001" [ref=f4e1030]
+        - option "imagen-4.0-fast-generate-001" [ref=f4e1032]
+        - option "veo-2.0-generate-001" [ref=f4e1034]
+        - option "veo-3.0-generate-001" [ref=f4e1036]
+        - option "veo-3.0-fast-generate-001" [ref=f4e1038]
+        - option "veo-3.1-generate-preview" [ref=f4e1040]
+        - option "veo-3.1-fast-generate-preview" [ref=f4e1042]
+        - option "aqa" [ref=f4e1044]
+        - option "glm-4" [ref=f4e1046]
+        - option "glm-4v" [ref=f4e1048]
+        - option "glm-3-turbo" [ref=f4e1050]
+        - option "glm-4-alltools" [ref=f4e1052]
+        - option "glm-4-plus" [ref=f4e1054]
+        - option "glm-4-0520" [ref=f4e1056]
+        - option "glm-4-air" [ref=f4e1058]
+        - option "glm-4-airx" [ref=f4e1060]
+        - option "glm-4-long" [ref=f4e1062]
+        - option "glm-4-flash" [ref=f4e1064]
+        - option "glm-4v-plus" [ref=f4e1066]
+        - option "glm-4.6" [ref=f4e1068]
+        - option "glm-4.6v" [ref=f4e1070]
+        - option "glm-4.7" [ref=f4e1072]
+        - option "glm-4.7-flash" [ref=f4e1074]
+        - option "glm-5" [ref=f4e1076]
+        - option "llama3-7b" [ref=f4e1078]
+        - option "llama-3-sonar-small-32k-chat" [ref=f4e1080]
+        - option "llama-3-sonar-small-32k-online" [ref=f4e1082]
+        - option "llama-3-sonar-large-32k-chat" [ref=f4e1084]
+        - option "llama-3-sonar-large-32k-online" [ref=f4e1086]
+        - option "llama-3-8b-instruct" [ref=f4e1088]
+        - option "llama-3-70b-instruct" [ref=f4e1090]
+        - option "mixtral-8x7b-instruct" [ref=f4e1092]
+        - option "sonar" [ref=f4e1094]
+        - option "sonar-pro" [ref=f4e1096]
+        - option "sonar-reasoning" [ref=f4e1098]
+        - option "nova-canvas-v1:0" [ref=f4e1100]
+        - option "nova-reel-v1:1" [ref=f4e1102]
+        - option "nova-pro-v1:0" [ref=f4e1104]
+        - option "nova-sonic-v1:0" [ref=f4e1106]
+        - option "nova-premier-v1:0" [ref=f4e1108]
+        - option "nova-reel-v1:0" [ref=f4e1110]
+        - option "nova-micro-v1:0" [ref=f4e1112]
+        - option "nova-lite-v1:0" [ref=f4e1114]
+        - option "command-a-03-2025" [ref=f4e1116]
+        - option "command-r" [ref=f4e1118]
+        - option "command-r-plus" [ref=f4e1120]
+        - option "command-r-08-2024" [ref=f4e1122]
+        - option "command-r-plus-08-2024" [ref=f4e1124]
+        - option "c4ai-aya-23-35b" [ref=f4e1126]
+        - option "c4ai-aya-23-8b" [ref=f4e1128]
+        - option "command-light" [ref=f4e1130]
+        - option "command-light-nightly" [ref=f4e1132]
+        - option "command" [ref=f4e1134]
+        - option "command-nightly" [ref=f4e1136]
+        - option "rerank-english-v3.0" [ref=f4e1138]
+        - option "rerank-multilingual-v3.0" [ref=f4e1140]
+        - option "rerank-english-v2.0" [ref=f4e1142]
+        - option "rerank-multilingual-v2.0" [ref=f4e1144]
+        - option "jina-clip-v1" [ref=f4e1146]
+        - option "jina-reranker-v2-base-multilingual" [ref=f4e1148]
+        - option "jina-reranker-m0" [ref=f4e1150]
+        - option "@cf/meta/llama-3.1-8b-instruct" [ref=f4e1152]
+        - option "@cf/meta/llama-2-7b-chat-fp16" [ref=f4e1154]
+        - option "@cf/meta/llama-2-7b-chat-int8" [ref=f4e1156]
+        - option "@cf/mistral/mistral-7b-instruct-v0.1" [ref=f4e1158]
+        - option "@hf/thebloke/deepseek-coder-6.7b-base-awq" [ref=f4e1160]
+        - option "@hf/thebloke/deepseek-coder-6.7b-instruct-awq" [ref=f4e1162]
+        - option "@cf/deepseek-ai/deepseek-math-7b-base" [ref=f4e1164]
+        - option "@cf/deepseek-ai/deepseek-math-7b-instruct" [ref=f4e1166]
+        - option "@cf/thebloke/discolm-german-7b-v1-awq" [ref=f4e1168]
+        - option "@cf/tiiuae/falcon-7b-instruct" [ref=f4e1170]
+        - option "@cf/google/gemma-2b-it-lora" [ref=f4e1172]
+        - option "@hf/google/gemma-7b-it" [ref=f4e1174]
+        - option "@cf/google/gemma-7b-it-lora" [ref=f4e1176]
+        - option "@hf/nousresearch/hermes-2-pro-mistral-7b" [ref=f4e1178]
+        - option "@hf/thebloke/llama-2-13b-chat-awq" [ref=f4e1180]
+        - option "@cf/meta-llama/llama-2-7b-chat-hf-lora" [ref=f4e1182]
+        - option "@cf/meta/llama-3-8b-instruct" [ref=f4e1184]
+        - option "@hf/thebloke/llamaguard-7b-awq" [ref=f4e1186]
+        - option "@hf/thebloke/mistral-7b-instruct-v0.1-awq" [ref=f4e1188]
+        - option "@hf/mistralai/mistral-7b-instruct-v0.2" [ref=f4e1190]
+        - option "@cf/mistral/mistral-7b-instruct-v0.2-lora" [ref=f4e1192]
+        - option "@hf/thebloke/neural-chat-7b-v3-1-awq" [ref=f4e1194]
+        - option "@cf/openchat/openchat-3.5-0106" [ref=f4e1196]
+        - option "@hf/thebloke/openhermes-2.5-mistral-7b-awq" [ref=f4e1198]
+        - option "@cf/microsoft/phi-2" [ref=f4e1200]
+        - option "@cf/qwen/qwen1.5-0.5b-chat" [ref=f4e1202]
+        - option "@cf/qwen/qwen1.5-1.8b-chat" [ref=f4e1204]
+        - option "@cf/qwen/qwen1.5-14b-chat-awq" [ref=f4e1206]
+        - option "@cf/qwen/qwen1.5-7b-chat-awq" [ref=f4e1208]
+        - option "@cf/defog/sqlcoder-7b-2" [ref=f4e1210]
+        - option "@hf/nexusflow/starling-lm-7b-beta" [ref=f4e1212]
+        - option "@cf/tinyllama/tinyllama-1.1b-chat-v1.0" [ref=f4e1214]
+        - option "@hf/thebloke/zephyr-7b-beta-awq" [ref=f4e1216]
+        - option "THUDM/glm-4-9b-chat" [ref=f4e1218]
+        - option "InstantX/InstantID" [ref=f4e1220]
+        - option "ByteDance/SDXL-Lightning" [ref=f4e1222]
+        - option "deepseek-ai/deepseek-llm-67b-chat" [ref=f4e1224]
+        - option "Qwen/Qwen1.5-14B-Chat" [ref=f4e1226]
+        - option "Qwen/Qwen1.5-7B-Chat" [ref=f4e1228]
+        - option "Qwen/Qwen1.5-110B-Chat" [ref=f4e1230]
+        - option "Qwen/Qwen1.5-32B-Chat" [ref=f4e1232]
+        - option "01-ai/Yi-1.5-6B-Chat" [ref=f4e1234]
+        - option "01-ai/Yi-1.5-9B-Chat-16K" [ref=f4e1236]
+        - option "01-ai/Yi-1.5-34B-Chat-16K" [ref=f4e1238]
+        - option "THUDM/chatglm3-6b" [ref=f4e1240]
+        - option "deepseek-ai/DeepSeek-V2-Chat" [ref=f4e1242]
+        - option "Qwen/Qwen2-72B-Instruct" [ref=f4e1244]
+        - option "Qwen/Qwen2-7B-Instruct" [ref=f4e1246]
+        - option "Qwen/Qwen2-57B-A14B-Instruct" [ref=f4e1248]
+        - option "deepseek-ai/DeepSeek-Coder-V2-Instruct" [ref=f4e1250]
+        - option "Qwen/Qwen2-1.5B-Instruct" [ref=f4e1252]
+        - option "internlm/internlm2_5-7b-chat" [ref=f4e1254]
+        - option "BAAI/bge-large-en-v1.5" [ref=f4e1256]
+        - option "BAAI/bge-large-zh-v1.5" [ref=f4e1258]
+        - option "Pro/Qwen/Qwen2-7B-Instruct" [ref=f4e1260]
+        - option "Pro/Qwen/Qwen2-1.5B-Instruct" [ref=f4e1262]
+        - option "Pro/Qwen/Qwen1.5-7B-Chat" [ref=f4e1264]
+        - option "Pro/THUDM/glm-4-9b-chat" [ref=f4e1266]
+        - option "Pro/THUDM/chatglm3-6b" [ref=f4e1268]
+        - option "Pro/01-ai/Yi-1.5-9B-Chat-16K" [ref=f4e1270]
+        - option "Pro/01-ai/Yi-1.5-6B-Chat" [ref=f4e1272]
+        - option "Pro/google/gemma-2-9b-it" [ref=f4e1274]
+        - option "Pro/internlm/internlm2_5-7b-chat" [ref=f4e1276]
+        - option "Pro/meta-llama/Meta-Llama-3-8B-Instruct" [ref=f4e1278]
+        - option "Pro/mistralai/Mistral-7B-Instruct-v0.2" [ref=f4e1280]
+        - option "black-forest-labs/FLUX.1-schnell" [ref=f4e1282]
+        - option "FunAudioLLM/SenseVoiceSmall" [ref=f4e1284]
+        - option "netease-youdao/bce-embedding-base_v1" [ref=f4e1286]
+        - option "BAAI/bge-m3" [ref=f4e1288]
+        - option "internlm/internlm2_5-20b-chat" [ref=f4e1290]
+        - option "Qwen/Qwen2-Math-72B-Instruct" [ref=f4e1292]
+        - option "netease-youdao/bce-reranker-base_v1" [ref=f4e1294]
+        - option "BAAI/bge-reranker-v2-m3" [ref=f4e1296]
+        - option "meta/llama3-405b-instruct-maas" [ref=f4e1298]
+        - option "open-mistral-7b" [ref=f4e1300]
+        - option "open-mixtral-8x7b" [ref=f4e1302]
+        - option "mistral-small-latest" [ref=f4e1304]
+        - option "mistral-medium-latest" [ref=f4e1306]
+        - option "mistral-large-latest" [ref=f4e1308]
+        - option "mistral-embed" [ref=f4e1310]
+        - option "deepseek-chat" [ref=f4e1312]
+        - option "deepseek-reasoner" [ref=f4e1314]
+        - option "deepseek-v4-flash" [ref=f4e1316]
+        - option "deepseek-v4-flash-none" [ref=f4e1318]
+        - option "deepseek-v4-flash-max" [ref=f4e1320]
+        - option "deepseek-v4-pro" [ref=f4e1322]
+        - option "deepseek-v4-pro-none" [ref=f4e1324]
+        - option "deepseek-v4-pro-max" [ref=f4e1326]
+        - option "m3e-large" [ref=f4e1328]
+        - option "m3e-base" [ref=f4e1330]
+        - option "m3e-small" [ref=f4e1332]
+        - option "Doubao-pro-128k" [ref=f4e1334]
+        - option "Doubao-pro-32k" [ref=f4e1336]
+        - option "Doubao-pro-4k" [ref=f4e1338]
+        - option "Doubao-lite-128k" [ref=f4e1340]
+        - option "Doubao-lite-32k" [ref=f4e1342]
+        - option "Doubao-lite-4k" [ref=f4e1344]
+        - option "Doubao-embedding" [ref=f4e1346]
+        - option "doubao-seedream-4-0-250828" [ref=f4e1348]
+        - option "seedream-4-0-250828" [ref=f4e1350]
+        - option "doubao-seedance-1-0-pro-250528" [ref=f4e1352]
+        - option "seedance-1-0-pro-250528" [ref=f4e1354]
+        - option "doubao-seed-1-6-thinking-250715" [ref=f4e1356]
+        - option "seed-1-6-thinking-250715" [ref=f4e1358]
+        - option "ernie-4.0-8k-latest" [ref=f4e1360]
+        - option "ernie-4.0-8k-preview" [ref=f4e1362]
+        - option "ernie-4.0-8k" [ref=f4e1364]
+        - option "ernie-4.0-turbo-8k-latest" [ref=f4e1366]
+        - option "ernie-4.0-turbo-8k-preview" [ref=f4e1368]
+        - option "ernie-4.0-turbo-8k" [ref=f4e1370]
+        - option "ernie-4.0-turbo-128k" [ref=f4e1372]
+        - option "ernie-3.5-8k-preview" [ref=f4e1374]
+        - option "ernie-3.5-8k" [ref=f4e1376]
+        - option "ernie-3.5-128k" [ref=f4e1378]
+        - option "ernie-speed-8k" [ref=f4e1380]
+        - option "ernie-speed-128k" [ref=f4e1382]
+        - option "ernie-speed-pro-128k" [ref=f4e1384]
+        - option "ernie-lite-8k" [ref=f4e1386]
+        - option "ernie-lite-pro-128k" [ref=f4e1388]
+        - option "ernie-tiny-8k" [ref=f4e1390]
+        - option "ernie-char-8k" [ref=f4e1392]
+        - option "ernie-char-fiction-8k" [ref=f4e1394]
+        - option "ernie-novel-8k" [ref=f4e1396]
+        - option "deepseek-v3" [ref=f4e1398]
+        - option "deepseek-r1" [ref=f4e1400]
+        - option "deepseek-r1-distill-qwen-32b" [ref=f4e1402]
+        - option "deepseek-r1-distill-qwen-14b" [ref=f4e1404]
+        - option "grok-4-1-fast-reasoning" [ref=f4e1406]
+        - option "grok-4-1-fast-non-reasoning" [ref=f4e1408]
+        - option "grok-code-fast-1" [ref=f4e1410]
+        - option "grok-4-fast-reasoning" [ref=f4e1412]
+        - option "grok-4-fast-non-reasoning" [ref=f4e1414]
+        - option "grok-4-0709" [ref=f4e1416]
+        - option "grok-3-mini" [ref=f4e1418]
+        - option "grok-3" [ref=f4e1420]
+        - option "grok-2-vision-1212" [ref=f4e1422]
+        - option "grok-4-1-fast-reasoning-search" [ref=f4e1424]
+        - option "grok-4-1-fast-non-reasoning-search" [ref=f4e1426]
+        - option "grok-4-fast-reasoning-search" [ref=f4e1428]
+        - option "grok-4-fast-non-reasoning-search" [ref=f4e1430]
+        - option "grok-4-0709-search" [ref=f4e1432]
+        - option "grok-3-mini-search" [ref=f4e1434]
+        - option "grok-3-search" [ref=f4e1436]
+        - option "grok-3-mini-high" [ref=f4e1438]
+        - option "grok-3-mini-low" [ref=f4e1440]
+        - option "grok-imagine-image-pro" [ref=f4e1442]
+        - option "grok-imagine-image" [ref=f4e1444]
+        - option "grok-2-image-1212" [ref=f4e1446]
+        - option "grok-imagine-video" [selected] [ref=f4e1448]
+        - option "moonshot-v1-8k" [ref=f4e1450]
+        - option "moonshot-v1-32k" [ref=f4e1452]
+        - option "moonshot-v1-128k" [ref=f4e1454]
+        - option "Baichuan4" [ref=f4e1456]
+        - option "abab6.5s-chat-pro" [ref=f4e1458]
+        - option "deepseek-r1-distill-qwen-7b" [ref=f4e1460]
+        - option "step-1v-8k" [ref=f4e1462]
+        - option "step-1.5v-mini" [ref=f4e1464]
+        - option "Doubao-pro-256k" [ref=f4e1466]
+        - option "Doubao-vision-lite-32k" [ref=f4e1468]
+        - option "Doubao-vision-pro-32k" [ref=f4e1470]
+        - option "Doubao-1.5-pro-vision-32k" [ref=f4e1472]
+        - option "Doubao-1.5-lite-32k" [ref=f4e1474]
+        - option "Doubao-1.5-pro-32k" [ref=f4e1476]
+        - option "Doubao-1.5-thinking-pro" [ref=f4e1478]
+        - option "Doubao-1.5-pro-256k" [ref=f4e1480]
+        - option "jimeng_high_aes_general_v21_L" [ref=f4e1482]
+        - option "kimi-k2.5" [ref=f4e1484]
+        - option "kimi-k2-0905-preview" [ref=f4e1486]
+        - option "kimi-k2-turbo-preview" [ref=f4e1488]
+        - option "kimi-k2-thinking" [ref=f4e1490]
+        - option "kimi-k2-thinking-turbo" [ref=f4e1492]
+        - option "NousResearch/Hermes-4-405B-FP8" [ref=f4e1494]
+        - option "Qwen/Qwen3-235B-A22B-Thinking-2507" [ref=f4e1496]
+        - option "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8" [ref=f4e1498]
+        - option "Qwen/Qwen3-235B-A22B-Instruct-2507" [ref=f4e1500]
+        - option "zai-org/GLM-4.5-FP8" [ref=f4e1502]
+        - option "openai/gpt-oss-120b" [ref=f4e1504]
+        - option "deepseek-ai/DeepSeek-R1-0528" [ref=f4e1506]
+        - option "deepseek-ai/DeepSeek-R1" [ref=f4e1508]
+        - option "deepseek-ai/DeepSeek-V3-0324" [ref=f4e1510]
+        - option "deepseek-ai/DeepSeek-V3.1" [ref=f4e1512]
+        - option "abab6.5-chat" [ref=f4e1514]
+        - option "abab6.5s-chat" [ref=f4e1516]
+        - option "abab6-chat" [ref=f4e1518]
+        - option "abab5.5-chat" [ref=f4e1520]
+        - option "abab5.5s-chat" [ref=f4e1522]
+        - option "MiniMax-M2.7" [ref=f4e1524]
+        - option "MiniMax-M2.7-highspeed" [ref=f4e1526]
+        - option "speech-2.5-hd-preview" [ref=f4e1528]
+        - option "speech-2.5-turbo-preview" [ref=f4e1530]
+        - option "speech-02-hd" [ref=f4e1532]
+        - option "speech-02-turbo" [ref=f4e1534]
+        - option "speech-01-hd" [ref=f4e1536]
+        - option "speech-01-turbo" [ref=f4e1538]
+        - option "MiniMax-M2.1" [ref=f4e1540]
+        - option "MiniMax-M2.1-highspeed" [ref=f4e1542]
+        - option "MiniMax-M2" [ref=f4e1544]
+        - option "MiniMax-M2.5" [ref=f4e1546]
+        - option "MiniMax-M2.5-highspeed" [ref=f4e1548]
+        - option "image-01" [ref=f4e1550]
+        - option "image-01-live" [ref=f4e1552]
+        - option "black-forest-labs/flux-1.1-pro" [ref=f4e1554]
+        - option "nightmareai/real-esrgan" [ref=f4e1556]
+        - option "real-esrgan-2x" [ref=f4e1558]
+        - option "real-esrgan-4x" [ref=f4e1560]
+        - option "real-esrgan-8x" [ref=f4e1562]
+        - option "gpt-5.6-sol" [ref=f4e1564]
+        - option "gpt-5.6-terra" [ref=f4e1566]
+        - option "gpt-5.6-luna" [ref=f4e1568]
+        - option "gpt-5.5" [ref=f4e1570]
+        - option "gpt-5.4-mini" [ref=f4e1572]
+        - option "gpt-5.3-codex-spark" [ref=f4e1574]
+        - option "codex-auto-review" [ref=f4e1576]
+        - option "yi-large" [ref=f4e1578]
+        - option "yi-medium" [ref=f4e1580]
+        - option "yi-vision" [ref=f4e1582]
+        - option "yi-medium-200k" [ref=f4e1584]
+        - option "yi-spark" [ref=f4e1586]
+        - option "yi-large-rag" [ref=f4e1588]
+        - option "yi-large-turbo" [ref=f4e1590]
+        - option "yi-large-preview" [ref=f4e1592]
+        - option "yi-large-rag-preview" [ref=f4e1594]
+        - option "mj_imagine" [ref=f4e1596]
+        - option "mj_modal" [ref=f4e1598]
+        - option "mj_inpaint" [ref=f4e1600]
+        - option "mj_pan" [ref=f4e1602]
+        - option "mj_upload" [ref=f4e1604]
+        - option "mj_video" [ref=f4e1606]
+        - option "mj_edits" [ref=f4e1608]
+        - option "mj_describe" [ref=f4e1610]
+        - option "mj_blend" [ref=f4e1612]
+        - option "mj_upscale" [ref=f4e1614]
+        - option "mj_variation" [ref=f4e1616]
+        - option "mj_custom_zoom" [ref=f4e1618]
+        - option "mj_reroll" [ref=f4e1620]
+        - option "mj_zoom" [ref=f4e1622]
+        - option "mj_high_variation" [ref=f4e1624]
+        - option "mj_low_variation" [ref=f4e1626]
+        - option "mj_shorten" [ref=f4e1628]
+        - option "swap_face" [ref=f4e1630]
+      - button "Dismiss" [ref=f4e1632] [cursor=pointer]

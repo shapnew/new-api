@@ -1,0 +1,63 @@
+- generic [ref=e2]:
+  - generic [ref=e5]:
+    - button "更改语言" [ref=e7] [cursor=pointer]
+    - generic [ref=e9]:
+      - generic [ref=e10]:
+        - img "系统徽标" [ref=e12]
+        - heading "初始化 New API" [level=1] [ref=e13]
+        - paragraph [ref=e14]: 请按照引导步骤在首次登录前准备您的工作区。
+      - generic [ref=e15]:
+        - generic [ref=e16]:
+          - generic [ref=e17]: 系统设置向导
+          - generic [ref=e18]: 完成这些步骤以完成初始安装。
+        - generic [ref=e19]:
+          - list [ref=e20]:
+            - listitem [ref=e21]:
+              - generic [ref=e22]:
+                - generic [ref=e23]: "1"
+                - generic [ref=e24]:
+                  - paragraph [ref=e25]: 数据库检查
+                  - paragraph [ref=e26]: 验证数据库连接
+            - listitem [ref=e27]:
+              - generic [ref=e28]:
+                - generic [ref=e29]: "2"
+                - generic [ref=e30]:
+                  - paragraph [ref=e31]: 管理员账户
+                  - paragraph [ref=e32]: 为管理员创建登录凭据
+            - listitem [ref=e33]:
+              - generic [ref=e34]:
+                - generic [ref=e35]: "3"
+                - generic [ref=e36]:
+                  - paragraph [ref=e37]: 使用模式
+                  - paragraph [ref=e38]: 选择平台的运行模式
+            - listitem [ref=e39]:
+              - generic [ref=e40]:
+                - generic [ref=e41]: "4"
+                - generic [ref=e42]:
+                  - paragraph [ref=e43]: 审核并初始化
+                  - paragraph [ref=e44]: 确认设置并完成安装
+          - generic [ref=e84]:
+            - generic [ref=e85]: 您将如何使用本平台？
+            - radiogroup [ref=e86]:
+              - generic [ref=e88] [cursor=pointer]:
+                - radio "对外运营 为多个用户或团队提供计费和配额管理服务。" [checked] [ref=e89]
+                - radio [checked] [ref=e92]
+                - generic [ref=e93]:
+                  - generic [ref=e94]: 对外运营
+                  - paragraph [ref=e95]: 为多个用户或团队提供计费和配额管理服务。
+              - generic [ref=e101] [cursor=pointer]:
+                - radio "个人使用 适合单用户部署。定价和计费选项将被隐藏。" [ref=e102]
+                - radio [ref=e103]
+                - generic [ref=e104]:
+                  - generic [ref=e105]: 个人使用
+                  - paragraph [ref=e106]: 适合单用户部署。定价和计费选项将被隐藏。
+              - generic [ref=e111] [cursor=pointer]:
+                - radio "演示站点 使用演示凭据和有限访问权限展示核心功能。" [ref=e112]
+                - radio [ref=e113]
+                - generic [ref=e114]:
+                  - generic [ref=e115]: 演示站点
+                  - paragraph [ref=e116]: 使用演示凭据和有限访问权限展示核心功能。
+        - generic [ref=e65]:
+          - button "返回" [ref=e83] [cursor=pointer]
+          - button "下一步" [active] [ref=e67] [cursor=pointer]
+  - region "Notifications alt+T"

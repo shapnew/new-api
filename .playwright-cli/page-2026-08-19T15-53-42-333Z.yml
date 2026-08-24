@@ -1,0 +1,277 @@
+- generic [ref=f3e1]:
+  - generic [ref=f3e2]:
+    - generic [ref=f3e5]:
+      - link [ref=f3e261] [cursor=pointer]:
+        - /url: "#content"
+        - text: 跳到主内容
+      - banner [ref=f3e7]:
+        - generic [ref=f3e8]:
+          - button [ref=f3e262] [cursor=pointer]:
+            - generic [ref=f3e10]: Toggle Sidebar
+          - link [ref=f3e263] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f3e14]: New API
+          - generic [ref=f3e15]:
+            - button [ref=f3e265] [cursor=pointer]:
+              - generic [ref=f3e17]: 搜索
+              - generic:
+                - generic: ⌘
+                - text: K
+            - button [ref=f3e266] [cursor=pointer]
+            - button [ref=f3e267] [cursor=pointer]:
+              - generic [ref=f3e20]: 更改语言
+            - button [ref=f3e268] [cursor=pointer]
+            - button [ref=f3e269] [cursor=pointer]:
+              - generic [ref=f3e23]: R
+      - generic [ref=f3e25]:
+        - generic [ref=f3e28]:
+          - generic [ref=f3e30]:
+            - generic [ref=f3e31]:
+              - generic [ref=f3e32]: 聊天
+              - list [ref=f3e33]:
+                - listitem [ref=f3e34]:
+                  - link [ref=f3e270] [cursor=pointer]:
+                    - /url: /playground
+                    - generic [ref=f3e38]: 游乐场
+                - listitem [ref=f3e39]:
+                  - button [ref=f3e271] [cursor=pointer]:
+                    - generic [ref=f3e43]: 聊天
+            - generic [ref=f3e46]:
+              - generic [ref=f3e47]: 常规
+              - list [ref=f3e48]:
+                - listitem [ref=f3e49]:
+                  - link [ref=f3e272] [cursor=pointer]:
+                    - /url: /dashboard/overview
+                    - generic [ref=f3e53]: 概览
+                - listitem [ref=f3e54]:
+                  - link [ref=f3e273] [cursor=pointer]:
+                    - /url: /dashboard/models
+                    - generic [ref=f3e61]: 数据看板
+                - listitem [ref=f3e62]:
+                  - link [ref=f3e274] [cursor=pointer]:
+                    - /url: /keys
+                    - generic [ref=f3e68]: API 密钥
+                - listitem [ref=f3e69]:
+                  - link [ref=f3e275] [cursor=pointer]:
+                    - /url: /usage-logs/common
+                    - generic [ref=f3e74]: 使用日志
+                - listitem [ref=f3e75]:
+                  - link [ref=f3e276] [cursor=pointer]:
+                    - /url: /usage-logs/task
+                    - generic [ref=f3e80]: 任务日志
+            - generic [ref=f3e81]:
+              - generic [ref=f3e82]: 个人
+              - list [ref=f3e83]:
+                - listitem [ref=f3e84]:
+                  - link [ref=f3e277] [cursor=pointer]:
+                    - /url: /wallet
+                    - generic [ref=f3e89]: 钱包
+                - listitem [ref=f3e90]:
+                  - link [ref=f3e278] [cursor=pointer]:
+                    - /url: /commission
+                    - generic [ref=f3e98]: 返佣中心
+                - listitem [ref=f3e99]:
+                  - link [ref=f3e279] [cursor=pointer]:
+                    - /url: /profile
+                    - generic [ref=f3e104]: 个人资料
+            - generic [ref=f3e105]:
+              - generic [ref=f3e106]: 管理员
+              - list [ref=f3e107]:
+                - listitem [ref=f3e108]:
+                  - link [ref=f3e280] [cursor=pointer]:
+                    - /url: /channels
+                    - generic [ref=f3e116]: 渠道
+                - listitem [ref=f3e117]:
+                  - link [ref=f3e281] [cursor=pointer]:
+                    - /url: /models/metadata
+                    - generic [ref=f3e122]: 模型
+                - listitem [ref=f3e123]:
+                  - link [ref=f3e282] [cursor=pointer]:
+                    - /url: /system-settings/models/model-endpoint-rules
+                    - generic [ref=f3e130]: 模型端点映射
+                - listitem [ref=f3e131]:
+                  - link [ref=f3e283] [cursor=pointer]:
+                    - /url: /users
+                    - generic [ref=f3e138]: 用户
+                - listitem [ref=f3e139]:
+                  - link [ref=f3e284] [cursor=pointer]:
+                    - /url: /redemption-codes
+                    - generic [ref=f3e143]: 兑换码
+                - listitem [ref=f3e144]:
+                  - link [ref=f3e285] [cursor=pointer]:
+                    - /url: /subscriptions
+                    - generic [ref=f3e148]: 订阅
+                - listitem [ref=f3e149]:
+                  - link [ref=f3e286] [cursor=pointer]:
+                    - /url: /system-info
+                    - generic [ref=f3e162]: 系统信息
+                - listitem [ref=f3e163]:
+                  - link [ref=f3e287] [cursor=pointer]:
+                    - /url: /system-settings/site
+                    - generic [ref=f3e168]: 系统设置
+          - button [ref=f3e288]
+        - main [ref=f3e170]:
+          - main [ref=f3e172]:
+            - generic [ref=f3e174]:
+              - heading [level=2] [ref=f3e289]: 订阅管理
+              - generic [ref=f3e178]:
+                - alert [ref=f3e179]:
+                  - generic [ref=f3e182]: Stripe/Creem 需在第三方平台创建商品并填入 ID
+                - button [ref=f3e290] [cursor=pointer]: 新建套餐
+            - table [ref=f3e192]:
+              - rowgroup [ref=f3e205]:
+                - row [ref=f3e291]:
+                  - columnheader [ref=f3e292]:
+                    - button [ref=f3e293] [cursor=pointer]:
+                      - generic [ref=f3e210]: ID
+                  - columnheader [ref=f3e294]:
+                    - button [ref=f3e295] [cursor=pointer]:
+                      - generic [ref=f3e214]: 套餐
+                  - columnheader [ref=f3e296]:
+                    - button [ref=f3e297] [cursor=pointer]:
+                      - generic [ref=f3e218]: 价格
+                  - columnheader [ref=f3e298]:
+                    - generic [ref=f3e220]: 有效期
+                  - columnheader [ref=f3e299]:
+                    - generic [ref=f3e222]: 额度重置
+                  - columnheader [ref=f3e300]:
+                    - button [ref=f3e301] [cursor=pointer]:
+                      - generic [ref=f3e226]: 优先级
+                  - columnheader [ref=f3e302]:
+                    - button [ref=f3e303] [cursor=pointer]:
+                      - generic [ref=f3e230]: 状态
+                  - columnheader [ref=f3e304]:
+                    - generic [ref=f3e232]: 支付渠道
+                  - columnheader [ref=f3e305]:
+                    - generic [ref=f3e234]: 套餐额度
+                  - columnheader [ref=f3e306]:
+                    - generic [ref=f3e236]: 升级分组
+                  - columnheader [ref=f3e307]: 操作
+              - rowgroup [ref=f3e238]:
+                - row [ref=f3e308]:
+                  - cell [ref=f3e309]:
+                    - generic [ref=f3e242]:
+                      - generic [ref=f3e244]: 暂无订阅套餐
+                      - generic [ref=f3e245]: 点击「新建套餐」创建您的第一个订阅套餐
+            - generic [ref=f3e248]:
+              - generic [ref=f3e249]:
+                - generic [ref=f3e250]: 总计：
+                - generic [ref=f3e251]: "0"
+              - generic [ref=f3e252]:
+                - paragraph [ref=f3e253]: 每页行数
+                - combobox [ref=f3e254] [cursor=pointer]:
+                  - generic [ref=f3e255]: "20"
+                - textbox [ref=f3e256]: "20"
+              - generic [ref=f3e257]:
+                - button [disabled]:
+                  - generic: 前往首页
+                - button [disabled]:
+                  - generic: 前往上一页
+                - button [disabled]:
+                  - generic: 前往下一页
+                - button [disabled]:
+                  - generic: 前往末页
+    - generic [ref=f3e258]:
+      - heading [level=2] [ref=f3e310]: Command Palette
+      - paragraph [ref=f3e260]: Search for a command to run...
+    - region "Notifications alt+T"
+  - dialog [ref=f3e314]:
+    - generic [ref=f3e315]:
+      - heading "创建新的订阅套餐" [level=2] [ref=f3e316]
+      - paragraph [ref=f3e317]: 填写以下信息创建新的订阅套餐
+    - generic [ref=f3e318]:
+      - generic [ref=f3e319]:
+        - heading "基本信息" [level=3] [ref=f3e320]
+        - generic [ref=f3e325]:
+          - generic [ref=f3e326]: 套餐标题
+          - textbox "套餐标题" [active] [ref=f3e327]:
+            - /placeholder: 例如：基础套餐
+        - generic [ref=f3e328]:
+          - generic [ref=f3e329]: 套餐副标题
+          - textbox "套餐副标题" [ref=f3e330]:
+            - /placeholder: 例如：适合轻度使用
+        - generic [ref=f3e331]:
+          - generic [ref=f3e332]:
+            - generic [ref=f3e333]: 套餐价格
+            - spinbutton "套餐价格" [ref=f3e334]: "0"
+            - paragraph [ref=f3e335]: 用户购买该套餐需支付的金额，具体币种由支付渠道决定
+          - generic [ref=f3e336]:
+            - generic [ref=f3e337]: 额度 (USD)
+            - spinbutton "额度 (USD)" [ref=f3e338]: "0"
+            - paragraph [ref=f3e339]: 套餐包含的总额度，每个计费周期可用；0 表示不限量
+        - generic [ref=f3e340]:
+          - generic [ref=f3e341]:
+            - generic [ref=f3e342]: 升级分组
+            - combobox "升级分组" [ref=f3e343] [cursor=pointer]:
+              - generic [ref=f3e344]: 不升级
+            - textbox [ref=f3e345]
+          - generic [ref=f3e346]:
+            - generic [ref=f3e347]: 降级分组
+            - combobox "降级分组" [ref=f3e348] [cursor=pointer]:
+              - generic [ref=f3e349]: 降级到购买前分组
+            - textbox [ref=f3e350]
+            - paragraph [ref=f3e351]: 订阅过期后降级到该分组
+          - generic [ref=f3e352]:
+            - generic [ref=f3e353]: 限购
+            - spinbutton "限购" [ref=f3e354]: "0"
+            - paragraph [ref=f3e355]: 0 表示不限
+        - generic [ref=f3e356]:
+          - generic [ref=f3e357]: 排序
+          - spinbutton "排序" [ref=f3e358]: "0"
+        - generic [ref=f3e359]:
+          - generic [ref=f3e360]:
+            - generic [ref=f3e361]: 启用状态
+            - switch "启用状态" [checked] [ref=f3e362]
+            - checkbox [checked] [ref=f3e363]
+          - generic [ref=f3e364]:
+            - generic [ref=f3e365]: 允许余额兑换
+            - switch "允许余额兑换" [checked] [ref=f3e366]
+            - checkbox [checked] [ref=f3e367]
+          - generic [ref=f3e368]:
+            - generic [ref=f3e369]: 额度用尽后允许使用钱包余额
+            - switch "额度用尽后允许使用钱包余额" [checked] [ref=f3e370]
+            - checkbox [checked] [ref=f3e371]
+      - generic [ref=f3e372]:
+        - heading "有效期设置" [level=3] [ref=f3e373]
+        - generic [ref=f3e379]:
+          - generic [ref=f3e380]:
+            - generic [ref=f3e381]: 有效期单位
+            - combobox "有效期单位" [ref=f3e382] [cursor=pointer]:
+              - generic [ref=f3e383]: 个月
+            - textbox [ref=f3e384]: month
+          - generic [ref=f3e385]:
+            - generic [ref=f3e386]: 有效期数值
+            - spinbutton "有效期数值" [ref=f3e387]: "1"
+      - generic [ref=f3e388]:
+        - heading "额度重置" [level=3] [ref=f3e389]
+        - generic [ref=f3e396]:
+          - generic [ref=f3e397]:
+            - generic [ref=f3e398]: 重置周期
+            - combobox "重置周期" [ref=f3e399] [cursor=pointer]:
+              - generic [ref=f3e400]: 不重置
+            - textbox [ref=f3e401]: never
+          - generic [ref=f3e402]:
+            - generic [ref=f3e403]: 自定义秒数
+            - spinbutton "自定义秒数" [disabled]: "0"
+      - generic [ref=f3e404]:
+        - heading "第三方支付配置" [level=3] [ref=f3e405]
+        - generic [ref=f3e409]:
+          - generic [ref=f3e410]: Stripe Price ID
+          - textbox "Stripe Price ID" [ref=f3e411]:
+            - /placeholder: price_...
+        - generic [ref=f3e412]:
+          - generic [ref=f3e413]: Creem Product ID
+          - textbox "Creem Product ID" [ref=f3e414]:
+            - /placeholder: prod_...
+        - generic [ref=f3e415]:
+          - generic [ref=f3e416]: Waffo Pancake Product ID
+          - generic [ref=f3e417]:
+            - combobox [disabled] [ref=f3e418]:
+              - generic [ref=f3e419]: 选择产品
+            - textbox [disabled] [ref=f3e420]
+            - button "+ 创建" [disabled]
+          - paragraph [ref=f3e421]: 使用此套餐的标题和价格，在已保存的店铺中创建 Pancake 产品。需要先在支付设置中完整配置 Waffo Pancake。
+    - generic [ref=f3e422]:
+      - button "关闭" [ref=f3e423] [cursor=pointer]
+      - button "保存更改" [ref=f3e424] [cursor=pointer]
+    - button "Close" [ref=f3e425] [cursor=pointer]

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
 	"github.com/stripe/stripe-go/v81"
 	"github.com/stripe/stripe-go/v81/checkout/session"
 	"github.com/stripe/stripe-go/v81/webhook"
@@ -24,6 +26,8 @@ import (
 )
 
 var stripeAdaptor = &StripeAdaptor{}
+
+const maxStripeAmountTotal = int64(1<<63 - 1)
 
 // StripePayRequest represents a payment request for Stripe checkout.
 type StripePayRequest struct {
@@ -43,14 +47,25 @@ type StripeAdaptor struct {
 }
 
 func (*StripeAdaptor) RequestAmount(c *gin.Context, req *StripePayRequest) {
+	if _, err := stripeCheckoutQuantity(req.Amount); err != nil {
+		c.JSON(http.StatusOK, gin.H{"message": "error", "data": err.Error()})
+		return
+	}
 	if req.Amount < getStripeMinTopup() {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getStripeMinTopup())})
+		return
+	}
+	if req.Amount > getStripeMaxTopup() {
+		c.JSON(http.StatusOK, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能大于 %d", getStripeMaxTopup())})
 		return
 	}
 	id := c.GetInt("id")
 	group, err := model.GetUserGroup(id, true)
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "获取用户分组失败"})
+		return
+	}
+	if rejectInvalidCreditedQuota(c, id, getStripeCreditedQuota(req.Amount, group)) {
 		return
 	}
 	payMoney := getStripePayMoney(float64(req.Amount), group)
@@ -70,8 +85,12 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 		c.JSON(http.StatusOK, gin.H{"message": fmt.Sprintf("充值数量不能小于 %d", getStripeMinTopup()), "data": 10})
 		return
 	}
-	if req.Amount > 10000 {
-		c.JSON(http.StatusOK, gin.H{"message": "充值数量不能大于 10000", "data": 10})
+	if req.Amount > getStripeMaxTopup() {
+		c.JSON(http.StatusOK, gin.H{"message": fmt.Sprintf("充值数量不能大于 %d", getStripeMaxTopup()), "data": 10})
+		return
+	}
+	if _, err := stripeCheckoutQuantity(req.Amount); err != nil {
+		c.JSON(http.StatusOK, gin.H{"message": "error", "data": err.Error()})
 		return
 	}
 
@@ -86,13 +105,22 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 	}
 
 	id := c.GetInt("id")
-	user, _ := model.GetUserById(id, false)
+	user, err := model.GetUserById(id, false)
+	if err != nil || user == nil {
+		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "用户不存在"})
+		return
+	}
 	chargedMoney := GetChargedAmount(float64(req.Amount), *user)
+	if rejectInvalidCreditedQuota(c, id,
+		decimal.NewFromFloat(chargedMoney).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+	) {
+		return
+	}
 
 	reference := fmt.Sprintf("new-api-ref-%d-%d-%s", user.Id, time.Now().UnixMilli(), randstr.String(4))
 	referenceId := "ref_" + common.Sha1([]byte(reference))
 
-	payLink, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, req.Amount, req.SuccessURL, req.CancelURL)
+	payLink, paymentAmountTotal, paymentCurrency, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, req.Amount, req.SuccessURL, req.CancelURL)
 	if err != nil {
 		logger.LogError(c.Request.Context(), fmt.Sprintf("Stripe 创建 Checkout Session 失败 user_id=%d trade_no=%s amount=%d error=%q", id, referenceId, req.Amount, err.Error()))
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "拉起支付失败"})
@@ -100,14 +128,16 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 	}
 
 	topUp := &model.TopUp{
-		UserId:          id,
-		Amount:          req.Amount,
-		Money:           chargedMoney,
-		TradeNo:         referenceId,
-		PaymentMethod:   model.PaymentMethodStripe,
-		PaymentProvider: model.PaymentProviderStripe,
-		CreateTime:      time.Now().Unix(),
-		Status:          common.TopUpStatusPending,
+		UserId:             id,
+		Amount:             req.Amount,
+		Money:              chargedMoney,
+		PaymentAmountTotal: paymentAmountTotal,
+		PaymentCurrency:    paymentCurrency,
+		TradeNo:            referenceId,
+		PaymentMethod:      model.PaymentMethodStripe,
+		PaymentProvider:    model.PaymentProviderStripe,
+		CreateTime:         time.Now().Unix(),
+		Status:             common.TopUpStatusPending,
 	}
 	err = topUp.Insert()
 	if err != nil {
@@ -278,6 +308,12 @@ func fulfillOrder(ctx context.Context, event stripe.Event, referenceId string, c
 		return
 	}
 
+	if topUp := model.GetTopUpByTradeNo(referenceId); topUp != nil {
+		if err := validateStripeTopUpEvent(topUp, event.GetObjectValue("amount_total"), event.GetObjectValue("currency")); err != nil {
+			logger.LogWarn(ctx, fmt.Sprintf("Stripe 充值金额或币种校验失败 trade_no=%s event_type=%s client_ip=%s error=%q", referenceId, string(event.Type), callerIp, err.Error()))
+			return
+		}
+	}
 	err := model.Recharge(referenceId, customerId, callerIp)
 	if err != nil {
 		logger.LogError(ctx, fmt.Sprintf("Stripe 充值处理失败 trade_no=%s event_type=%s client_ip=%s error=%q", referenceId, string(event.Type), callerIp, err.Error()))
@@ -338,19 +374,23 @@ func sessionExpired(ctx context.Context, event stripe.Event) {
 //   - cancelURL: custom URL to redirect when payment is canceled (empty for default)
 //
 // Returns the checkout session URL or an error if the session creation fails.
-func genStripeLink(referenceId string, customerId string, email string, amount int64, successURL string, cancelURL string) (string, error) {
+func genStripeLink(referenceId string, customerId string, email string, amount int64, successURL string, cancelURL string) (string, int64, string, error) {
 	if !strings.HasPrefix(setting.StripeApiSecret, "sk_") && !strings.HasPrefix(setting.StripeApiSecret, "rk_") {
-		return "", fmt.Errorf("无效的Stripe API密钥")
+		return "", 0, "", fmt.Errorf("无效的Stripe API密钥")
 	}
 
 	stripe.Key = setting.StripeApiSecret
+	quantity, err := stripeCheckoutQuantity(amount)
+	if err != nil {
+		return "", 0, "", err
+	}
 
 	// Use custom URLs if provided, otherwise use defaults
 	if successURL == "" {
-		successURL = paymentReturnPath("/console/log")
+		successURL = paymentReturnPath("/usage-logs")
 	}
 	if cancelURL == "" {
-		cancelURL = paymentReturnPath("/console/topup")
+		cancelURL = paymentReturnPath("/wallet")
 	}
 
 	params := &stripe.CheckoutSessionParams{
@@ -360,7 +400,7 @@ func genStripeLink(referenceId string, customerId string, email string, amount i
 		LineItems: []*stripe.CheckoutSessionLineItemParams{
 			{
 				Price:    stripe.String(setting.StripePriceId),
-				Quantity: stripe.Int64(amount),
+				Quantity: stripe.Int64(quantity),
 			},
 		},
 		Mode:                stripe.String(string(stripe.CheckoutSessionModePayment)),
@@ -379,10 +419,84 @@ func genStripeLink(referenceId string, customerId string, email string, amount i
 
 	result, err := session.New(params)
 	if err != nil {
-		return "", err
+		return "", 0, "", err
 	}
 
-	return result.URL, nil
+	amountTotal := result.AmountTotal
+	if amountTotal <= 0 {
+		amountTotal, err = expectedStripeAmountTotal(amount)
+		if err != nil {
+			return "", 0, "", err
+		}
+	}
+	return result.URL, amountTotal, strings.ToLower(strings.TrimSpace(string(result.Currency))), nil
+}
+
+// stripeCheckoutQuantity converts the user-facing amount to the quantity used
+// by the configured Stripe Price. In TOKENS mode one Stripe quantity is one
+// QuotaPerUnit, while currency modes already use whole currency units.
+func stripeCheckoutQuantity(amount int64) (int64, error) {
+	if amount <= 0 {
+		return 0, errors.New("充值数量必须大于 0")
+	}
+	quantity := decimal.NewFromInt(amount)
+	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+		if common.QuotaPerUnit <= 0 || math.IsNaN(common.QuotaPerUnit) || math.IsInf(common.QuotaPerUnit, 0) {
+			return 0, errors.New("QuotaPerUnit 配置无效")
+		}
+		quantity = quantity.Div(decimal.NewFromFloat(common.QuotaPerUnit))
+		if !quantity.IsInteger() {
+			return 0, errors.New("TOKENS 模式充值数量必须是完整计费单位的整数倍")
+		}
+	}
+	if !quantity.IsInteger() || quantity.LessThanOrEqual(decimal.Zero) || quantity.GreaterThan(decimal.NewFromInt(maxStripeAmountTotal)) {
+		return 0, errors.New("充值数量超出 Stripe 支付范围")
+	}
+	return quantity.IntPart(), nil
+}
+
+func expectedStripeAmountTotal(amount int64) (int64, error) {
+	quantity, err := stripeCheckoutQuantity(amount)
+	if err != nil {
+		return 0, err
+	}
+	if setting.StripeUnitPrice <= 0 || math.IsNaN(setting.StripeUnitPrice) || math.IsInf(setting.StripeUnitPrice, 0) {
+		return 0, errors.New("StripeUnitPrice 配置无效")
+	}
+	total := decimal.NewFromInt(quantity).
+		Mul(decimal.NewFromFloat(setting.StripeUnitPrice)).
+		Mul(decimal.NewFromInt(100)).Round(0)
+	if total.LessThanOrEqual(decimal.Zero) || total.GreaterThan(decimal.NewFromInt(maxStripeAmountTotal)) {
+		return 0, errors.New("Stripe 支付金额超出可表示范围")
+	}
+	return total.IntPart(), nil
+}
+
+func validateStripeTopUpEvent(topUp *model.TopUp, amountTotal string, currency string) error {
+	if topUp == nil {
+		return errors.New("充值订单不存在")
+	}
+	actualAmount, err := strconv.ParseInt(strings.TrimSpace(amountTotal), 10, 64)
+	if err != nil || actualAmount <= 0 {
+		return errors.New("Stripe webhook 缺少有效 amount_total")
+	}
+	expectedAmount := topUp.PaymentAmountTotal
+	if expectedAmount <= 0 {
+		expectedAmount, err = expectedStripeAmountTotal(topUp.Amount)
+		if err != nil {
+			return err
+		}
+	}
+	if actualAmount != expectedAmount {
+		return fmt.Errorf("Stripe amount_total 不匹配: expected=%d actual=%d", expectedAmount, actualAmount)
+	}
+	if strings.TrimSpace(currency) == "" {
+		return errors.New("Stripe webhook 缺少 currency")
+	}
+	if topUp.PaymentCurrency != "" && !strings.EqualFold(strings.TrimSpace(topUp.PaymentCurrency), strings.TrimSpace(currency)) {
+		return fmt.Errorf("Stripe currency 不匹配: expected=%s actual=%s", topUp.PaymentCurrency, currency)
+	}
+	return nil
 }
 
 func GetChargedAmount(count float64, user model.User) float64 {
@@ -392,6 +506,18 @@ func GetChargedAmount(count float64, user model.User) float64 {
 	}
 
 	return count * topUpGroupRatio
+}
+
+func getStripeCreditedQuota(amount int64, group string) decimal.Decimal {
+	topUpGroupRatio := common.GetTopupGroupRatio(group)
+	if topUpGroupRatio == 0 {
+		topUpGroupRatio = 1
+	}
+	credited := decimal.NewFromInt(amount).Mul(decimal.NewFromFloat(topUpGroupRatio))
+	if operation_setting.GetQuotaDisplayType() != operation_setting.QuotaDisplayTypeTokens {
+		credited = credited.Mul(decimal.NewFromFloat(common.QuotaPerUnit))
+	}
+	return credited
 }
 
 func getStripePayMoney(amount float64, group string) float64 {
@@ -421,4 +547,13 @@ func getStripeMinTopup() int64 {
 		minTopup = minTopup * int(common.QuotaPerUnit)
 	}
 	return int64(minTopup)
+}
+
+func getStripeMaxTopup() int64 {
+	maxTopup := int64(10000)
+	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+		maxTopup = decimal.NewFromInt(maxTopup).
+			Mul(decimal.NewFromFloat(common.QuotaPerUnit)).IntPart()
+	}
+	return maxTopup
 }

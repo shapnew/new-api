@@ -19,12 +19,15 @@ func TestIsVideoModel(t *testing.T) {
 		{"happyhorse i2v 1.1", "happyhorse-1.1-i2v", true},
 		{"happyhorse r2v", "happyhorse-1.0-r2v", true},
 		{"happyhorse with resolution", "happyhorse-1.1-t2v-720p", true},
+		{"grok imagine video", "grok-imagine-video", true},
+		{"Veo generation", "veo-3.1-generate-preview", true},
+		{"Sora", "sora-2", true},
 
 		// Wan2.7 模型
 		{"wan2.7 t2v", "wan2.7-t2v", true},
 		{"wan2.7 i2v", "wan2.7-i2v", true},
 		{"wan2.7 r2v", "wan2.7-r2v", true},
-		{"wan2.7 image", "wan2.7-image", false},        // image 不含 t2v/i2v/r2v
+		{"wan2.7 image", "wan2.7-image", false},         // image 不含 t2v/i2v/r2v
 		{"wan2.7 image-pro", "wan2.7-image-pro", false}, // image-pro 不含 t2v/i2v/r2v
 
 		// 非视频模型
@@ -47,12 +50,72 @@ func TestIsVideoModel(t *testing.T) {
 	}
 }
 
+func TestIsImageGenerationModelRealWorldNames(t *testing.T) {
+	models := []string{
+		"gpt-image-2",
+		"gemini-3.1-flash-image-preview",
+		"image-2",
+		"wan2.7-image-pro",
+		"dall-e-3",
+		"flux-1.1-pro",
+	}
+
+	for _, model := range models {
+		assert.True(t, IsImageGenerationModel(model), "IsImageGenerationModel(%q)", model)
+	}
+	assert.False(t, IsImageGenerationModel("gpt-5.4"))
+}
+
+func TestGetEndpointTypesByChannelTypeInfersNonChatModels(t *testing.T) {
+	tests := []struct {
+		name       string
+		model      string
+		endpoint   constant.EndpointType
+		defaultURL string
+	}{
+		{
+			name:       "image model",
+			model:      "gpt-image-2",
+			endpoint:   constant.EndpointTypeImageGeneration,
+			defaultURL: "/v1/images/generations",
+		},
+		{
+			name:       "video model",
+			model:      "happyhorse-1.1-t2v-720p",
+			endpoint:   constant.EndpointTypeOpenAIVideo,
+			defaultURL: "/v1/videos/generations",
+		},
+		{
+			name:       "named video model",
+			model:      "grok-imagine-video",
+			endpoint:   constant.EndpointTypeOpenAIVideo,
+			defaultURL: "/v1/videos/generations",
+		},
+		{
+			name:       "embedding model",
+			model:      "text-embedding-v4",
+			endpoint:   constant.EndpointTypeEmbeddings,
+			defaultURL: "/v1/embeddings",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			endpoints := GetEndpointTypesByChannelType(constant.ChannelTypeOpenAI, tt.model)
+			assert.Contains(t, endpoints, tt.endpoint)
+			info, ok := GetDefaultEndpointInfo(tt.endpoint)
+			require.True(t, ok)
+			assert.Equal(t, tt.defaultURL, info.Path)
+		})
+	}
+}
+
 func TestSplitModelResolution(t *testing.T) {
 	tests := []struct {
-		name             string
-		model            string
-		expectedBase     string
-		expectedRes      string
+		name         string
+		model        string
+		expectedBase string
+		expectedRes  string
 	}{
 		// HappyHorse 模型 + 分辨率后缀
 		{"happyhorse-1.0-t2v-720p", "happyhorse-1.0-t2v-720p", "happyhorse-1.0-t2v", "720P"},
@@ -97,9 +160,9 @@ func TestSplitModelResolution(t *testing.T) {
 
 func TestGetModelModalityFromEndpoints(t *testing.T) {
 	tests := []struct {
-		name           string
-		endpointTypes  []constant.EndpointType
-		modelName      string
+		name             string
+		endpointTypes    []constant.EndpointType
+		modelName        string
 		expectedModality constant.Modality
 	}{
 		// 能力表判定
@@ -168,11 +231,11 @@ func TestGetModelModalityFromEndpoints(t *testing.T) {
 
 func TestModelSupportsFormat(t *testing.T) {
 	tests := []struct {
-		name           string
-		endpointTypes  []constant.EndpointType
-		modelName      string
-		format         constant.Modality
-		expected       bool
+		name          string
+		endpointTypes []constant.EndpointType
+		modelName     string
+		format        constant.Modality
+		expected      bool
 	}{
 		// 文本模型 + 文本端点 → 兼容
 		{"text model + text-llm", []constant.EndpointType{constant.EndpointTypeOpenAI}, "gpt-4o", constant.ModalityTextLLM, true},

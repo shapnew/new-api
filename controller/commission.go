@@ -1,8 +1,12 @@
 package controller
 
 import (
+	"errors"
+	"fmt"
+	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -11,8 +15,6 @@ import (
 	"github.com/QuantumNous/new-api/service"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 // commissionService 全局返佣服务实例（使用单例）
@@ -47,6 +49,7 @@ func GetUserCommissionInfo(c *gin.Context) {
 			"aff_count":           model.CountInvitees(id), // 实时统计有效下线数；users.aff_count 为历史累计计数不准确
 			"aff_quota":           user.AffQuota,
 			"aff_history_quota":   user.AffHistoryQuota,
+			"quota_per_unit":      common.QuotaPerUnit,
 		},
 	})
 }
@@ -128,24 +131,41 @@ func GetUserCommissionStats(c *gin.Context) {
 }
 
 // TransferCommissionToQuota 转移邀请额度到余额
+type TransferAffQuotaRequest struct {
+	Amount *float64 `json:"amount"`
+	Quota  *int     `json:"quota"` // deprecated compatibility field
+}
+
+func commissionTransferQuota(req TransferAffQuotaRequest) (int, error) {
+	if (req.Amount == nil) == (req.Quota == nil) {
+		return 0, errors.New("amount and quota are mutually exclusive")
+	}
+	if req.Amount != nil {
+		return service.CommissionAmountToQuota(*req.Amount)
+	}
+	if *req.Quota <= 0 {
+		return 0, errors.New("quota must be greater than zero")
+	}
+	return *req.Quota, nil
+}
+
 func TransferCommissionToQuota(c *gin.Context) {
 	id := c.GetInt("id")
 
-	var req struct {
-		Quota int `json:"quota" binding:"required"`
-	}
+	var req TransferAffQuotaRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
 		return
 	}
 
-	if req.Quota <= 0 {
+	quota, err := commissionTransferQuota(req)
+	if err != nil {
 		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
 		return
 	}
 
 	// 执行转移
-	err := commissionService.TransferAffQuotaToQuota(id, req.Quota)
+	err = commissionService.TransferAffQuotaToQuota(id, quota)
 	if err != nil {
 		common.ApiErrorI18n(c, i18n.MsgOperationFailed, map[string]any{"Error": err.Error()})
 		return
@@ -162,7 +182,8 @@ func TransferCommissionToQuota(c *gin.Context) {
 		"success": true,
 		"message": i18n.T(c, i18n.MsgOperationSuccess),
 		"data": map[string]interface{}{
-			"transferred":         req.Quota,
+			"transferred":         quota,
+			"transferred_amount":  float64(quota) / common.QuotaPerUnit,
 			"remaining_aff_quota": user.AffQuota,
 			"new_balance":         user.Quota,
 		},
@@ -240,9 +261,8 @@ func AdminCreateCommissionRule(c *gin.Context) {
 		return
 	}
 
-	// 验证必填字段
-	if rule.RuleName == "" || rule.RuleCode == "" || rule.RuleType == "" {
-		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+	if err := validateCommissionRuleConfig(rule); err != nil {
+		common.ApiErrorMsg(c, err.Error())
 		return
 	}
 
@@ -263,6 +283,54 @@ func AdminCreateCommissionRule(c *gin.Context) {
 		"message": i18n.T(c, i18n.MsgOperationSuccess),
 		"data":    rule,
 	})
+}
+
+func validateCommissionRuleConfig(rule model.CommissionRule) error {
+	if strings.TrimSpace(rule.RuleName) == "" || strings.TrimSpace(rule.RuleCode) == "" {
+		return errors.New("规则名称和代码不能为空")
+	}
+	if rule.RuleName != strings.TrimSpace(rule.RuleName) || rule.RuleCode != strings.TrimSpace(rule.RuleCode) {
+		return errors.New("规则名称和代码不能包含首尾空格")
+	}
+	if len(rule.RuleName) > 64 || len(rule.RuleCode) > 32 {
+		return errors.New("规则名称或代码过长")
+	}
+	if rule.RuleType != "percentage" && rule.RuleType != "fixed" && rule.RuleType != "hybrid" {
+		return errors.New("rule_type 必须为 percentage/fixed/hybrid")
+	}
+	for name, rate := range map[string]float64{
+		"level1_rate": rule.Level1Rate,
+		"level2_rate": rule.Level2Rate,
+		"level3_rate": rule.Level3Rate,
+	} {
+		if math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0 || rate > 1 {
+			return fmt.Errorf("%s 必须在 [0, 1] 范围内", name)
+		}
+	}
+	if rule.RuleType == "fixed" && rule.FixedAmount <= 0 {
+		return errors.New("fixed 类型的 fixed_amount 必须大于 0")
+	}
+	if rule.FixedAmount < 0 || rule.FixedAmount > common.MaxQuota || rule.MinConsumption < 0 || rule.MaxCommission < 0 || rule.DailyLimit < 0 || rule.MonthlyLimit < 0 {
+		return fmt.Errorf("金额和限额必须为非负数且不超过 %d", common.MaxQuota)
+	}
+	for field, value := range map[string]string{
+		"applicable_models": rule.ApplicableModels,
+		"excluded_models":   rule.ExcludedModels,
+	} {
+		if strings.TrimSpace(value) == "" {
+			continue
+		}
+		var models []string
+		if err := common.UnmarshalJsonStr(value, &models); err != nil {
+			return fmt.Errorf("%s 必须是模型名称数组", field)
+		}
+		for _, modelName := range models {
+			if strings.TrimSpace(modelName) == "" || modelName != strings.TrimSpace(modelName) {
+				return fmt.Errorf("%s 包含无效模型名称", field)
+			}
+		}
+	}
+	return nil
 }
 
 // AdminUpdateCommissionRule 更新返佣规则
@@ -296,33 +364,50 @@ func AdminUpdateCommissionRule(c *gin.Context) {
 		return
 	}
 
-	// 数值校验
-	if in.Level1Rate != nil && (*in.Level1Rate < 0 || *in.Level1Rate > 1) {
-		common.ApiErrorMsg(c, "level1_rate 必须在 [0, 1] 范围内")
+	existing, err := model.GetCommissionRuleById(urlID)
+	if err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
 		return
 	}
-	if in.Level2Rate != nil && (*in.Level2Rate < 0 || *in.Level2Rate > 1) {
-		common.ApiErrorMsg(c, "level2_rate 必须在 [0, 1] 范围内")
-		return
+	candidate := *existing
+	if in.RuleName != nil {
+		candidate.RuleName = *in.RuleName
 	}
-	if in.Level3Rate != nil && (*in.Level3Rate < 0 || *in.Level3Rate > 1) {
-		common.ApiErrorMsg(c, "level3_rate 必须在 [0, 1] 范围内")
-		return
+	if in.RuleType != nil {
+		candidate.RuleType = *in.RuleType
 	}
-	if in.FixedAmount != nil && *in.FixedAmount < 0 {
-		common.ApiErrorMsg(c, "fixed_amount 必须 >= 0")
-		return
+	if in.Level1Rate != nil {
+		candidate.Level1Rate = *in.Level1Rate
 	}
-	if in.DailyLimit != nil && *in.DailyLimit < 0 {
-		common.ApiErrorMsg(c, "daily_limit 必须 >= 0")
-		return
+	if in.Level2Rate != nil {
+		candidate.Level2Rate = *in.Level2Rate
 	}
-	if in.MonthlyLimit != nil && *in.MonthlyLimit < 0 {
-		common.ApiErrorMsg(c, "monthly_limit 必须 >= 0")
-		return
+	if in.Level3Rate != nil {
+		candidate.Level3Rate = *in.Level3Rate
 	}
-	if in.RuleType != nil && (*in.RuleType != "percentage" && *in.RuleType != "fixed" && *in.RuleType != "hybrid") {
-		common.ApiErrorMsg(c, "rule_type 必须为 percentage/fixed/hybrid")
+	if in.FixedAmount != nil {
+		candidate.FixedAmount = *in.FixedAmount
+	}
+	if in.MinConsumption != nil {
+		candidate.MinConsumption = *in.MinConsumption
+	}
+	if in.MaxCommission != nil {
+		candidate.MaxCommission = *in.MaxCommission
+	}
+	if in.DailyLimit != nil {
+		candidate.DailyLimit = *in.DailyLimit
+	}
+	if in.MonthlyLimit != nil {
+		candidate.MonthlyLimit = *in.MonthlyLimit
+	}
+	if in.ApplicableModels != nil {
+		candidate.ApplicableModels = *in.ApplicableModels
+	}
+	if in.ExcludedModels != nil {
+		candidate.ExcludedModels = *in.ExcludedModels
+	}
+	if err := validateCommissionRuleConfig(candidate); err != nil {
+		common.ApiErrorMsg(c, err.Error())
 		return
 	}
 
@@ -524,11 +609,11 @@ func AdminGetCommissionStatistics(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"data": map[string]interface{}{
-			"summary":       summary,
-			"daily_stats":   dailyStats,
-			"top_inviters":  topInviters,
-			"start_date":    startDate,
-			"end_date":      endDate,
+			"summary":      summary,
+			"daily_stats":  dailyStats,
+			"top_inviters": topInviters,
+			"start_date":   startDate,
+			"end_date":     endDate,
 		},
 	})
 }
@@ -591,105 +676,17 @@ func AdminSettleCommission(c *gin.Context) {
 		return
 	}
 
-	// 分批处理（每批 500 条，游标分页避免死循环）
-	batchSize := 500
-	totalSettled := 0
-	lastId := int64(0)
-
-	for {
-		// 游标分页：查找待结算的返佣记录
-		query := model.DB.Model(&model.CommissionLog{}).
-			Where("status = ? AND id > ?", "pending", lastId).
-			Order("id ASC").
-			Limit(batchSize)
-
-		if len(req.UserIDs) > 0 {
-			query = query.Where("inviter_id IN ?", req.UserIDs)
-		}
-
-		var pendingLogs []model.CommissionLog
-		if err := query.Find(&pendingLogs).Error; err != nil {
-			common.ApiError(c, err)
-			return
-		}
-
-		if len(pendingLogs) == 0 {
-			break // 没有待结算记录了
-		}
-
-		// 事务内批量结算
-		batchSettled := 0
-		affectedInviterIds := make(map[int]struct{})
-		err := model.DB.Transaction(func(tx *gorm.DB) error {
-			for _, log := range pendingLogs {
-				// 1. 行锁串行化邀请人
-				var inviter model.User
-				if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-					Select("id").First(&inviter, log.InviterID).Error; err != nil {
-					continue
-				}
-
-				// 2. 更新状态 pending → settled（条件保护）
-				now := time.Now()
-				res := tx.Model(&model.CommissionLog{}).
-					Where("id = ? AND status = ?", log.Id, "pending").
-					Updates(map[string]interface{}{
-						"status":     "settled",
-						"settled_at": now,
-					})
-
-				if res.Error != nil {
-					return res.Error
-				}
-				if res.RowsAffected == 0 {
-					continue // 已被其他进程结算
-				}
-
-				// 3. 加钱（quota/aff_quota/aff_history 三列）
-				if err := tx.Model(&model.User{}).
-					Where("id = ?", log.InviterID).
-					Updates(map[string]interface{}{
-						"quota":       gorm.Expr("quota + ?", log.CommissionQuota),
-						"aff_quota":   gorm.Expr("aff_quota + ?", log.CommissionQuota),
-						"aff_history": gorm.Expr("aff_history + ?", log.CommissionQuota),
-					}).Error; err != nil {
-					return err
-				}
-
-				// 记录需要失效缓存的用户
-				affectedInviterIds[log.InviterID] = struct{}{}
-				batchSettled++
-			}
-
-			return nil
-		})
-
-		if err != nil {
-			common.ApiError(c, err)
-			return
-		}
-
-		// 事务成功后，失效受影响用户的缓存
-		for inviterId := range affectedInviterIds {
-			_ = model.InvalidateUserCache(inviterId)
-		}
-
-		totalSettled += batchSettled
-
-		// 更新游标位置（最后一条记录的ID）
-		lastId = pendingLogs[len(pendingLogs)-1].Id
-
-		// 如果这批不足 batchSize，说明已经处理完
-		if len(pendingLogs) < batchSize {
-			break
-		}
+	settled, err := service.SettlePendingCommissions(c.Request.Context(), req.UserIDs, 500)
+	if err != nil {
+		common.ApiError(c, err)
+		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": i18n.T(c, i18n.MsgOperationSuccess),
 		"data": map[string]interface{}{
-			"settled_count": totalSettled,
+			"settled_count": settled.SettledCount,
 		},
 	})
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
+	relaydto "github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -11,7 +12,7 @@ import (
 func TestGetUserModelRatioOverride(t *testing.T) {
 	tests := []struct {
 		name      string
-		config    *RatioOverrideConfig
+		config    *relaydto.RatioOverrideConfig
 		modelName string
 		expected  float64
 	}{
@@ -23,15 +24,15 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name:      "empty config returns 0",
-			config:    &RatioOverrideConfig{},
+			config:    &relaydto.RatioOverrideConfig{},
 			modelName: "gpt-4o",
 			expected:  0,
 		},
 		{
 			name: "exact model match",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Models: map[string]float64{
-					"gpt-4o":                  1.5,
+					"gpt-4o":                   1.5,
 					"claude-sonnet-4-20250514": 2.0,
 				},
 			},
@@ -40,9 +41,9 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "exact model match - second model",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Models: map[string]float64{
-					"gpt-4o":                  1.5,
+					"gpt-4o":                   1.5,
 					"claude-sonnet-4-20250514": 2.0,
 				},
 			},
@@ -51,7 +52,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "model not in map, no default - returns 0",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Models: map[string]float64{
 					"gpt-4o": 1.5,
 				},
@@ -61,7 +62,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "model not in map, use default",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Default: 1.2,
 				Models: map[string]float64{
 					"gpt-4o": 1.5,
@@ -72,7 +73,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "model in map takes precedence over default",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Default: 1.2,
 				Models: map[string]float64{
 					"gpt-4o": 1.5,
@@ -83,7 +84,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "zero model ratio is ignored, falls back to default",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Default: 1.2,
 				Models: map[string]float64{
 					"gpt-4o": 0,
@@ -94,7 +95,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "negative model ratio is ignored, falls back to default",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Default: 1.2,
 				Models: map[string]float64{
 					"gpt-4o": -1.5,
@@ -105,7 +106,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "zero default returns 0",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Default: 0,
 			},
 			modelName: "gpt-4o",
@@ -113,7 +114,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "negative default returns 0",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Default: -1.0,
 			},
 			modelName: "gpt-4o",
@@ -121,7 +122,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "only default set, model not in map",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Default: 1.5,
 			},
 			modelName: "any-model",
@@ -129,7 +130,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 		},
 		{
 			name: "case sensitive model name",
-			config: &RatioOverrideConfig{
+			config: &relaydto.RatioOverrideConfig{
 				Models: map[string]float64{
 					"GPT-4o": 1.5,
 				},
@@ -137,11 +138,35 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 			modelName: "gpt-4o",
 			expected:  0, // case sensitive, won't match
 		},
+		{
+			name: "prefix wildcard matches model family",
+			config: &relaydto.RatioOverrideConfig{
+				Models: map[string]float64{"gpt-*": 0.9},
+			},
+			modelName: "gpt-4o-mini",
+			expected:  0.9,
+		},
+		{
+			name: "exact match wins over wildcard",
+			config: &relaydto.RatioOverrideConfig{
+				Models: map[string]float64{"gpt-*": 0.9, "gpt-4o": 0.8},
+			},
+			modelName: "gpt-4o",
+			expected:  0.8,
+		},
+		{
+			name: "longest wildcard prefix wins",
+			config: &relaydto.RatioOverrideConfig{
+				Models: map[string]float64{"gpt-*": 0.9, "gpt-4o-*": 0.85},
+			},
+			modelName: "gpt-4o-mini",
+			expected:  0.85,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := GetUserModelRatioOverride(tt.config, tt.modelName)
+			result := relaydto.GetUserModelRatioOverride(tt.config, tt.modelName)
 			assert.Equal(t, tt.expected, result, "GetUserModelRatioOverride returned unexpected value")
 		})
 	}
@@ -149,7 +174,7 @@ func TestGetUserModelRatioOverride(t *testing.T) {
 
 func TestRatioOverrideConfigSerialization(t *testing.T) {
 	t.Run("nil RatioOverride is omitted in JSON", func(t *testing.T) {
-		setting := UserSetting{
+		setting := relaydto.UserSetting{
 			Language: "zh",
 		}
 
@@ -161,9 +186,9 @@ func TestRatioOverrideConfigSerialization(t *testing.T) {
 	})
 
 	t.Run("non-nil RatioOverride is included in JSON", func(t *testing.T) {
-		setting := UserSetting{
+		setting := relaydto.UserSetting{
 			Language: "zh",
-			RatioOverride: &RatioOverrideConfig{
+			RatioOverride: &relaydto.RatioOverrideConfig{
 				Default: 1.0,
 				Models: map[string]float64{
 					"gpt-4o": 1.5,
@@ -182,7 +207,7 @@ func TestRatioOverrideConfigSerialization(t *testing.T) {
 	t.Run("deserialization works correctly", func(t *testing.T) {
 		jsonStr := `{"language": "en", "ratio_override": {"default": 1.2, "models": {"gpt-4o": 1.5, "claude-sonnet-4-20250514": 2.0}}}`
 
-		var setting UserSetting
+		var setting relaydto.UserSetting
 		err := common.Unmarshal([]byte(jsonStr), &setting)
 		require.NoError(t, err)
 

@@ -1,0 +1,184 @@
+- generic [ref=f4e2]:
+  - generic [ref=f4e5]:
+    - link "跳到主内容" [ref=f4e1645] [cursor=pointer]:
+      - /url: "#content"
+    - banner [ref=f4e7]:
+      - generic [ref=f4e8]:
+        - button "Toggle Sidebar" [ref=f4e1646] [cursor=pointer]
+        - link "返回主页" [ref=f4e1647] [cursor=pointer]:
+          - /url: /
+          - img "徽标" [ref=f4e1648]
+          - generic [ref=f4e14]: New API
+        - generic [ref=f4e15]:
+          - button "搜索" [ref=f4e1649] [cursor=pointer]:
+            - generic:
+              - generic: ⌘
+              - text: K
+          - button "通知" [ref=f4e1650] [cursor=pointer]
+          - button "更改语言" [ref=f4e1651] [cursor=pointer]
+          - button "打开主题设置" [ref=f4e1652] [cursor=pointer]
+          - button "A" [ref=f4e1653] [cursor=pointer]
+    - generic [ref=f4e25]:
+      - generic [ref=f4e28]:
+        - generic [ref=f4e30]:
+          - generic [ref=f4e31]:
+            - generic [ref=f4e32]: 聊天
+            - list [ref=f4e33]:
+              - listitem [ref=f4e34]:
+                - link "游乐场" [ref=f4e1654] [cursor=pointer]:
+                  - /url: /playground
+              - listitem [ref=f4e39]:
+                - button "聊天" [ref=f4e1655] [cursor=pointer]
+          - generic [ref=f4e46]:
+            - generic [ref=f4e47]: 常规
+            - list [ref=f4e48]:
+              - listitem [ref=f4e49]:
+                - link "概览" [ref=f4e1656] [cursor=pointer]:
+                  - /url: /dashboard/overview
+              - listitem [ref=f4e54]:
+                - link "数据看板" [ref=f4e1657] [cursor=pointer]:
+                  - /url: /dashboard/models
+              - listitem [ref=f4e62]:
+                - link "API 密钥" [ref=f4e1658] [cursor=pointer]:
+                  - /url: /keys
+              - listitem [ref=f4e69]:
+                - link "使用日志" [ref=f4e1659] [cursor=pointer]:
+                  - /url: /usage-logs/common
+              - listitem [ref=f4e75]:
+                - link "任务日志" [ref=f4e1660] [cursor=pointer]:
+                  - /url: /usage-logs/task
+          - generic [ref=f4e81]:
+            - generic [ref=f4e82]: 个人
+            - list [ref=f4e83]:
+              - listitem [ref=f4e84]:
+                - link "钱包" [ref=f4e1661] [cursor=pointer]:
+                  - /url: /wallet
+              - listitem [ref=f4e90]:
+                - link "个人资料" [ref=f4e1662] [cursor=pointer]:
+                  - /url: /profile
+          - generic [ref=f4e96]:
+            - generic [ref=f4e97]: 管理员
+            - list [ref=f4e98]:
+              - listitem [ref=f4e99]:
+                - link "渠道" [ref=f4e1663] [cursor=pointer]:
+                  - /url: /channels
+              - listitem [ref=f4e108]:
+                - link "模型" [ref=f4e1664] [cursor=pointer]:
+                  - /url: /models/metadata
+              - listitem [ref=f4e114]:
+                - link "模型端点映射" [ref=f4e1665] [cursor=pointer]:
+                  - /url: /system-settings/models/model-endpoint-rules
+              - listitem [ref=f4e122]:
+                - link "用户" [ref=f4e1666] [cursor=pointer]:
+                  - /url: /users
+              - listitem [ref=f4e130]:
+                - link "兑换码" [ref=f4e1667] [cursor=pointer]:
+                  - /url: /redemption-codes
+              - listitem [ref=f4e135]:
+                - link "订阅" [ref=f4e1668] [cursor=pointer]:
+                  - /url: /subscriptions
+              - listitem [ref=f4e140]:
+                - link "系统信息" [ref=f4e1669] [cursor=pointer]:
+                  - /url: /system-info
+              - listitem [ref=f4e154]:
+                - link "系统设置" [ref=f4e1670] [cursor=pointer]:
+                  - /url: /system-settings/site
+        - button "Toggle Sidebar" [ref=f4e1671]
+      - main [ref=f4e161]:
+        - main [ref=f4e163]:
+          - generic [ref=f4e165]:
+            - heading "渠道 重试设置" [level=2] [ref=f4e1672]:
+              - generic [ref=f4e168]:
+                - generic [ref=f4e169]: 渠道
+                - link "重试设置" [ref=f4e1673] [cursor=pointer]:
+                  - /url: /system-settings/models/routing-reliability
+                  - generic [ref=f4e171]: "最大重试: 0"
+            - generic [ref=f4e173]:
+              - generic [ref=f4e174]:
+                - generic [ref=f4e178] [cursor=pointer]: 批量操作
+                - switch "批量操作" [ref=f4e1674]
+                - checkbox [ref=f4e180]
+              - generic [ref=f4e181]:
+                - generic [ref=f4e186] [cursor=pointer]: 标签模式
+                - switch "标签模式" [ref=f4e1675]
+                - checkbox [ref=f4e188]
+              - generic [ref=f4e189]:
+                - generic [ref=f4e192] [cursor=pointer]: 使用 ID 排序
+                - switch "使用 ID 排序" [ref=f4e1676]
+                - checkbox [ref=f4e194]
+              - button "创建渠道" [active] [ref=f4e1677] [cursor=pointer]
+              - button [ref=f4e198] [cursor=pointer]
+          - generic [ref=f4e200]:
+            - generic [ref=f4e201]:
+              - textbox "按名称、ID 或密钥筛选..." [ref=f4e1678]
+              - textbox "按模型筛选..." [ref=f4e1679]
+              - button "状态" [ref=f4e1680] [cursor=pointer]
+              - button "类型" [ref=f4e1681] [cursor=pointer]
+              - button "分组" [ref=f4e1682] [cursor=pointer]
+              - generic [ref=f4e207]:
+                - button "隐藏" [ref=f4e1683] [cursor=pointer]
+                - group "视图模式" [ref=f4e1684]:
+                  - button [pressed] [ref=f4e210] [cursor=pointer]
+                  - button [ref=f4e213] [cursor=pointer]
+                - button "查看" [ref=f4e1685] [cursor=pointer]
+            - generic [ref=f4e1687]:
+              - generic [ref=f4e1688]:
+                - generic [ref=f4e1693]:
+                  - img "OpenAI" [ref=f4e1695]
+                  - generic "OpenAI" [ref=f4e1697]
+                - generic [ref=f4e1700]:
+                  - button "测试连接" [ref=f4e1701] [cursor=pointer]
+                  - button "测试渠道连接" [ref=f4e1702] [cursor=pointer]
+                  - button "禁用" [ref=f4e1703] [cursor=pointer]
+                  - button "打开菜单" [ref=f4e1704] [cursor=pointer]
+              - generic [ref=f4e1706]:
+                - generic [ref=f4e1707]:
+                  - generic [ref=f4e1708]:
+                    - generic [ref=f4e1709]: "#1"
+                    - generic [ref=f4e1710]: browser-seed
+                  - generic [ref=f4e1715]:
+                    - generic [ref=f4e1716]: 已使用 / 剩余
+                    - generic [ref=f4e1718]:
+                      - generic "0" [ref=f4e1719]
+                      - generic "0" [ref=f4e1721] [cursor=pointer]
+                - generic [ref=f4e1723]:
+                  - generic [ref=f4e1724]: 优先级
+                  - generic [ref=f4e1725]: 权重
+                  - generic [ref=f4e1728]:
+                    - button "Decrement" [ref=f4e1729] [cursor=pointer]
+                    - button "0" [ref=f4e1731]
+                    - button "Increment" [ref=f4e1732] [cursor=pointer]
+                  - generic [ref=f4e1736]:
+                    - button "Decrement" [disabled] [ref=f4e1737]
+                    - button "0" [ref=f4e1739]
+                    - button "Increment" [ref=f4e1740] [cursor=pointer]
+                  - generic [ref=f4e1742]: 响应
+                  - generic [ref=f4e1743]: 上次测试
+                  - generic "未测试" [ref=f4e1745]
+                  - generic [ref=f4e1747]: "-"
+              - generic "default" [ref=f4e1750]
+          - generic [ref=f4e226]:
+            - generic [ref=f4e227]:
+              - generic [ref=f4e228]: 总计：
+              - generic [ref=f4e229]: "1"
+            - generic [ref=f4e230]:
+              - paragraph [ref=f4e231]: 每页行数
+              - combobox [ref=f4e232] [cursor=pointer]:
+                - generic [ref=f4e233]: "20"
+              - textbox [ref=f4e234]: "20"
+            - generic [ref=f4e235]:
+              - button "前往首页" [disabled]
+              - button "前往上一页" [disabled]
+              - button "前往第 1 页 1" [ref=f4e1753] [cursor=pointer]:
+                - generic [ref=f4e1754]: 前往第 1 页
+                - text: "1"
+              - button "前往下一页" [disabled]
+              - button "前往末页" [disabled]
+  - generic [ref=f4e236]:
+    - heading "Command Palette" [level=2] [ref=f4e1755]
+    - paragraph [ref=f4e238]: Search for a command to run...
+  - region "Notifications alt+T":
+    - list:
+      - listitem [ref=f4e1756]:
+        - button "Close toast" [ref=f4e1757] [cursor=pointer]
+        - generic [ref=f4e1765]: 渠道创建成功

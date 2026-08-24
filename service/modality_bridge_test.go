@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/constant"
-	"github.com/QuantumNous/new-api/types"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -36,7 +35,7 @@ func TestRelayFormatModalityMapping(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.desc, func(t *testing.T) {
-			got := types.RelayFormatModality(types.RelayFormat(tt.format))
+			got := constant.RelayFormatModality(tt.format)
 			assert.Equal(t, tt.expected, got, "格式 %s → 模态", tt.format)
 		})
 	}

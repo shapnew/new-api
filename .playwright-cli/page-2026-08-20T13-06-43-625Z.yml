@@ -1,0 +1,29 @@
+- generic [ref=e2]:
+  - generic [ref=e5]:
+    - link [ref=e6] [cursor=pointer]:
+      - /url: /
+      - img "徽标" [ref=e8]
+      - heading "New API" [level=1] [ref=e9]
+    - generic [ref=e12]:
+      - heading "登录" [level=2] [ref=e14]
+      - generic [ref=e15]:
+        - generic [ref=e16]:
+          - generic [ref=e17]: 用户名或电子邮件
+          - textbox "用户名或电子邮件" [ref=e18]:
+            - /placeholder: 输入您的用户名或电子邮件
+            - text: admin3018
+        - generic [ref=e19]:
+          - generic [ref=e20]: 密码
+          - generic [ref=e21]:
+            - textbox "密码" [ref=e22]:
+              - /placeholder: 输入密码
+              - text: CodexTest!3018
+            - button "Toggle password visibility" [ref=e23] [cursor=pointer]
+          - link "忘记密码？" [ref=e24] [cursor=pointer]:
+            - /url: /forgot-password
+        - button "登录" [ref=e25] [cursor=pointer]
+  - region "Notifications alt+T":
+    - list:
+      - listitem [ref=e26]:
+        - button "Close toast" [ref=e27] [cursor=pointer]
+        - generic [ref=e35]: 用户名或密码错误，或用户已被封禁

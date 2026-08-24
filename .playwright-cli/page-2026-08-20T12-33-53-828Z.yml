@@ -1,0 +1,136 @@
+- generic [ref=f8e2]:
+  - generic [ref=f8e5]:
+    - link "跳到主内容" [ref=f8e6] [cursor=pointer]:
+      - /url: "#content"
+    - banner [ref=f8e7]:
+      - generic [ref=f8e8]:
+        - button "Toggle Sidebar" [ref=f8e9] [cursor=pointer]
+        - link "返回主页" [ref=f8e11] [cursor=pointer]:
+          - /url: /
+          - img "徽标" [ref=f8e13]
+          - generic [ref=f8e14]: New API
+        - generic [ref=f8e15]:
+          - button "搜索" [ref=f8e16] [cursor=pointer]:
+            - generic:
+              - generic: ⌘
+              - text: K
+          - button "通知" [ref=f8e18] [cursor=pointer]
+          - button "更改语言" [ref=f8e19] [cursor=pointer]
+          - button "打开主题设置" [ref=f8e21] [cursor=pointer]
+          - button "A" [ref=f8e22] [cursor=pointer]
+    - generic [ref=f8e25]:
+      - generic [ref=f8e28]:
+        - generic [ref=f8e30]:
+          - generic [ref=f8e31]:
+            - generic [ref=f8e32]: 聊天
+            - list [ref=f8e33]:
+              - listitem [ref=f8e34]:
+                - link "游乐场" [ref=f8e35] [cursor=pointer]:
+                  - /url: /playground
+              - listitem [ref=f8e39]:
+                - button "聊天" [ref=f8e40] [cursor=pointer]
+          - generic [ref=f8e46]:
+            - generic [ref=f8e47]: 常规
+            - list [ref=f8e48]:
+              - listitem [ref=f8e49]:
+                - link "概览" [ref=f8e50] [cursor=pointer]:
+                  - /url: /dashboard/overview
+              - listitem [ref=f8e54]:
+                - link "数据看板" [ref=f8e55] [cursor=pointer]:
+                  - /url: /dashboard/models
+              - listitem [ref=f8e62]:
+                - link "API 密钥" [ref=f8e63] [cursor=pointer]:
+                  - /url: /keys
+              - listitem [ref=f8e69]:
+                - link "使用日志" [ref=f8e70] [cursor=pointer]:
+                  - /url: /usage-logs/common
+              - listitem [ref=f8e75]:
+                - link "任务日志" [ref=f8e76] [cursor=pointer]:
+                  - /url: /usage-logs/task
+          - generic [ref=f8e81]:
+            - generic [ref=f8e82]: 个人
+            - list [ref=f8e83]:
+              - listitem [ref=f8e84]:
+                - link "钱包" [ref=f8e85] [cursor=pointer]:
+                  - /url: /wallet
+              - listitem [ref=f8e90]:
+                - link "个人资料" [ref=f8e91] [cursor=pointer]:
+                  - /url: /profile
+          - generic [ref=f8e96]:
+            - generic [ref=f8e97]: 管理员
+            - list [ref=f8e98]:
+              - listitem [ref=f8e99]:
+                - link "渠道" [ref=f8e100] [cursor=pointer]:
+                  - /url: /channels
+              - listitem [ref=f8e108]:
+                - link "模型" [ref=f8e109] [cursor=pointer]:
+                  - /url: /models/metadata
+              - listitem [ref=f8e114]:
+                - link "模型端点映射" [ref=f8e115] [cursor=pointer]:
+                  - /url: /system-settings/models/model-endpoint-rules
+              - listitem [ref=f8e122]:
+                - link "用户" [ref=f8e123] [cursor=pointer]:
+                  - /url: /users
+              - listitem [ref=f8e130]:
+                - link "兑换码" [ref=f8e131] [cursor=pointer]:
+                  - /url: /redemption-codes
+              - listitem [ref=f8e135]:
+                - link "订阅" [ref=f8e136] [cursor=pointer]:
+                  - /url: /subscriptions
+              - listitem [ref=f8e140]:
+                - link "系统信息" [ref=f8e141] [cursor=pointer]:
+                  - /url: /system-info
+              - listitem [ref=f8e154]:
+                - link "系统设置" [ref=f8e155] [cursor=pointer]:
+                  - /url: /system-settings/site
+        - button "Toggle Sidebar" [ref=f8e160]
+      - main [ref=f8e161]:
+        - main [ref=f8e163]:
+          - generic [ref=f8e165]:
+            - generic [ref=f8e167]:
+              - button "聊天" [ref=f8e168] [cursor=pointer]
+              - button "图片" [active] [ref=f8e172] [cursor=pointer]
+              - button "视频" [ref=f8e178] [cursor=pointer]
+            - generic [ref=f8e228]:
+              - generic [ref=f8e229]:
+                - combobox [ref=f8e230] [cursor=pointer]:
+                  - generic [ref=f8e231]: gemini-3-pro-image
+                - textbox [ref=f8e232]: gemini-3-pro-image
+                - generic [ref=f8e233]: $75.000-4500.000/M tokens
+              - generic [ref=f8e234]:
+                - generic [ref=f8e235]: 模板
+                - generic [ref=f8e236]:
+                  - button "人像" [ref=f8e237] [cursor=pointer]
+                  - button "风景" [ref=f8e238] [cursor=pointer]
+                  - button "产品" [ref=f8e239] [cursor=pointer]
+                  - button "插画" [ref=f8e240] [cursor=pointer]
+                  - button "标志" [ref=f8e241] [cursor=pointer]
+                  - button "建筑" [ref=f8e242] [cursor=pointer]
+              - button "添加参考图" [ref=f8e245] [cursor=pointer]
+              - textbox "描述你想要生成的图片..." [ref=f8e249]
+              - generic [ref=f8e250]:
+                - generic [ref=f8e251]:
+                  - generic [ref=f8e252]: 尺寸
+                  - combobox [ref=f8e253] [cursor=pointer]:
+                    - generic [ref=f8e254]: 1024x1024
+                  - textbox [ref=f8e255]: 1024x1024
+                - generic [ref=f8e256]:
+                  - generic [ref=f8e257]: 质量
+                  - combobox [ref=f8e258] [cursor=pointer]:
+                    - generic [ref=f8e259]: low
+                  - textbox [ref=f8e260]: low
+                - generic [ref=f8e261]:
+                  - generic [ref=f8e262]: 格式
+                  - combobox [ref=f8e263] [cursor=pointer]:
+                    - generic [ref=f8e264]: url
+                  - textbox [ref=f8e265]: url
+                - generic [ref=f8e266]:
+                  - generic [ref=f8e267]: 数量
+                  - combobox [ref=f8e268] [cursor=pointer]:
+                    - generic [ref=f8e269]: "1"
+                  - textbox [ref=f8e270]: "1"
+              - button "生成" [disabled]
+  - generic [ref=f8e222]:
+    - heading "Command Palette" [level=2] [ref=f8e223]
+    - paragraph [ref=f8e224]: Search for a command to run...
+  - region "Notifications alt+T"

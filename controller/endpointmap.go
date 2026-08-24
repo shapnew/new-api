@@ -8,6 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const maxEndpointMapSampleBodySize = 32 * 1024 // 32 KiB
+
 type EndpointMapDebugRequest struct {
 	Model       string `json:"model"`
 	RelayFormat string `json:"relay_format"`
@@ -35,6 +37,13 @@ func DebugModelEndpointRules(c *gin.Context) {
 	}
 	if req.RelayFormat == "" {
 		req.RelayFormat = "embedding"
+	}
+	if len(req.SampleBody) > maxEndpointMapSampleBodySize {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"success": false,
+			"message": "sample_body exceeds 32 KiB limit",
+		})
+		return
 	}
 
 	var sample []byte

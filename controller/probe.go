@@ -9,20 +9,66 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ProbeRouteLayer 路由层探测：查 abilities 表，真零成本。
+// ProbeRouteRequest requests a route-only probe. It deliberately never calls
+// an upstream provider and never participates in quota accounting.
+type ProbeRouteRequest struct {
+	Model string `json:"model"`
+}
+
+// ProbeRouteLayer checks local model/channel routing only. A successful result
+// means that a channel is configured locally; it is not an upstream health
+// check and must not be presented as one.
 func ProbeRouteLayer(c *gin.Context) {
-	group := c.GetString("using_group")
-	if group == "" {
-		group = c.Query("group")
+	var req ProbeRouteRequest
+	if err := c.ShouldBindJSON(&req); err != nil || req.Model == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "model is required"})
+		return
 	}
+
+	group := c.GetString("using_group")
 	if group == "" {
 		group = "default"
 	}
-	models := model.GetGroupEnabledModels(group)
+
+	startedAt := time.Now()
+	probe := &model.ModelProbe{
+		ModelName: req.Model,
+		GroupName: group,
+		ProbeType: "route",
+		CreatedAt: startedAt,
+	}
+	channel, err := model.GetRandomSatisfiedChannel(group, req.Model, 0, "")
+	if err != nil {
+		probe.ErrorMsg = "route lookup failed: " + err.Error()
+		probe.StatusCode = http.StatusServiceUnavailable
+	} else if channel == nil {
+		probe.ErrorMsg = "no enabled channel for model"
+		probe.StatusCode = http.StatusNotFound
+	} else {
+		probe.Success = true
+		probe.StatusCode = http.StatusOK
+		probe.ChannelID = channel.Id
+		probe.ChannelName = channel.Name
+	}
+	probe.LatencyMs = int(time.Since(startedAt).Milliseconds())
+	_ = model.RecordProbe(probe)
+
 	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"data":    models,
-		"group":   group,
+		"success": probe.Success,
+		"data": gin.H{
+			"model":         probe.ModelName,
+			"group":         probe.GroupName,
+			"probe_type":    probe.ProbeType,
+			"route_only":    true,
+			"upstream_ok":   false,
+			"charged_quota": 0,
+			"success":       probe.Success,
+			"latency_ms":    probe.LatencyMs,
+			"channel_id":    probe.ChannelID,
+			"channel_name":  probe.ChannelName,
+			"error_msg":     probe.ErrorMsg,
+			"status_code":   probe.StatusCode,
+		},
 	})
 }
 
@@ -115,14 +161,10 @@ func ProbeStats(c *gin.Context) {
 }
 
 func performDeepProbe(c *gin.Context, userId int, ch *model.Channel, modelName string, probe *model.ModelProbe) *model.ModelProbe {
-	if ch.Key == "" {
-		probe.ErrorMsg = "empty API key"
-		probe.StatusCode = 0
-		return probe
-	}
-
-	// 复用 channel test 的最小请求逻辑
-	probe.Success = true
-	probe.StatusCode = 200
+	// This legacy handler is intentionally unreachable: no route registers it.
+	// Never report success without sending a real, cost-accounted upstream call.
+	probe.Success = false
+	probe.StatusCode = http.StatusNotImplemented
+	probe.ErrorMsg = "deep probe is not available; use the administrator channel test"
 	return probe
 }

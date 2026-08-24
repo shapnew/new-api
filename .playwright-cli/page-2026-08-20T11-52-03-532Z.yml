@@ -1,0 +1,141 @@
+- generic [ref=f7e2]:
+  - generic [ref=f7e5]:
+    - link "跳到主内容" [ref=f7e6] [cursor=pointer]:
+      - /url: "#content"
+    - banner [ref=f7e7]:
+      - generic [ref=f7e8]:
+        - button "Toggle Sidebar" [ref=f7e9] [cursor=pointer]
+        - link "返回主页" [ref=f7e11] [cursor=pointer]:
+          - /url: /
+          - img "徽标" [ref=f7e13]
+          - generic [ref=f7e14]: New API
+        - generic [ref=f7e15]:
+          - navigation [ref=f7e17]:
+            - link "主页" [ref=f7e18] [cursor=pointer]:
+              - /url: /
+            - link "控制台" [ref=f7e19] [cursor=pointer]:
+              - /url: /dashboard
+            - link "模型广场" [ref=f7e20] [cursor=pointer]:
+              - /url: /pricing
+            - link "排行榜" [ref=f7e21] [cursor=pointer]:
+              - /url: /rankings
+            - link "文档" [ref=f7e22] [cursor=pointer]:
+              - /url: https://docs.newapi.pro
+            - link "关于" [ref=f7e23] [cursor=pointer]:
+              - /url: /about
+          - button "搜索" [ref=f7e24] [cursor=pointer]:
+            - generic:
+              - generic: ⌘
+              - text: K
+          - button "通知" [ref=f7e26] [cursor=pointer]
+          - button "更改语言" [ref=f7e27] [cursor=pointer]
+          - button "打开主题设置" [ref=f7e29] [cursor=pointer]
+          - button "C" [ref=f7e30] [cursor=pointer]
+    - generic [ref=f7e33]:
+      - generic [ref=f7e36]:
+        - list [ref=f7e38]:
+          - listitem [ref=f7e39]:
+            - link "返回控制台" [ref=f7e40] [cursor=pointer]:
+              - /url: /dashboard/overview
+        - generic [ref=f7e46]:
+          - generic [ref=f7e47]: 系统管理
+          - list [ref=f7e48]:
+            - listitem [ref=f7e49]:
+              - button "站点与品牌" [ref=f7e50] [cursor=pointer]
+            - listitem [ref=f7e57]:
+              - button "身份验证" [ref=f7e58] [cursor=pointer]
+            - listitem [ref=f7e64]:
+              - button "计费与支付" [ref=f7e65] [cursor=pointer]
+            - listitem [ref=f7e71]:
+              - button "返佣设置" [expanded] [ref=f7e72] [cursor=pointer]
+              - list [ref=f7e83]:
+                - listitem [ref=f7e84]:
+                  - link "返佣设置" [ref=f7e85] [cursor=pointer]:
+                    - /url: /system-settings/commission/settings
+                - listitem [ref=f7e87]:
+                  - link "返佣规则" [ref=f7e88] [cursor=pointer]:
+                    - /url: /system-settings/commission/rules
+            - listitem [ref=f7e90]:
+              - button "模型与路由" [ref=f7e91] [cursor=pointer]
+            - listitem [ref=f7e98]:
+              - button "安全与限制" [ref=f7e99] [cursor=pointer]
+            - listitem [ref=f7e105]:
+              - button "控制台内容" [ref=f7e106] [cursor=pointer]
+            - listitem [ref=f7e112]:
+              - button "运维" [ref=f7e113] [cursor=pointer]
+        - button "Toggle Sidebar" [ref=f7e119]
+      - main [ref=f7e120]:
+        - main [ref=f7e122]:
+          - heading "返佣规则" [level=2] [ref=f7e126]
+          - generic [ref=f7e131]:
+            - generic [ref=f7e132]:
+              - generic [ref=f7e133]:
+                - generic [ref=f7e134]: 返佣规则
+                - paragraph
+              - button "新建规则" [ref=f7e135] [cursor=pointer]
+            - table [ref=f7e139]:
+              - rowgroup [ref=f7e140]:
+                - row [ref=f7e141]:
+                  - columnheader "名称" [ref=f7e142]
+                  - columnheader "代码" [ref=f7e143]
+                  - columnheader "L1 %" [ref=f7e144]
+                  - columnheader "L2 %" [ref=f7e145]
+                  - columnheader "L3 %" [ref=f7e146]
+                  - columnheader "消费门槛" [ref=f7e147]
+                  - columnheader "单次上限" [ref=f7e148]
+                  - columnheader "状态" [ref=f7e149]
+                  - columnheader "优先级" [ref=f7e150]
+                  - columnheader "操作" [ref=f7e151]
+              - rowgroup [ref=f7e152]:
+                - row [ref=f7e204]:
+                  - cell "GPT-4专属规则" [ref=f7e205]
+                  - cell "gpt4_special" [ref=f7e206]
+                  - cell "20%" [ref=f7e207]
+                  - cell "10%" [ref=f7e208]
+                  - cell "5%" [ref=f7e209]
+                  - cell "0" [ref=f7e210]
+                  - cell "200000" [ref=f7e211]
+                  - cell [ref=f7e212]:
+                    - switch [checked] [ref=f7e213]
+                    - checkbox [checked] [ref=f7e214]
+                  - cell "300" [ref=f7e215]
+                  - cell [ref=f7e216]:
+                    - generic [ref=f7e217]:
+                      - button [ref=f7e218] [cursor=pointer]
+                      - button [ref=f7e219] [cursor=pointer]
+                - row [ref=f7e220]:
+                  - cell "高级返佣规则" [ref=f7e221]
+                  - cell "premium" [ref=f7e222]
+                  - cell "15%" [ref=f7e223]
+                  - cell "8%" [ref=f7e224]
+                  - cell "3%" [ref=f7e225]
+                  - cell "5000" [ref=f7e226]
+                  - cell "100000" [ref=f7e227]
+                  - cell [ref=f7e228]:
+                    - switch [ref=f7e229]
+                    - checkbox [ref=f7e230]
+                  - cell "200" [ref=f7e231]
+                  - cell [ref=f7e232]:
+                    - generic [ref=f7e233]:
+                      - button [ref=f7e234] [cursor=pointer]
+                      - button [ref=f7e235] [cursor=pointer]
+                - row [ref=f7e236]:
+                  - cell "标准返佣规则" [ref=f7e237]
+                  - cell "standard" [ref=f7e238]
+                  - cell "10%" [ref=f7e239]
+                  - cell "5%" [ref=f7e240]
+                  - cell "2%" [ref=f7e241]
+                  - cell "1000" [ref=f7e242]
+                  - cell "50000" [ref=f7e243]
+                  - cell [ref=f7e244]:
+                    - switch [ref=f7e245]
+                    - checkbox [ref=f7e246]
+                  - cell "100" [ref=f7e247]
+                  - cell [ref=f7e248]:
+                    - generic [ref=f7e249]:
+                      - button [ref=f7e250] [cursor=pointer]
+                      - button [ref=f7e251] [cursor=pointer]
+  - generic [ref=f7e201]:
+    - heading "Command Palette" [level=2] [ref=f7e202]
+    - paragraph [ref=f7e203]: Search for a command to run...
+  - region "Notifications alt+T"

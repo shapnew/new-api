@@ -1,0 +1,367 @@
+- generic [ref=f2e1]:
+  - generic [ref=f2e2]:
+    - generic [ref=f2e5]:
+      - link [ref=f2e735] [cursor=pointer]:
+        - /url: "#content"
+        - text: 跳到主内容
+      - banner [ref=f2e7]:
+        - generic [ref=f2e8]:
+          - button [ref=f2e736] [cursor=pointer]:
+            - generic [ref=f2e10]: Toggle Sidebar
+          - link [ref=f2e737] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f2e14]: New API
+          - generic [ref=f2e15]:
+            - navigation [ref=f2e17]:
+              - link [ref=f2e739] [cursor=pointer]:
+                - /url: /
+                - text: 主页
+              - link [ref=f2e740] [cursor=pointer]:
+                - /url: /dashboard
+                - text: 控制台
+              - link [ref=f2e741] [cursor=pointer]:
+                - /url: /pricing
+                - text: 模型广场
+              - link [ref=f2e742] [cursor=pointer]:
+                - /url: /rankings
+                - text: 排行榜
+              - link [ref=f2e743] [cursor=pointer]:
+                - /url: https://docs.newapi.pro
+                - text: 文档
+              - link [ref=f2e744] [cursor=pointer]:
+                - /url: /about
+                - text: 关于
+            - button [ref=f2e745] [cursor=pointer]:
+              - generic [ref=f2e25]: 搜索
+              - generic:
+                - generic: ⌘
+                - text: K
+            - button [ref=f2e746] [cursor=pointer]
+            - button [ref=f2e747] [cursor=pointer]:
+              - generic [ref=f2e28]: 更改语言
+            - button [ref=f2e748] [cursor=pointer]
+            - button [ref=f2e749] [cursor=pointer]:
+              - generic [ref=f2e31]: R
+      - generic [ref=f2e33]:
+        - generic [ref=f2e36]:
+          - generic [ref=f2e38]:
+            - generic [ref=f2e39]:
+              - generic [ref=f2e40]: 聊天
+              - list [ref=f2e41]:
+                - listitem [ref=f2e42]:
+                  - link [ref=f2e750] [cursor=pointer]:
+                    - /url: /playground
+                    - generic [ref=f2e46]: 游乐场
+                - listitem [ref=f2e47]:
+                  - button [ref=f2e751] [cursor=pointer]:
+                    - generic [ref=f2e51]: 聊天
+            - generic [ref=f2e54]:
+              - generic [ref=f2e55]: 常规
+              - list [ref=f2e56]:
+                - listitem [ref=f2e57]:
+                  - link [ref=f2e752] [cursor=pointer]:
+                    - /url: /dashboard/overview
+                    - generic [ref=f2e61]: 概览
+                - listitem [ref=f2e62]:
+                  - link [ref=f2e753] [cursor=pointer]:
+                    - /url: /dashboard/models
+                    - generic [ref=f2e69]: 数据看板
+                - listitem [ref=f2e70]:
+                  - link [ref=f2e754] [cursor=pointer]:
+                    - /url: /keys
+                    - generic [ref=f2e76]: API 密钥
+                - listitem [ref=f2e77]:
+                  - link [ref=f2e755] [cursor=pointer]:
+                    - /url: /usage-logs/common
+                    - generic [ref=f2e82]: 使用日志
+                - listitem [ref=f2e83]:
+                  - link [ref=f2e756] [cursor=pointer]:
+                    - /url: /usage-logs/task
+                    - generic [ref=f2e88]: 任务日志
+            - generic [ref=f2e89]:
+              - generic [ref=f2e90]: 个人
+              - list [ref=f2e91]:
+                - listitem [ref=f2e92]:
+                  - link [ref=f2e757] [cursor=pointer]:
+                    - /url: /wallet
+                    - generic [ref=f2e97]: 钱包
+                - listitem [ref=f2e98]:
+                  - link [ref=f2e758] [cursor=pointer]:
+                    - /url: /commission
+                    - generic [ref=f2e106]: 返佣中心
+                - listitem [ref=f2e107]:
+                  - link [ref=f2e759] [cursor=pointer]:
+                    - /url: /profile
+                    - generic [ref=f2e112]: 个人资料
+            - generic [ref=f2e113]:
+              - generic [ref=f2e114]: 管理员
+              - list [ref=f2e115]:
+                - listitem [ref=f2e116]:
+                  - link [ref=f2e760] [cursor=pointer]:
+                    - /url: /channels
+                    - generic [ref=f2e124]: 渠道
+                - listitem [ref=f2e125]:
+                  - link [ref=f2e761] [cursor=pointer]:
+                    - /url: /models/metadata
+                    - generic [ref=f2e130]: 模型
+                - listitem [ref=f2e131]:
+                  - link [ref=f2e762] [cursor=pointer]:
+                    - /url: /system-settings/models/model-endpoint-rules
+                    - generic [ref=f2e138]: 模型端点映射
+                - listitem [ref=f2e139]:
+                  - link [ref=f2e763] [cursor=pointer]:
+                    - /url: /users
+                    - generic [ref=f2e146]: 用户
+                - listitem [ref=f2e147]:
+                  - link [ref=f2e764] [cursor=pointer]:
+                    - /url: /redemption-codes
+                    - generic [ref=f2e151]: 兑换码
+                - listitem [ref=f2e152]:
+                  - link [ref=f2e765] [cursor=pointer]:
+                    - /url: /subscriptions
+                    - generic [ref=f2e156]: 订阅
+                - listitem [ref=f2e157]:
+                  - link [ref=f2e766] [cursor=pointer]:
+                    - /url: /system-info
+                    - generic [ref=f2e170]: 系统信息
+                - listitem [ref=f2e171]:
+                  - link [ref=f2e767] [cursor=pointer]:
+                    - /url: /system-settings/site
+                    - generic [ref=f2e176]: 系统设置
+          - button [ref=f2e768]
+        - main [ref=f2e178]:
+          - main [ref=f2e180]:
+            - generic [ref=f2e182]:
+              - heading [level=2] [ref=f2e769]: 用户
+              - button [ref=f2e770] [cursor=pointer]: 添加用户
+            - generic [ref=f2e189]:
+              - generic [ref=f2e190]:
+                - textbox [ref=f2e771]:
+                  - /placeholder: 按用户名、姓名或邮箱筛选...
+                - button [ref=f2e772] [cursor=pointer]: 状态
+                - button [ref=f2e773] [cursor=pointer]: 角色
+                - button [ref=f2e774] [cursor=pointer]: 查看
+              - table [ref=f2e199]:
+                - rowgroup [ref=f2e212]:
+                  - row [ref=f2e775]:
+                    - columnheader [ref=f2e776]:
+                      - checkbox [ref=f2e777]
+                      - checkbox [ref=f2e778]
+                    - columnheader [ref=f2e779]:
+                      - button [ref=f2e780] [cursor=pointer]:
+                        - generic [ref=f2e220]: ID
+                    - columnheader [ref=f2e781]:
+                      - button [ref=f2e782] [cursor=pointer]:
+                        - generic [ref=f2e224]: 用户名
+                    - columnheader [ref=f2e783]:
+                      - generic [ref=f2e226]: 状态
+                    - columnheader [ref=f2e784]:
+                      - button [ref=f2e785] [cursor=pointer]:
+                        - generic [ref=f2e230]: 额度
+                    - columnheader [ref=f2e786]:
+                      - button [ref=f2e787] [cursor=pointer]:
+                        - generic [ref=f2e234]: 分组
+                    - columnheader [ref=f2e788]:
+                      - generic [ref=f2e236]: 角色
+                    - columnheader [ref=f2e789]:
+                      - generic [ref=f2e238]: 邀请信息
+                    - columnheader [ref=f2e790]:
+                      - button [ref=f2e791] [cursor=pointer]:
+                        - generic [ref=f2e242]: 创建时间
+                    - columnheader [ref=f2e792]:
+                      - button [ref=f2e793] [cursor=pointer]:
+                        - generic [ref=f2e246]: 最后登录
+                    - columnheader [ref=f2e794]: 操作
+                - rowgroup [ref=f2e248]:
+                  - row [ref=f2e795]:
+                    - cell [ref=f2e796]:
+                      - checkbox [ref=f2e797]
+                      - checkbox [ref=f2e798]
+                    - cell [ref=f2e799]:
+                      - generic [ref=f2e800]: "2"
+                    - cell [ref=f2e801]:
+                      - generic [ref=f2e802]: "111"
+                    - cell [ref=f2e805]:
+                      - generic [ref=f2e806]: 启用
+                    - cell [ref=f2e809]:
+                      - generic [ref=f2e810]: 无余额
+                    - cell [ref=f2e812]:
+                      - generic [ref=f2e813]: default
+                    - cell [ref=f2e816]:
+                      - generic [ref=f2e817]: 用户
+                    - cell [ref=f2e822]:
+                      - generic [ref=f2e823]:
+                        - generic [ref=f2e824]: "已邀请: 0"
+                        - generic [ref=f2e826]: "收入: $0"
+                        - generic [ref=f2e828]: 无邀请人
+                    - cell [ref=f2e830]: 2026-08-20 01:00:57
+                    - cell [ref=f2e831]: "-"
+                    - cell [ref=f2e832]:
+                      - generic [ref=f2e833]:
+                        - button [ref=f2e834] [cursor=pointer]
+                        - button [ref=f2e835] [cursor=pointer]
+                  - row [ref=f2e836]:
+                    - cell [ref=f2e837]:
+                      - checkbox [ref=f2e838]
+                      - checkbox [ref=f2e839]
+                    - cell [ref=f2e840]:
+                      - generic [ref=f2e841]: "1"
+                    - cell [ref=f2e842]:
+                      - generic [ref=f2e843]: root
+                    - cell [ref=f2e846]:
+                      - generic [ref=f2e847]: 启用
+                    - cell [ref=f2e850]:
+                      - generic [ref=f2e851]:
+                        - generic [ref=f2e852]:
+                          - generic [ref=f2e853]: $198.65
+                          - generic [ref=f2e854]: $200
+                        - progressbar [ref=f2e855]: x
+                    - cell [ref=f2e858]:
+                      - generic [ref=f2e859]: default
+                    - cell [ref=f2e862]:
+                      - generic [ref=f2e863]: Root
+                    - cell [ref=f2e867]:
+                      - generic [ref=f2e868]:
+                        - generic [ref=f2e869]: "已邀请: 0"
+                        - generic [ref=f2e871]: "收入: $0"
+                        - generic [ref=f2e873]: 无邀请人
+                    - cell [ref=f2e875]: 2026-08-16 11:08:19
+                    - cell [ref=f2e876]: 2026-08-20 02:49:19
+                    - cell [ref=f2e877]:
+                      - generic [ref=f2e878]:
+                        - button [ref=f2e879] [cursor=pointer]
+                        - button [ref=f2e880] [cursor=pointer]
+            - generic [ref=f2e337]:
+              - generic [ref=f2e338]:
+                - generic [ref=f2e339]: 总计：
+                - generic [ref=f2e340]: "2"
+              - generic [ref=f2e341]:
+                - paragraph [ref=f2e342]: 每页行数
+                - combobox [ref=f2e343] [cursor=pointer]:
+                  - generic [ref=f2e344]: "20"
+                - textbox [ref=f2e345]: "20"
+              - generic [ref=f2e346]:
+                - button [disabled]:
+                  - generic: 前往首页
+                - button [disabled]:
+                  - generic: 前往上一页
+                - button [ref=f2e881] [cursor=pointer]:
+                  - generic [ref=f2e349]: 前往第 1 页
+                  - text: "1"
+                - button [disabled]:
+                  - generic: 前往下一页
+                - button [disabled]:
+                  - generic: 前往末页
+    - generic [ref=f2e350]:
+      - heading [level=2] [ref=f2e882]: Command Palette
+      - paragraph [ref=f2e352]: Search for a command to run...
+    - region "Notifications alt+T"
+  - dialog [ref=f2e886]:
+    - generic [ref=f2e887]:
+      - heading "更新 用户" [level=2] [ref=f2e888]
+      - paragraph [ref=f2e889]: 通过提供必要信息更新用户。
+    - generic [ref=f2e890]:
+      - generic [ref=f2e891]:
+        - heading "基本信息" [level=3] [ref=f2e892]
+        - generic [ref=f2e893]:
+          - generic [ref=f2e894]: 用户名
+          - textbox "用户名" [disabled]:
+            - /placeholder: 输入用户名
+            - text: root
+        - generic [ref=f2e895]:
+          - generic [ref=f2e896]: 显示名称
+          - textbox "显示名称" [active] [ref=f2e897]:
+            - /placeholder: 输入显示名称
+            - text: root
+          - paragraph [ref=f2e898]: 留空以使用用户名
+        - generic [ref=f2e899]:
+          - generic [ref=f2e900]: 密码
+          - textbox "密码" [ref=f2e901]:
+            - /placeholder: 留空以保持不变
+      - generic [ref=f2e902]:
+        - heading "分组与配额" [level=3] [ref=f2e903]
+        - generic [ref=f2e904]:
+          - generic [ref=f2e905]: 分组
+          - combobox "分组" [ref=f2e906] [cursor=pointer]:
+            - generic [ref=f2e907]: default
+          - textbox [ref=f2e908]: default
+        - generic [ref=f2e909]:
+          - generic [ref=f2e910]: 用户折扣等级
+          - generic [ref=f2e911]:
+            - combobox [ref=f2e912] [cursor=pointer]:
+              - generic [ref=f2e913]: 无折扣等级
+            - textbox [ref=f2e914]: __none__
+          - paragraph [ref=f2e915]: 所选等级将随用户资料一并保存。
+        - generic [ref=f2e916]:
+          - generic [ref=f2e917]: 剩余额度 (USD)
+          - generic [ref=f2e918]:
+            - textbox "剩余额度 (USD)" [ref=f2e919]: "198.648988"
+            - button "调整额度" [ref=f2e920] [cursor=pointer]
+          - paragraph [ref=f2e921]: $198.65
+        - generic [ref=f2e922]:
+          - generic [ref=f2e923]: 备注
+          - textbox "备注" [ref=f2e924]:
+            - /placeholder: 管理员备注（仅管理员可见）
+      - generic [ref=f2e925]:
+        - heading "管理员权限" [level=3] [ref=f2e926]
+        - paragraph [ref=f2e927]: 可以为此用户覆盖默认管理员权限。
+        - generic [ref=f2e930]:
+          - generic [ref=f2e931]: 渠道管理
+          - generic [ref=f2e932]:
+            - generic [ref=f2e933]:
+              - checkbox "读取渠道 查看不含密钥的渠道列表和详情。" [checked] [ref=f2e934]
+              - checkbox [checked] [ref=f2e938]
+              - generic [ref=f2e939]:
+                - generic [ref=f2e940]: 读取渠道
+                - generic [ref=f2e941]: 查看不含密钥的渠道列表和详情。
+            - generic [ref=f2e942]:
+              - checkbox "运维渠道 测试渠道、刷新余额，并启用/禁用单个、批量或带标签的渠道。" [checked] [ref=f2e943]
+              - checkbox [checked] [ref=f2e947]
+              - generic [ref=f2e948]:
+                - generic [ref=f2e949]: 运维渠道
+                - generic [ref=f2e950]: 测试渠道、刷新余额，并启用/禁用单个、批量或带标签的渠道。
+            - generic [ref=f2e951]:
+              - checkbox "编辑渠道路由 编辑模型、分组和路由规则等非敏感设置。" [checked] [ref=f2e952]
+              - checkbox [checked] [ref=f2e956]
+              - generic [ref=f2e957]:
+                - generic [ref=f2e958]: 编辑渠道路由
+                - generic [ref=f2e959]: 编辑模型、分组和路由规则等非敏感设置。
+            - generic [ref=f2e960]:
+              - checkbox "编辑敏感渠道设置 创建渠道或编辑密钥、基础 URL 和覆盖规则。" [checked] [ref=f2e961]
+              - checkbox [checked] [ref=f2e965]
+              - generic [ref=f2e966]:
+                - generic [ref=f2e967]: 编辑敏感渠道设置
+                - generic [ref=f2e968]: 创建渠道或编辑密钥、基础 URL 和覆盖规则。
+            - generic [ref=f2e969]:
+              - checkbox "查看渠道密钥 预留用于在安全验证后查看完整渠道密钥。" [checked] [ref=f2e970]
+              - checkbox [checked] [ref=f2e974]
+              - generic [ref=f2e975]:
+                - generic [ref=f2e976]: 查看渠道密钥
+                - generic [ref=f2e977]: 预留用于在安全验证后查看完整渠道密钥。
+        - paragraph [ref=f2e978]: 你的账号可以编辑敏感渠道设置。
+      - generic [ref=f2e979]:
+        - heading "绑定信息" [level=3] [ref=f2e980]
+        - paragraph [ref=f2e981]: 第三方账户绑定（只读，由用户在个人资料设置中管理）
+        - generic [ref=f2e982]:
+          - generic [ref=f2e983]:
+            - generic [ref=f2e984]: GitHub ID
+            - textbox [disabled]: "-"
+          - generic [ref=f2e985]:
+            - generic [ref=f2e986]: Discord ID
+            - textbox [disabled]: "-"
+          - generic [ref=f2e987]:
+            - generic [ref=f2e988]: OIDC ID
+            - textbox [disabled]: "-"
+          - generic [ref=f2e989]:
+            - generic [ref=f2e990]: WeChat ID
+            - textbox [disabled]: "-"
+          - generic [ref=f2e991]:
+            - generic [ref=f2e992]: 邮箱
+            - textbox [disabled]: "-"
+          - generic [ref=f2e993]:
+            - generic [ref=f2e994]: Telegram ID
+            - textbox [disabled]: "-"
+    - generic [ref=f2e995]:
+      - button "关闭" [ref=f2e996] [cursor=pointer]
+      - button "保存更改" [ref=f2e997] [cursor=pointer]
+    - button "Close" [ref=f2e998] [cursor=pointer]

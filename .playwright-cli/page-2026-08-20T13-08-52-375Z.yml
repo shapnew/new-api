@@ -1,0 +1,27 @@
+- generic [ref=f2e2]:
+  - generic [ref=f2e33]:
+    - link [ref=f2e34] [cursor=pointer]:
+      - /url: /
+      - img "徽标" [ref=f2e36]
+      - heading "New API" [level=1] [ref=f2e37]
+    - generic [ref=f2e40]:
+      - heading "登录" [level=2] [ref=f2e42]
+      - generic [ref=f2e43]:
+        - generic [ref=f2e44]:
+          - generic [ref=f2e45]: 用户名或电子邮件
+          - textbox "用户名或电子邮件" [ref=f2e46]:
+            - /placeholder: 输入您的用户名或电子邮件
+        - generic [ref=f2e47]:
+          - generic [ref=f2e48]: 密码
+          - generic [ref=f2e49]:
+            - textbox "密码" [ref=f2e50]:
+              - /placeholder: 输入密码
+            - button "Toggle password visibility" [ref=f2e51] [cursor=pointer]
+          - link "忘记密码？" [ref=f2e52] [cursor=pointer]:
+            - /url: /forgot-password
+        - button "登录" [ref=f2e53] [cursor=pointer]
+  - region "Notifications alt+T":
+    - list:
+      - listitem [ref=f2e54]:
+        - button "Close toast" [ref=f2e55] [cursor=pointer]
+        - generic [ref=f2e63]: 账户已创建！请登录

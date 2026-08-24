@@ -1,0 +1,218 @@
+- generic [ref=e2]:
+  - generic [ref=e146]:
+    - banner:
+      - navigation [ref=e148]:
+        - link "logo New API" [ref=e149] [cursor=pointer]:
+          - /url: /
+          - img "logo" [ref=e151]
+          - generic [ref=e152]: New API
+        - generic [ref=e153]:
+          - link "主页" [ref=e154] [cursor=pointer]:
+            - /url: /
+          - link "控制台" [ref=e155] [cursor=pointer]:
+            - /url: /dashboard
+          - link "模型广场" [ref=e156] [cursor=pointer]:
+            - /url: /pricing
+          - link "排行榜" [ref=e157] [cursor=pointer]:
+            - /url: /rankings
+          - link "文档" [ref=e158] [cursor=pointer]:
+            - /url: https://docs.newapi.pro
+          - link "关于" [ref=e159] [cursor=pointer]:
+            - /url: /about
+          - button "更改语言" [ref=e161] [cursor=pointer]
+          - button "切换主题" [ref=e163] [cursor=pointer]
+          - button "通知" [ref=e165] [cursor=pointer]
+          - button "登录" [ref=e167] [cursor=pointer]
+    - generic [ref=e170]:
+      - generic [ref=e171]:
+        - generic [ref=e172]: 人工智能应用基座
+        - heading "统一 API 网关，服务于 海量 AI 模型" [level=1] [ref=e177]: 统一 API 网关，服务于海量 AI 模型
+        - paragraph [ref=e178]: 通过统一、标准的接口协议接入海量模型。承载 AI 应用，高效管理数字资产，连接未来。
+        - generic [ref=e179]:
+          - button "开始使用" [ref=e180] [cursor=pointer]
+          - button "查看定价" [ref=e181] [cursor=pointer]
+          - button "文档" [ref=e182] [cursor=pointer]
+        - generic [ref=e184]:
+          - generic [ref=e185]:
+            - generic [ref=e186]: 常用应用支持
+            - paragraph [ref=e187]: 支持一键配置并完美适配 NewAPI 多协议配置
+          - generic [ref=e188]:
+            - link "CherryStudio Cherry Studio" [ref=e189] [cursor=pointer]:
+              - /url: https://cherry-ai.com
+              - img "CherryStudio" [ref=e190]
+              - generic [ref=e194]: Cherry Studio
+            - link "CC Switch CC Switch" [ref=e195] [cursor=pointer]:
+              - /url: https://ccswitch.io
+              - img "CC Switch" [ref=e196]
+              - generic [ref=e197]: CC Switch
+            - generic [ref=e198]: 更多
+      - generic [ref=e206]:
+        - generic [ref=e207]:
+          - button "Chat" [ref=e208] [cursor=pointer]
+          - button "Responses" [ref=e209] [cursor=pointer]
+          - button "Claude" [ref=e210] [cursor=pointer]
+          - button "Gemini" [ref=e211] [cursor=pointer]
+          - generic [ref=e212]: 200 ok
+        - generic [ref=e215]:
+          - generic [ref=e216]: POST
+          - code [ref=e217]: /v1/chat/completions
+        - generic [ref=e218]:
+          - generic [ref=e219]:
+            - text: Request
+            - generic [ref=e220]:
+              - generic [ref=e221]:
+                - text: curl -X POST
+                - generic [ref=e222]: "\"/v1/chat/completions\""
+                - text: \
+              - generic [ref=e223]: "-H \"Authorization: Bearer sk-••••\" \\"
+              - generic [ref=e224]:
+                - text: "-d"
+                - generic [ref=e225]: "'{"
+              - generic [ref=e226]: "\"model\": \"your-model\","
+              - generic [ref=e227]: "\"messages\": ["
+              - generic [ref=e228]: "{ \"role\": \"user\", \"content\": \"...\" }"
+              - generic [ref=e229]: "]"
+              - generic [ref=e230]: "}'"
+          - generic [ref=e232]:
+            - text: Response
+            - generic [ref=e233]:
+              - generic [ref=e234]: "{"
+              - generic [ref=e235]:
+                - generic [ref=e236]: "\"choices\": [{ \"message\": { \"content\":"
+                - text: "\"Chat request routed.\""
+                - generic [ref=e237]: "} }],"
+              - generic [ref=e238]:
+                - generic [ref=e239]: "\"usage\": { \"total_tokens\":"
+                - text: "27"
+                - generic [ref=e240]: "}"
+              - generic [ref=e241]: "}"
+        - generic [ref=e242]:
+          - generic [ref=e243]:
+            - generic [ref=e244]:
+              - generic [ref=e245]: "142"
+              - generic [ref=e246]: ms
+            - generic [ref=e248]:
+              - generic [ref=e249]: "27"
+              - generic [ref=e250]: tokens
+            - generic [ref=e252]:
+              - generic [ref=e253]: cost
+              - generic [ref=e254]: $0.00081
+          - generic [ref=e255]: stream · sse
+    - generic [ref=e258]:
+      - generic [ref=e259]:
+        - generic [ref=e260]: 0+
+        - generic [ref=e262]: 上游服务适配
+      - generic [ref=e263]:
+        - generic [ref=e264]: 0+
+        - generic [ref=e266]: 模型计费支持
+      - generic [ref=e267]:
+        - generic [ref=e268]: 0+
+        - generic [ref=e270]: 兼容 API 路由
+      - generic [ref=e271]:
+        - generic [ref=e272]: 0+
+        - generic [ref=e274]: 调度控制能力
+    - generic [ref=e276]:
+      - generic [ref=e277]:
+        - paragraph [ref=e278]: 核心功能
+        - heading "为开发者打造， 为规模而设计" [level=2] [ref=e279]: 为开发者打造，为规模而设计
+      - generic [ref=e280]:
+        - generic [ref=e281]:
+          - generic [ref=e282]:
+            - generic [ref=e283]: "01"
+            - heading "极速" [level=3] [ref=e284]
+          - paragraph [ref=e285]: 优化的网络架构，确保毫秒级响应时间
+          - generic [ref=e286]:
+            - generic [ref=e287]: OpenAI
+            - generic [ref=e288]: Claude
+            - generic [ref=e289]: Gemini
+            - generic [ref=e290]: DeepSeek
+            - generic [ref=e291]: Qwen
+            - generic [ref=e292]: Llama
+        - generic [ref=e293]:
+          - generic [ref=e294]:
+            - generic [ref=e295]: "02"
+            - heading "安全可靠" [level=3] [ref=e296]
+          - paragraph [ref=e297]: 企业级安全性，提供全面的权限管理
+        - generic [ref=e306]:
+          - generic [ref=e307]:
+            - generic [ref=e308]: "03"
+            - heading "全球覆盖" [level=3] [ref=e309]
+          - paragraph [ref=e310]: 多区域部署，实现稳定的全球访问
+          - generic [ref=e311]:
+            - generic [ref=e312]:
+              - generic [ref=e313]: "1"
+              - generic [ref=e315]: 负载均衡
+            - generic [ref=e316]:
+              - generic [ref=e317]: "2"
+              - generic [ref=e319]: 速率限制
+            - generic [ref=e320]:
+              - generic [ref=e321]: "3"
+              - generic [ref=e323]: 成本跟踪
+        - generic [ref=e324]:
+          - generic [ref=e325]:
+            - generic [ref=e326]: "04"
+            - heading "开发者友好" [level=3] [ref=e327]
+          - paragraph [ref=e328]: 兼容常见 AI 应用工作流的 API 路由
+          - generic [ref=e329]:
+            - generic [ref=e330]:
+              - generic [ref=e331]: API
+              - generic [ref=e332]: SDK
+              - generic [ref=e333]: CLI
+              - generic [ref=e334]: Docs
+            - generic [ref=e335]: 兼容多协议
+      - generic [ref=e339]:
+        - generic [ref=e340]:
+          - heading "高性能" [level=3] [ref=e345]
+          - paragraph [ref=e346]: 支持高并发和自动负载均衡
+        - generic [ref=e347]:
+          - heading "透明计费" [level=3] [ref=e351]
+          - paragraph [ref=e352]: 按量付费，实时监控使用情况
+        - generic [ref=e353]:
+          - heading "团队协作" [level=3] [ref=e360]
+          - paragraph [ref=e361]: 多用户管理，灵活分配权限
+        - generic [ref=e362]:
+          - heading "开源项目" [level=3] [ref=e366]
+          - paragraph [ref=e367]: 社区驱动、可自托管、易于扩展
+    - generic [ref=e369]:
+      - generic [ref=e370]:
+        - paragraph [ref=e371]: 工作流程
+        - heading "三步快速上手" [level=2] [ref=e372]
+      - generic [ref=e373]:
+        - generic [ref=e374]:
+          - generic [ref=e375]: "1"
+          - heading "配置" [level=3] [ref=e381]
+          - paragraph [ref=e382]: 添加 API 密钥，设置渠道并配置访问权限
+        - generic [ref=e383]:
+          - generic [ref=e384]: "2"
+          - heading "连接" [level=3] [ref=e389]
+          - paragraph [ref=e390]: 通过 OpenAI、Claude、Gemini 以及其他兼容 API 路由接入
+        - generic [ref=e391]:
+          - generic [ref=e392]: "3"
+          - heading "监控" [level=3] [ref=e397]
+          - paragraph [ref=e398]: 通过实时分析跟踪用量、成本和性能
+    - generic [ref=e401]:
+      - heading "准备好简化 你的 AI 集成了吗？" [level=2] [ref=e402]: 准备好简化你的 AI 集成了吗？
+      - paragraph [ref=e403]: 部署你自己的网关，并通过已配置的上游服务开始转发请求。
+      - generic [ref=e404]:
+        - button "开始使用" [ref=e405] [cursor=pointer]
+        - button "查看定价" [ref=e406] [cursor=pointer]
+    - contentinfo [ref=e407]:
+      - generic [ref=e408]:
+        - generic [ref=e410]:
+          - link "New API New API" [ref=e411] [cursor=pointer]:
+            - /url: /
+            - img "New API" [ref=e412]
+            - generic [ref=e413]: New API
+          - paragraph [ref=e414]: 强大的 API 管理平台
+        - generic [ref=e415]:
+          - generic [ref=e416]: © 2026 New API. 版权所有。
+          - generic [ref=e419]:
+            - text: © 2026
+            - link "New API" [ref=e420] [cursor=pointer]:
+              - /url: https://github.com/QuantumNous/new-api
+            - text: . 版权所有，由项目贡献者设计与开发。
+  - region "Notifications alt+T":
+    - list:
+      - listitem [ref=e421]:
+        - button "Close toast" [ref=e422] [cursor=pointer]
+        - generic [ref=e430]: 系统初始化成功！正在重定向…

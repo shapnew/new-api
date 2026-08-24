@@ -1,0 +1,166 @@
+- generic [ref=e2]:
+  - generic [ref=e27]:
+    - link "跳到主内容" [ref=e28] [cursor=pointer]:
+      - /url: "#content"
+    - banner [ref=e29]:
+      - generic [ref=e30]:
+        - button "Toggle Sidebar" [ref=e31] [cursor=pointer]
+        - link "返回主页" [ref=e33] [cursor=pointer]:
+          - /url: /
+          - img "徽标" [ref=e35]
+          - generic [ref=e36]: New API
+        - generic [ref=e37]:
+          - navigation [ref=e39]:
+            - link "主页" [ref=e40] [cursor=pointer]:
+              - /url: /
+            - link "控制台" [ref=e41] [cursor=pointer]:
+              - /url: /dashboard
+            - link "模型广场" [ref=e42] [cursor=pointer]:
+              - /url: /pricing
+            - link "排行榜" [ref=e43] [cursor=pointer]:
+              - /url: /rankings
+            - link "文档" [ref=e44] [cursor=pointer]:
+              - /url: https://docs.newapi.pro
+            - link "关于" [ref=e45] [cursor=pointer]:
+              - /url: /about
+          - button "搜索" [ref=e46] [cursor=pointer]:
+            - generic:
+              - generic: ⌘
+              - text: K
+          - button "通知" [ref=e48] [cursor=pointer]
+          - button "更改语言" [ref=e49] [cursor=pointer]
+          - button "打开主题设置" [ref=e51] [cursor=pointer]
+          - button "R" [ref=e52] [cursor=pointer]
+    - generic [ref=e55]:
+      - generic [ref=e58]:
+        - list [ref=e515]:
+          - listitem [ref=e516]:
+            - link "返回控制台" [ref=e517] [cursor=pointer]:
+              - /url: /dashboard/overview
+        - generic [ref=e522]:
+          - generic [ref=e523]: 系统管理
+          - list [ref=e524]:
+            - listitem [ref=e525]:
+              - button "站点与品牌" [ref=e526] [cursor=pointer]
+            - listitem [ref=e533]:
+              - button "身份验证" [ref=e534] [cursor=pointer]
+            - listitem [ref=e540]:
+              - button "计费与支付" [ref=e541] [cursor=pointer]
+            - listitem [ref=e547]:
+              - button "返佣设置" [expanded] [ref=e548] [cursor=pointer]
+              - list [ref=e656]:
+                - listitem [ref=e657]:
+                  - link "返佣设置" [ref=e658] [cursor=pointer]:
+                    - /url: /system-settings/commission/settings
+                - listitem [ref=e660]:
+                  - link "返佣规则" [active] [ref=e661] [cursor=pointer]:
+                    - /url: /system-settings/commission/rules
+            - listitem [ref=e558]:
+              - button "模型与路由" [expanded] [ref=e559] [cursor=pointer]
+              - list [ref=e567]:
+                - listitem [ref=e568]:
+                  - link "全局模型配置" [ref=e569] [cursor=pointer]:
+                    - /url: /system-settings/models/global
+                - listitem [ref=e571]:
+                  - link "路由可靠性" [ref=e572] [cursor=pointer]:
+                    - /url: /system-settings/models/routing-reliability
+                - listitem [ref=e574]:
+                  - link "Gemini" [ref=e575] [cursor=pointer]:
+                    - /url: /system-settings/models/gemini
+                - listitem [ref=e577]:
+                  - link "Claude" [ref=e578] [cursor=pointer]:
+                    - /url: /system-settings/models/claude
+                - listitem [ref=e580]:
+                  - link "Grok" [ref=e581] [cursor=pointer]:
+                    - /url: /system-settings/models/grok
+                - listitem [ref=e583]:
+                  - link "渠道亲和性" [ref=e584] [cursor=pointer]:
+                    - /url: /system-settings/models/channel-affinity
+                - listitem [ref=e586]:
+                  - link "模型端点映射" [ref=e587] [cursor=pointer]:
+                    - /url: /system-settings/models/model-endpoint-rules
+                - listitem [ref=e589]:
+                  - link "模型部署" [ref=e590] [cursor=pointer]:
+                    - /url: /system-settings/models/model-deployment
+            - listitem [ref=e592]:
+              - button "安全与限制" [ref=e593] [cursor=pointer]
+            - listitem [ref=e599]:
+              - button "控制台内容" [ref=e600] [cursor=pointer]
+            - listitem [ref=e606]:
+              - button "运维" [ref=e607] [cursor=pointer]
+        - button "Toggle Sidebar" [ref=e199]
+      - main [ref=e200]:
+        - main [ref=e664]:
+          - heading "返佣规则" [level=2] [ref=e668]
+          - generic [ref=e673]:
+            - generic [ref=e674]:
+              - generic [ref=e675]:
+                - generic [ref=e676]: 返佣规则
+                - paragraph
+              - button "新建规则" [ref=e677] [cursor=pointer]
+            - table [ref=e681]:
+              - rowgroup [ref=e682]:
+                - row [ref=e683]:
+                  - columnheader "名称" [ref=e684]
+                  - columnheader "代码" [ref=e685]
+                  - columnheader "L1 %" [ref=e686]
+                  - columnheader "L2 %" [ref=e687]
+                  - columnheader "L3 %" [ref=e688]
+                  - columnheader "消费门槛" [ref=e689]
+                  - columnheader "单次上限" [ref=e690]
+                  - columnheader "状态" [ref=e691]
+                  - columnheader "优先级" [ref=e692]
+                  - columnheader "操作" [ref=e693]
+              - rowgroup [ref=e694]:
+                - row [ref=e695]:
+                  - cell "GPT-4专属规则" [ref=e696]
+                  - cell "gpt4_special" [ref=e697]
+                  - cell "20%" [ref=e698]
+                  - cell "10%" [ref=e699]
+                  - cell "5%" [ref=e700]
+                  - cell "0" [ref=e701]
+                  - cell "200000" [ref=e702]
+                  - cell [ref=e703]:
+                    - switch [checked] [ref=e704]
+                    - checkbox [checked] [ref=e705]
+                  - cell "300" [ref=e706]
+                  - cell [ref=e707]:
+                    - generic [ref=e708]:
+                      - button [ref=e709] [cursor=pointer]
+                      - button [ref=e710] [cursor=pointer]
+                - row [ref=e711]:
+                  - cell "高级返佣规则" [ref=e712]
+                  - cell "premium" [ref=e713]
+                  - cell "15%" [ref=e714]
+                  - cell "8%" [ref=e715]
+                  - cell "3%" [ref=e716]
+                  - cell "5000" [ref=e717]
+                  - cell "100000" [ref=e718]
+                  - cell [ref=e719]:
+                    - switch [ref=e720]
+                    - checkbox [ref=e721]
+                  - cell "200" [ref=e722]
+                  - cell [ref=e723]:
+                    - generic [ref=e724]:
+                      - button [ref=e725] [cursor=pointer]
+                      - button [ref=e726] [cursor=pointer]
+                - row [ref=e727]:
+                  - cell "标准返佣规则" [ref=e728]
+                  - cell "standard" [ref=e729]
+                  - cell "10%" [ref=e730]
+                  - cell "5%" [ref=e731]
+                  - cell "2%" [ref=e732]
+                  - cell "1000" [ref=e733]
+                  - cell "50000" [ref=e734]
+                  - cell [ref=e735]:
+                    - switch [ref=e736]
+                    - checkbox [ref=e737]
+                  - cell "100" [ref=e738]
+                  - cell [ref=e739]:
+                    - generic [ref=e740]:
+                      - button [ref=e741] [cursor=pointer]
+                      - button [ref=e742] [cursor=pointer]
+  - generic [ref=e396]:
+    - heading "Command Palette" [level=2] [ref=e397]
+    - paragraph [ref=e398]: Search for a command to run...
+  - region "Notifications alt+T"

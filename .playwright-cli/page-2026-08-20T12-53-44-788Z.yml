@@ -1,0 +1,294 @@
+- generic [ref=f4e1]:
+  - generic [ref=f4e2]:
+    - generic [ref=f4e5]:
+      - banner:
+        - navigation [ref=f4e7]:
+          - link [ref=f4e267] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f4e11]: New API
+          - generic [ref=f4e12]:
+            - link [ref=f4e269] [cursor=pointer]:
+              - /url: /
+              - text: 主页
+            - link [ref=f4e270] [cursor=pointer]:
+              - /url: /dashboard
+              - text: 控制台
+            - link [ref=f4e271] [cursor=pointer]:
+              - /url: /pricing
+              - text: 模型广场
+            - link [ref=f4e272] [cursor=pointer]:
+              - /url: /rankings
+              - text: 排行榜
+            - link [ref=f4e273] [cursor=pointer]:
+              - /url: https://docs.newapi.pro
+              - text: 文档
+            - link [ref=f4e274] [cursor=pointer]:
+              - /url: /about
+              - text: 关于
+            - button [ref=f4e275] [cursor=pointer]:
+              - generic [ref=f4e21]: 更改语言
+            - button [ref=f4e276] [cursor=pointer]:
+              - generic [ref=f4e23]: 切换主题
+            - button [ref=f4e277] [cursor=pointer]
+            - button [ref=f4e278] [cursor=pointer]:
+              - generic [ref=f4e27]: A
+      - generic [ref=f4e30]:
+        - banner [ref=f4e31]:
+          - heading [level=1] [ref=f4e279]: 模型广场
+          - paragraph [ref=f4e33]: 本站当前已启用模型，总计 3 个
+          - paragraph [ref=f4e34]: 探索精选 AI 模型，清晰比较价格与能力，为不同场景选择合适的模型。
+          - generic [ref=f4e35]:
+            - textbox [ref=f4e280]:
+              - /placeholder: 搜索模型名称、供应商、端点或标签...
+            - generic [ref=f4e37]: ⌘K
+        - generic [ref=f4e38]:
+          - complementary [ref=f4e39]:
+            - generic [ref=f4e40]:
+              - generic [ref=f4e41]:
+                - heading [level=2] [ref=f4e281]: 筛选
+                - paragraph [ref=f4e43]: 按供应商、分组、类型和标签细化模型。
+              - button [disabled]: 重置
+            - generic [ref=f4e44]:
+              - generic [ref=f4e45]:
+                - button [expanded] [ref=f4e282] [cursor=pointer]:
+                  - generic [ref=f4e47]: 分组
+                - generic [ref=f4e51]:
+                  - button [ref=f4e283] [cursor=pointer]:
+                    - generic [ref=f4e53]: 所有分组
+                  - button [ref=f4e284] [cursor=pointer]:
+                    - generic [ref=f4e55]: default
+                    - generic [ref=f4e56]: x1
+                  - button [ref=f4e285] [cursor=pointer]:
+                    - generic [ref=f4e58]: vip
+                    - generic [ref=f4e59]: x1
+              - generic [ref=f4e60]:
+                - button [expanded] [ref=f4e286] [cursor=pointer]:
+                  - generic [ref=f4e62]: 所有供应商
+                - generic [ref=f4e66]:
+                  - button [ref=f4e287] [cursor=pointer]:
+                    - generic [ref=f4e68]: 所有供应商
+                    - generic [ref=f4e69]: "3"
+                  - button [ref=f4e288] [cursor=pointer]:
+                    - generic [ref=f4e74]: OpenAI
+                    - generic [ref=f4e75]: "1"
+                  - button [ref=f4e290] [cursor=pointer]:
+                    - generic [ref=f4e83]: Google
+                    - generic [ref=f4e84]: "1"
+                  - button [ref=f4e292] [cursor=pointer]:
+                    - generic [ref=f4e89]: xAI
+                    - generic [ref=f4e90]: "1"
+              - generic [ref=f4e91]:
+                - button [expanded] [ref=f4e294] [cursor=pointer]:
+                  - generic [ref=f4e93]: 模型标签
+                - button [ref=f4e295] [cursor=pointer]:
+                  - generic [ref=f4e99]: 所有标签
+                  - generic [ref=f4e100]: "3"
+              - generic [ref=f4e101]:
+                - button [expanded] [ref=f4e296] [cursor=pointer]:
+                  - generic [ref=f4e103]: 定价类型
+                - generic [ref=f4e107]:
+                  - button [ref=f4e297] [cursor=pointer]:
+                    - generic [ref=f4e109]: 所有模型
+                    - generic [ref=f4e110]: "3"
+                  - button [ref=f4e298] [cursor=pointer]:
+                    - generic [ref=f4e112]: 按量计费
+                    - generic [ref=f4e113]: "3"
+                  - button [ref=f4e299] [cursor=pointer]:
+                    - generic [ref=f4e115]: 按次计费
+                    - generic [ref=f4e116]: "0"
+              - generic [ref=f4e117]:
+                - button [expanded] [ref=f4e300] [cursor=pointer]:
+                  - generic [ref=f4e119]: 端点类型
+                - generic [ref=f4e123]:
+                  - button [ref=f4e301] [cursor=pointer]:
+                    - generic [ref=f4e125]: 所有类型
+                    - generic [ref=f4e126]: "3"
+                  - button [ref=f4e302] [cursor=pointer]:
+                    - generic [ref=f4e128]: Chat
+                    - generic [ref=f4e129]: "3"
+                  - button [ref=f4e303] [cursor=pointer]:
+                    - generic [ref=f4e131]: Response
+                    - generic [ref=f4e132]: "0"
+                  - button [ref=f4e304] [cursor=pointer]:
+                    - generic [ref=f4e134]: Anthropic
+                    - generic [ref=f4e135]: "0"
+                  - button [ref=f4e305] [cursor=pointer]:
+                    - generic [ref=f4e137]: Gemini
+                    - generic [ref=f4e138]: "0"
+                  - button [ref=f4e306] [cursor=pointer]:
+                    - generic [ref=f4e140]: Rerank
+                    - generic [ref=f4e141]: "0"
+                  - button [ref=f4e307] [cursor=pointer]:
+                    - generic [ref=f4e143]: 图片
+                    - generic [ref=f4e144]: "1"
+                  - button [ref=f4e308] [cursor=pointer]:
+                    - generic [ref=f4e146]: 嵌入
+                    - generic [ref=f4e147]: "0"
+                  - button [ref=f4e309] [cursor=pointer]:
+                    - generic [ref=f4e149]: 视频
+                    - generic [ref=f4e150]: "1"
+          - main [ref=f4e151]:
+            - generic [ref=f4e153]:
+              - generic [ref=f4e155]:
+                - generic [ref=f4e156]: "3"
+                - generic [ref=f4e157]: 个模型
+              - generic [ref=f4e158]:
+                - generic [ref=f4e159]:
+                  - group [ref=f4e310]:
+                    - button [pressed] [ref=f4e311] [cursor=pointer]: 标准
+                    - button [ref=f4e312] [cursor=pointer]: 充值
+                  - group [ref=f4e313]:
+                    - button [pressed] [ref=f4e314] [cursor=pointer]: /1M
+                    - button [ref=f4e315] [cursor=pointer]: /1K
+                - button [ref=f4e316] [cursor=pointer]:
+                  - generic [ref=f4e167]: 名称
+                - group [ref=f4e317]:
+                  - button [pressed] [ref=f4e169] [cursor=pointer]
+                  - button [ref=f4e172] [cursor=pointer]
+            - generic [ref=f4e176]:
+              - generic [ref=f4e177]:
+                - generic [ref=f4e178]:
+                  - generic [ref=f4e186]:
+                    - heading [level=3] [ref=f4e319]: gemini-3-pro-image
+                    - generic [ref=f4e188]:
+                      - generic [ref=f4e189]: 输入 $75
+                      - generic [ref=f4e190]: 输出 $4,500
+                  - generic [ref=f4e191]:
+                    - button [ref=f4e320] [cursor=pointer]: 详情
+                    - button [ref=f4e321] [cursor=pointer]
+                - paragraph [ref=f4e199]: 暂无描述。
+                - generic [ref=f4e200]:
+                  - generic [ref=f4e201]:
+                    - generic [ref=f4e202]: default
+                    - generic [ref=f4e322]: 按量计费
+                  - generic [ref=f4e205]:
+                    - generic [ref=f4e206]: image-generation
+                    - generic [ref=f4e207]: openai
+                    - generic [ref=f4e208]: 1M
+              - generic [ref=f4e209]:
+                - generic [ref=f4e210]:
+                  - generic [ref=f4e215]:
+                    - heading [level=3] [ref=f4e324]: gpt-4o
+                    - generic [ref=f4e217]:
+                      - generic [ref=f4e218]: 输入 $2.5
+                      - generic [ref=f4e219]: 输出 $10
+                      - generic [ref=f4e220]: 缓存 $1.25
+                  - generic [ref=f4e221]:
+                    - button [ref=f4e325] [cursor=pointer]: 详情
+                    - button [ref=f4e326] [cursor=pointer]
+                - paragraph [ref=f4e229]: 暂无描述。
+                - generic [ref=f4e230]:
+                  - generic [ref=f4e231]:
+                    - generic [ref=f4e232]: default
+                    - generic [ref=f4e327]: 按量计费
+                  - generic [ref=f4e235]:
+                    - generic [ref=f4e236]: openai
+                    - generic [ref=f4e237]: 1M
+              - generic [ref=f4e238]:
+                - generic [ref=f4e239]:
+                  - generic [ref=f4e244]:
+                    - heading [level=3] [ref=f4e329]: grok-imagine-video
+                    - generic [ref=f4e246]:
+                      - generic [ref=f4e247]: 输入 $75
+                      - generic [ref=f4e248]: 输出 $75
+                  - generic [ref=f4e249]:
+                    - button [ref=f4e330] [cursor=pointer]: 详情
+                    - button [ref=f4e331] [cursor=pointer]
+                - paragraph [ref=f4e257]: 暂无描述。
+                - generic [ref=f4e258]:
+                  - generic [ref=f4e259]:
+                    - generic [ref=f4e260]: default
+                    - generic [ref=f4e332]: 按量计费
+                  - generic [ref=f4e263]:
+                    - generic [ref=f4e264]: openai-video
+                    - generic [ref=f4e265]: openai
+                    - generic [ref=f4e266]: 1M
+    - region "Notifications alt+T"
+  - dialog "gpt-4o" [ref=f4e336]:
+    - generic [ref=f4e337]:
+      - heading "gpt-4o" [level=2]
+      - paragraph: 模型详情
+    - generic [ref=f4e339]:
+      - banner [ref=f4e340]:
+        - generic [ref=f4e341]:
+          - img "OpenAI" [ref=f4e342]
+          - heading "gpt-4o" [level=1] [ref=f4e344]
+          - button "复制模型名称" [active] [ref=f4e345] [cursor=pointer]
+        - generic [ref=f4e346]:
+          - generic [ref=f4e347]: OpenAI
+          - generic [ref=f4e348]: ·
+          - generic "按量计费" [ref=f4e349]
+      - generic [ref=f4e351]:
+        - tablist [ref=f4e352]:
+          - tab "概览" [selected] [ref=f4e353] [cursor=pointer]
+          - tab "性能" [ref=f4e355] [cursor=pointer]
+          - tab "API" [ref=f4e357] [cursor=pointer]
+        - tabpanel "概览" [ref=f4e359]:
+          - generic [ref=f4e360]:
+            - generic [ref=f4e365]:
+              - generic [ref=f4e366]: TPS
+              - generic [ref=f4e367]: —
+            - generic [ref=f4e372]:
+              - generic [ref=f4e373]: 平均延迟
+              - generic [ref=f4e374]: —
+            - generic [ref=f4e379]:
+              - generic [ref=f4e380]: 成功率
+              - generic [ref=f4e381]: —
+          - generic [ref=f4e382]:
+            - heading "定价" [level=2] [ref=f4e383]
+            - generic [ref=f4e384]:
+              - heading "基础价格" [level=2] [ref=f4e385]
+              - generic [ref=f4e386]:
+                - generic [ref=f4e387]:
+                  - generic [ref=f4e388]: 输入
+                  - generic [ref=f4e389]:
+                    - text: $2.5
+                    - generic [ref=f4e390]: / 1M
+                - generic [ref=f4e391]:
+                  - generic [ref=f4e392]: 输出
+                  - generic [ref=f4e393]:
+                    - text: $10
+                    - generic [ref=f4e394]: / 1M
+              - generic [ref=f4e397]:
+                - generic [ref=f4e398]: 缓存输入
+                - generic [ref=f4e399]:
+                  - text: $1.25
+                  - generic [ref=f4e400]: / 1M
+            - generic [ref=f4e401]:
+              - heading "按分组定价" [level=2] [ref=f4e402]
+              - generic [ref=f4e403]:
+                - generic [ref=f4e404]: 自动分组链
+                - generic [ref=f4e405]: →
+                - generic "default" [ref=f4e407]
+              - table [ref=f4e411]:
+                - rowgroup [ref=f4e412]:
+                  - row [ref=f4e413]:
+                    - columnheader "分组" [ref=f4e414]
+                    - columnheader "倍率" [ref=f4e415]
+                    - columnheader "输入" [ref=f4e416]
+                    - columnheader "输出" [ref=f4e417]
+                    - columnheader "缓存" [ref=f4e418]
+                - rowgroup [ref=f4e419]:
+                  - row [ref=f4e420]:
+                    - cell "default" [ref=f4e421]
+                    - cell "1x" [ref=f4e424]
+                    - cell "$2.5" [ref=f4e427]
+                    - cell "$10" [ref=f4e430]
+                    - cell "$1.25" [ref=f4e433]
+              - paragraph [ref=f4e437]: 价格显示单位 1M tokens
+          - generic [ref=f4e438]:
+            - heading "模型" [level=2] [ref=f4e439]
+            - generic [ref=f4e440]:
+              - generic [ref=f4e441]:
+                - generic [ref=f4e442]: 提供商
+                - generic [ref=f4e443]: OpenAI
+              - generic [ref=f4e444]:
+                - generic [ref=f4e445]: 类型
+                - generic "按量计费" [ref=f4e446]
+              - generic [ref=f4e448]:
+                - generic [ref=f4e449]: 分组
+                - generic [ref=f4e450]: default
+              - generic [ref=f4e452]:
+                - generic [ref=f4e453]: 端点
+                - generic [ref=f4e454]: openai
+    - button "Close" [ref=f4e456] [cursor=pointer]
