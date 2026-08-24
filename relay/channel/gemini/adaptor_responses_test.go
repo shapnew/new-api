@@ -61,6 +61,17 @@ func TestConvertOpenAIResponsesRequestToGeminiFunctionToolAndChoice(t *testing.T
 	assert.Equal(t, []string{"lookup"}, got.ToolConfig.FunctionCallingConfig.AllowedFunctionNames)
 }
 
+func TestConvertOpenAIResponsesRequestToGeminiImageGenerationTool(t *testing.T) {
+	got := mustConvertResponsesToGemini(t, dto.OpenAIResponsesRequest{
+		Model: "gemini-3-pro-image-preview",
+		Input: mustGeminiRawMessage(t, "Generate an image of a cute cat"),
+		Tools: mustGeminiRawMessage(t, []map[string]any{{"type": "image_generation"}}),
+	})
+
+	assert.Equal(t, []string{"TEXT", "IMAGE"}, got.GenerationConfig.ResponseModalities)
+	assert.Empty(t, got.GetTools(), "built-in image generation must not become a Gemini function tool")
+}
+
 func TestConvertOpenAIResponsesRequestToGeminiFunctionCallConversation(t *testing.T) {
 	got := mustConvertResponsesToGemini(t, dto.OpenAIResponsesRequest{
 		Model: "gemini-test",

@@ -111,6 +111,7 @@ type AliMetadata struct {
 	Watermark    *bool   `json:"watermark,omitempty"`     // 是否添加水印
 	Audio        *bool   `json:"audio,omitempty"`         // 是否添加音频
 	Seed         *int    `json:"seed,omitempty"`          // 随机数种子
+	Ratio        string  `json:"ratio,omitempty"`         // 标准 Playground 宽高比
 }
 
 // ============================
@@ -369,9 +370,18 @@ func (a *TaskAdaptor) convertToAliRequest(info *relaycommon.RelayInfo, req relay
 	if req.Size != "" {
 		// text to video size must be contained *
 		if strings.Contains(req.Model, "t2v") && !strings.Contains(req.Size, "*") {
-			return nil, fmt.Errorf("invalid size: %s, example: %s", req.Size, "1920*1080")
+			ratio := "16:9"
+			var metadata struct {
+				Ratio string `json:"ratio,omitempty"`
+			}
+			if err := taskcommon.UnmarshalMetadata(req.Metadata, &metadata); err == nil && metadata.Ratio != "" {
+				ratio = metadata.Ratio
+			}
+			aliReq.Parameters.Size = videoSizeForRatio(req.Size, ratio)
 		}
-		if strings.Contains(req.Size, "*") {
+		if strings.Contains(req.Model, "t2v") {
+			// T2V accepts pixel dimensions rather than a resolution label.
+		} else if strings.Contains(req.Size, "*") {
 			aliReq.Parameters.Size = req.Size
 		} else {
 			resolution := strings.ToUpper(req.Size)
@@ -442,6 +452,25 @@ func (a *TaskAdaptor) convertToAliRequest(info *relaycommon.RelayInfo, req relay
 	}
 
 	return aliReq, nil
+}
+
+func videoSizeForRatio(resolution, ratio string) string {
+	base := 1280
+	if strings.Contains(strings.ToLower(resolution), "1080") || strings.EqualFold(resolution, "4k") {
+		base = 1920
+	}
+	switch ratio {
+	case "9:16":
+		return fmt.Sprintf("%d*%d", base/16*9, base)
+	case "1:1":
+		return fmt.Sprintf("%d*%d", base, base)
+	case "4:3":
+		return fmt.Sprintf("%d*%d", base/3*4, base)
+	case "3:4":
+		return fmt.Sprintf("%d*%d", base, base/3*4)
+	default:
+		return fmt.Sprintf("%d*%d", base, base/16*9)
+	}
 }
 
 // EstimateBilling 根据用户请求参数计算 OtherRatios（时长、分辨率等）。

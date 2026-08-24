@@ -291,7 +291,11 @@ func migrateDB() error {
 		&SystemTask{},
 		&SystemTaskLock{},
 		&CasbinRule{},
+		&CommissionRule{},
+		&ModelProbe{},
 		&AuthzRole{},
+		&CommissionLog{},
+		&CommissionRule{},
 	)
 	if err != nil {
 		return err
@@ -302,6 +306,10 @@ func migrateDB() error {
 	if err := InitializeExternalIdentityClaims(); err != nil {
 		return err
 	}
+
+	// 初始化默认返佣规则
+	SeedCommissionRules()
+
 	if common.UsingMainDatabase(common.DatabaseTypeSQLite) {
 		if err := ensureSubscriptionPlanTableSQLite(); err != nil {
 			return err

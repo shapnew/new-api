@@ -54,7 +54,11 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, req *http.Header, info *rel
 	}
 	channel.SetupApiRequestHeader(info, c, req)
 	req.Set("Authorization", "Bearer "+info.ApiKey)
-	req.Set("Prefer", "wait")
+	if strings.HasPrefix(info.OriginModelName, "real-esrgan") {
+		req.Set("Prefer", "wait=60") // 8x 大图可能较慢
+	} else {
+		req.Set("Prefer", "wait")
+	}
 	if req.Get("Content-Type") == "" {
 		req.Set("Content-Type", "application/json")
 	}
@@ -68,15 +72,8 @@ func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInf
 	if info == nil {
 		return nil, errors.New("replicate adaptor: relay info is nil")
 	}
-	if strings.TrimSpace(request.Prompt) == "" {
-		if v := c.PostForm("prompt"); strings.TrimSpace(v) != "" {
-			request.Prompt = v
-		}
-	}
-	if strings.TrimSpace(request.Prompt) == "" {
-		return nil, errors.New("replicate adaptor: prompt is required")
-	}
 
+	// 1. 先解析 modelName
 	modelName := strings.TrimSpace(info.UpstreamModelName)
 	if modelName == "" {
 		modelName = strings.TrimSpace(request.Model)
@@ -86,6 +83,92 @@ func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInf
 	}
 	info.UpstreamModelName = modelName
 
+	// 2. 再校验 prompt（超分模型跳过）
+	if strings.TrimSpace(request.Prompt) == "" {
+		if v := c.PostForm("prompt"); strings.TrimSpace(v) != "" {
+			request.Prompt = v
+		}
+	}
+	isUpscale := strings.Contains(modelName, "esrgan") || strings.Contains(modelName, "upscale")
+	if !isUpscale && strings.TrimSpace(request.Prompt) == "" {
+		return nil, errors.New("replicate adaptor: prompt is required")
+	}
+
+	// ── Super-resolution models (real-esrgan) ──
+	if strings.HasPrefix(info.OriginModelName, "real-esrgan") {
+		inputPayload := make(map[string]any)
+
+		// Community model endpoint: owner/name:versionhash → /v1/predictions + version
+		if owner, version, ok := strings.Cut(modelName, ":"); ok && version != "" {
+			_ = owner
+			info.RequestURLPath = "/v1/predictions"
+			inputPayload["version"] = version
+		} else {
+			info.RequestURLPath = fmt.Sprintf("/v1/models/%s/predictions", modelName)
+		}
+
+		// Upload image (field name "image", not "image_prompt")
+		imageURL, err := uploadFileFromForm(c, info, "image")
+		if err != nil {
+			return nil, err
+		}
+		if imageURL == "" {
+			return nil, errors.New("replicate adaptor: image file is required for super-resolution")
+		}
+		inputPayload["image"] = imageURL
+
+		// Scale from model name suffix
+		switch {
+		case strings.HasSuffix(info.OriginModelName, "-8x"):
+			inputPayload["scale"] = 8
+		case strings.HasSuffix(info.OriginModelName, "-4x"):
+			inputPayload["scale"] = 4
+		default:
+			inputPayload["scale"] = 2
+		}
+
+		// Face enhance from form field
+		if c.PostForm("face_enhance") == "true" {
+			inputPayload["face_enhance"] = true
+		}
+
+		// Extra fields passthrough
+		if len(request.ExtraFields) > 0 {
+			var extra map[string]any
+			if err := common.Unmarshal(request.ExtraFields, &extra); err != nil {
+				return nil, fmt.Errorf("replicate adaptor: failed to decode extra_fields: %w", err)
+			}
+			for key, val := range extra {
+				inputPayload[key] = val
+			}
+		}
+		for key, raw := range request.Extra {
+			if strings.EqualFold(key, "input") {
+				var extraInput map[string]any
+				if err := common.Unmarshal(raw, &extraInput); err != nil {
+					return nil, fmt.Errorf("replicate adaptor: failed to decode extra input: %w", err)
+				}
+				for k, v := range extraInput {
+					inputPayload[k] = v
+				}
+				continue
+			}
+			if raw == nil {
+				continue
+			}
+			var val any
+			if err := common.Unmarshal(raw, &val); err != nil {
+				return nil, fmt.Errorf("replicate adaptor: failed to decode extra field %s: %w", key, err)
+			}
+			inputPayload[key] = val
+		}
+
+		return map[string]any{
+			"input": inputPayload,
+		}, nil
+	}
+
+	// ── FLUX image generation (existing logic) ──
 	info.RequestURLPath = fmt.Sprintf("/v1/models/%s/predictions", modelName)
 
 	inputPayload := make(map[string]any)
@@ -191,22 +274,58 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 		return nil, types.NewError(fmt.Errorf("replicate adaptor: failed to decode response: %w", err), types.ErrorCodeBadResponseBody)
 	}
 
-	if prediction.Error != nil {
-		errMsg := prediction.Error.Message
-		if errMsg == "" {
-			errMsg = prediction.Error.Detail
+	if len(prediction.Error) > 0 {
+		// Try string first
+		var errStr string
+		if json.Unmarshal(prediction.Error, &errStr) == nil && errStr != "" {
+			return nil, types.NewError(errors.New(errStr), types.ErrorCodeBadResponse)
 		}
-		if errMsg == "" {
-			errMsg = prediction.Error.Code
+		// Try struct
+		var pe PredictionError
+		if json.Unmarshal(prediction.Error, &pe) == nil {
+			errMsg := pe.Message
+			if errMsg == "" {
+				errMsg = pe.Detail
+			}
+			if errMsg == "" {
+				errMsg = pe.Code
+			}
+			if errMsg != "" {
+				return nil, types.NewError(errors.New(errMsg), types.ErrorCodeBadResponse)
+			}
 		}
-		if errMsg == "" {
-			errMsg = "replicate adaptor: prediction error"
-		}
-		return nil, types.NewError(errors.New(errMsg), types.ErrorCodeBadResponse)
+		return nil, types.NewError(errors.New("replicate adaptor: prediction error"), types.ErrorCodeBadResponse)
 	}
 
 	if prediction.Status != "" && !strings.EqualFold(prediction.Status, "succeeded") {
 		return nil, types.NewError(fmt.Errorf("replicate adaptor: prediction status %q", prediction.Status), types.ErrorCodeBadResponse)
+	}
+
+	// ── Embedding response ──
+	if info.RelayMode == relayconstant.RelayModeEmbeddings {
+		embedding, err := extractEmbeddingVector(prediction.Output)
+		if err != nil {
+			return nil, types.NewError(fmt.Errorf("replicate adaptor: %w", err), types.ErrorCodeBadResponseBody)
+		}
+
+		resp := dto.EmbeddingResponse{
+			Object: "list",
+			Data: []dto.EmbeddingResponseItem{{
+				Object:    "embedding",
+				Index:     0,
+				Embedding: embedding,
+			}},
+			Model: info.UpstreamModelName,
+			Usage: dto.Usage{PromptTokens: 0, CompletionTokens: 0, TotalTokens: 0},
+		}
+		respBytes, err := common.Marshal(resp)
+		if err != nil {
+			return nil, types.NewError(fmt.Errorf("replicate adaptor: encode embedding response: %w", err), types.ErrorCodeBadResponseBody)
+		}
+		c.Writer.Header().Set("Content-Type", "application/json")
+		c.Writer.WriteHeader(http.StatusOK)
+		_, _ = c.Writer.Write(respBytes)
+		return &dto.Usage{}, nil
 	}
 
 	var urls []string
@@ -297,6 +416,44 @@ func (a *Adaptor) GetModelList() []string {
 
 func (a *Adaptor) GetChannelName() string {
 	return ChannelName
+}
+
+// extractEmbeddingVector pulls a flat []float64 from Replicate's prediction output.
+// Handles: [0.1, 0.2, ...]  or  [[0.1, 0.2, ...]]
+func extractEmbeddingVector(output any) ([]float64, error) {
+	switch v := output.(type) {
+	case []any:
+		if len(v) == 0 {
+			return nil, errors.New("empty embedding output")
+		}
+		// Flat: [0.1, 0.2, ...]
+		if _, ok := v[0].(float64); ok {
+			result := make([]float64, len(v))
+			for i, item := range v {
+				f, ok := item.(float64)
+				if !ok {
+					return nil, fmt.Errorf("non-numeric embedding element at index %d", i)
+				}
+				result[i] = f
+			}
+			return result, nil
+		}
+		// Nested: [[0.1, 0.2, ...]]
+		if inner, ok := v[0].([]any); ok {
+			result := make([]float64, len(inner))
+			for i, item := range inner {
+				f, ok := item.(float64)
+				if !ok {
+					return nil, fmt.Errorf("non-numeric embedding element at index %d", i)
+				}
+				result[i] = f
+			}
+			return result, nil
+		}
+		return nil, fmt.Errorf("unexpected embedding output element type: %T", v[0])
+	default:
+		return nil, fmt.Errorf("unexpected embedding output type: %T", output)
+	}
 }
 
 func downloadImagesToBase64(urls []string) ([]string, error) {
@@ -436,6 +593,10 @@ func uploadFileFromForm(c *gin.Context, info *relaycommon.RelayInfo, fieldCandid
 		return "", nil
 	}
 
+	if fileHeader.Size > 10<<20 {
+		return "", fmt.Errorf("replicate adaptor: image file too large: %d bytes (max 10MB)", fileHeader.Size)
+	}
+
 	file, err := fileHeader.Open()
 	if err != nil {
 		return "", fmt.Errorf("replicate adaptor: failed to open image file: %w", err)
@@ -510,8 +671,79 @@ func (a *Adaptor) ConvertRerankRequest(*gin.Context, int, dto.RerankRequest) (an
 	return nil, errors.New("replicate adaptor: ConvertRerankRequest is not implemented")
 }
 
-func (a *Adaptor) ConvertEmbeddingRequest(*gin.Context, *relaycommon.RelayInfo, dto.EmbeddingRequest) (any, error) {
-	return nil, errors.New("replicate adaptor: ConvertEmbeddingRequest is not implemented")
+func (a *Adaptor) ConvertEmbeddingRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.EmbeddingRequest) (any, error) {
+	if info == nil {
+		return nil, errors.New("replicate adaptor: relay info is nil")
+	}
+
+	// 1. Resolve model name and strip vendor prefix (e.g. "aliyun/qwen3-vl-embedding" → "qwen3-vl-embedding")
+	modelName := strings.TrimSpace(info.UpstreamModelName)
+	if modelName == "" {
+		modelName = strings.TrimSpace(request.Model)
+	}
+	if modelName == "" {
+		return nil, errors.New("replicate adaptor: model is required for embedding")
+	}
+	if idx := strings.Index(modelName, "/"); idx >= 0 {
+		modelName = modelName[idx+1:]
+	}
+	info.UpstreamModelName = modelName
+
+	// 2. Set prediction endpoint
+	info.RequestURLPath = fmt.Sprintf("/v1/models/%s/predictions", modelName)
+
+	// 3. Convert input format:
+	//    string          → {"contents": [{"text": "..."}]}
+	//    []string        → {"contents": [{"text": "..."}, ...]}
+	//    []contentObject → {"contents": [...]}   (pass through)
+	contents, err := normalizeEmbeddingInput(request.Input)
+	if err != nil {
+		return nil, fmt.Errorf("replicate adaptor: invalid input: %w", err)
+	}
+
+	payload := map[string]any{
+		"input": map[string]any{
+			"contents": contents,
+		},
+	}
+	return payload, nil
+}
+
+// normalizeEmbeddingInput converts various input shapes into the
+// [{"text":"..."}] array that Replicate embedding models expect inside "contents".
+func normalizeEmbeddingInput(input any) ([]any, error) {
+	if input == nil {
+		return nil, errors.New("input is required")
+	}
+
+	switch v := input.(type) {
+	case string:
+		return []any{map[string]any{"text": v}}, nil
+
+	case []any:
+		if len(v) == 0 {
+			return nil, errors.New("input is empty")
+		}
+		// Check if elements are already content objects (map with "text" key)
+		if m, ok := v[0].(map[string]any); ok {
+			if _, hasText := m["text"]; hasText {
+				return v, nil
+			}
+		}
+		// Elements are plain strings → wrap each as {"text": s}
+		result := make([]any, 0, len(v))
+		for _, item := range v {
+			if s, ok := item.(string); ok {
+				result = append(result, map[string]any{"text": s})
+			} else {
+				return nil, fmt.Errorf("unsupported input element type: %T", item)
+			}
+		}
+		return result, nil
+
+	default:
+		return nil, fmt.Errorf("unsupported input type: %T", input)
+	}
 }
 
 func (a *Adaptor) ConvertAudioRequest(*gin.Context, *relaycommon.RelayInfo, dto.AudioRequest) (io.Reader, error) {

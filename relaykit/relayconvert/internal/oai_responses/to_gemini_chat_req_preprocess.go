@@ -56,6 +56,25 @@ func filterGeminiResponsesTools(raw []byte) ([]byte, error) {
 	return kitutil.Marshal(filtered)
 }
 
+// HasImageGenerationTool reports whether the request asks for the native
+// Responses image-generation tool. Gemini exposes this capability through
+// response modalities rather than a function declaration.
+func HasImageGenerationTool(raw []byte) bool {
+	if !geminiRawJSONPresent(raw) || kitutil.GetJsonType(raw) != "array" {
+		return false
+	}
+	var tools []map[string]any
+	if err := kitutil.Unmarshal(raw, &tools); err != nil {
+		return false
+	}
+	for _, tool := range tools {
+		if strings.TrimSpace(kitutil.Interface2String(tool["type"])) == "image_generation" {
+			return true
+		}
+	}
+	return false
+}
+
 func filterGeminiResponsesInput(raw []byte) ([]byte, error) {
 	if !geminiRawJSONPresent(raw) || kitutil.GetJsonType(raw) != "array" {
 		return raw, nil

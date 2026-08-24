@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { EXCLUDED_GROUPS, FILTER_ALL, QUOTA_TYPE_VALUES } from '../constants'
-import type { PricingModel } from '../types'
+import type { PricingModel, RatioOverrideConfig } from '../types'
 
 // ----------------------------------------------------------------------------
 // Model Helper Utilities
@@ -48,6 +48,90 @@ export function getConfiguredGroupRatio(
 ): number {
   const ratio = groupRatio[group]
   return typeof ratio === 'number' && Number.isFinite(ratio) ? ratio : 1
+}
+
+export function resolveModelRatioOverride(
+  config: RatioOverrideConfig | null | undefined,
+  modelName: string
+): number {
+  return findModelRatioOverride(config, modelName) ?? 1
+}
+
+export type UserPricingRatioSource = 'group' | 'direct' | 'tier'
+
+export type UserPricingRatioResolution = {
+  ratio: number
+  source: UserPricingRatioSource
+}
+
+function findModelRatioOverride(
+  config: RatioOverrideConfig | null | undefined,
+  modelName: string
+): number | undefined {
+  const exact = config?.models?.[modelName]
+  if (typeof exact === 'number' && Number.isFinite(exact) && exact > 0) {
+    return exact
+  }
+
+  let longestPrefix = -1
+  let prefixRatio = 0
+  for (const [pattern, ratio] of Object.entries(config?.models ?? {})) {
+    if (
+      !pattern.endsWith('*') ||
+      typeof ratio !== 'number' ||
+      !Number.isFinite(ratio) ||
+      ratio <= 0
+    ) {
+      continue
+    }
+    const prefix = pattern.slice(0, -1)
+    if (modelName.startsWith(prefix) && prefix.length > longestPrefix) {
+      longestPrefix = prefix.length
+      prefixRatio = ratio
+    }
+  }
+  if (prefixRatio > 0) return prefixRatio
+
+  const fallback = config?.default
+  return typeof fallback === 'number' && Number.isFinite(fallback) && fallback > 0
+    ? fallback
+    : undefined
+}
+
+/**
+ * Resolve the final effective ratio exactly as the backend does.
+ *
+ * All configured candidates (group ratio G, direct personal ratio D,
+ * tier ratio T) are collected and the minimum wins. No candidates are
+ * multiplied together. E = min(G, D, T).
+ */
+export function resolveUserPricingRatio(
+  groupRatio: number,
+  customConfig: RatioOverrideConfig | null | undefined,
+  tierConfig: RatioOverrideConfig | null | undefined,
+  modelName: string
+): UserPricingRatioResolution {
+  const candidates: Array<{ ratio: number; source: UserPricingRatioSource }> = [
+    { ratio: groupRatio, source: 'group' },
+  ]
+
+  const customRatio = findModelRatioOverride(customConfig, modelName)
+  if (customRatio !== undefined) {
+    candidates.push({ ratio: customRatio, source: 'direct' })
+  }
+
+  const tierRatio = findModelRatioOverride(tierConfig, modelName)
+  if (tierRatio !== undefined) {
+    candidates.push({ ratio: tierRatio, source: 'tier' })
+  }
+
+  let best = candidates[0]
+  for (const c of candidates.slice(1)) {
+    if (c.ratio < best.ratio) {
+      best = c
+    }
+  }
+  return best
 }
 
 /**

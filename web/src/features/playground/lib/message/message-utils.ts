@@ -29,7 +29,9 @@ import type {
 /**
  * Create a new message version
  */
-export function createMessageVersion(content: string): MessageVersion {
+export function createMessageVersion(
+  content: string | ContentPart[]
+): MessageVersion {
   return {
     id: nanoid(),
     content,
@@ -47,7 +49,7 @@ export function getCurrentVersion(message: Message): MessageVersion {
  * Get displayable content from the current message version.
  */
 export function getMessageContent(message: Message): string {
-  return getCurrentVersion(message).content
+  return getTextContent(getCurrentVersion(message).content)
 }
 
 /**
@@ -62,7 +64,7 @@ export function hasMessageContent(message: Message): boolean {
  */
 export function updateCurrentVersionContent(
   message: Message,
-  content: string
+  content: string | ContentPart[]
 ): Message {
   const currentVersion = getCurrentVersion(message)
   return {
@@ -75,7 +77,7 @@ export function updateCurrentVersionContent(
  * Create a user message
  */
 export function createUserMessage(
-  content: string,
+  content: string | ContentPart[],
   createdAt: number = Date.now()
 ): Message {
   return {

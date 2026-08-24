@@ -25,7 +25,9 @@ import {
   Key,
   LayoutDashboard,
   ListTodo,
+  HandCoins,
   MessageSquare,
+  Network,
   Radio,
   ServerCog,
   Settings,
@@ -36,7 +38,8 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { type SidebarData } from '@/components/layout/types'
+import type { SidebarData } from '@/components/layout/types'
+import { useCommissionConfig } from '@/features/commission/hooks'
 import { ROLE } from '@/lib/roles'
 
 /**
@@ -47,6 +50,7 @@ import { ROLE } from '@/lib/roles'
  */
 export function useSidebarData(): SidebarData {
   const { t } = useTranslation()
+  const { commissionEnabled } = useCommissionConfig()
 
   return {
     navGroups: [
@@ -108,6 +112,15 @@ export function useSidebarData(): SidebarData {
             url: '/wallet',
             icon: Wallet,
           },
+          ...(commissionEnabled
+            ? [
+                {
+                  title: t('Commission Center'),
+                  url: '/commission',
+                  icon: HandCoins,
+                },
+              ]
+            : []),
           {
             title: t('Profile'),
             url: '/profile',
@@ -128,6 +141,12 @@ export function useSidebarData(): SidebarData {
             title: t('Models'),
             url: '/models/metadata',
             icon: Box,
+          },
+          {
+            title: t('Model Endpoint Mapping'),
+            url: '/system-settings/models/model-endpoint-rules',
+            icon: Network,
+            requiredRole: ROLE.SUPER_ADMIN,
           },
           {
             title: t('Users'),

@@ -67,6 +67,27 @@ func TestGeminiResponsesHandlerReturnsOpenAIResponsesJSON(t *testing.T) {
 	assert.NotContains(t, got, `"candidates"`)
 }
 
+func TestGeminiResponsesHandlerReturnsNativeImageGenerationCall(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
+	c.Set(common.RequestIdKey, "gemini-image-responses-test")
+	payload := dto.GeminiChatResponse{Candidates: []dto.GeminiChatCandidate{{Content: dto.GeminiChatContent{
+		Role: "model",
+		Parts: []dto.GeminiPart{{Text: "Here is your cat."}, {InlineData: &dto.GeminiInlineData{MimeType: "image/png", Data: "aW1hZ2U="}}},
+	}}}}
+	body, err := common.Marshal(payload)
+	require.NoError(t, err)
+	_, newAPIError := GeminiResponsesHandler(c, newGeminiResponsesRelayInfo(false), &http.Response{Body: io.NopCloser(bytes.NewReader(body))})
+	require.Nil(t, newAPIError)
+	got := recorder.Body.String()
+	assert.Contains(t, got, `"type":"image_generation_call"`)
+	assert.Contains(t, got, `"result":"aW1hZ2U="`)
+	assert.Contains(t, got, `"text":"Here is your cat."`)
+	assert.NotContains(t, got, `data:image/png;base64`)
+}
+
 func TestGeminiResponsesHandlerClosesBodyOnReadError(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	recorder := httptest.NewRecorder()

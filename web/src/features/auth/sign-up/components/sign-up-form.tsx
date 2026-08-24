@@ -343,6 +343,11 @@ export function SignUpForm({
                 {verificationCodeAction}
               </Button>
             </div>
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'If you do not receive the verification email, check your spam or junk folder.'
+              )}
+            </p>
           </>
         )}
 

@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FoxAPI 画布工作台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#faf9f5;--bg-card:#fff;--text:#2c2c2c;--text-sub:#666;--text-muted:#999;
+  --border:#e5e2dc;--fill:#f0eeea;--accent:#d97757;--accent-hover:#c4623f;
+  --shadow:0 2px 12px rgba(0,0,0,.08);--radius:16px;
+}
+body[data-theme="aurora"]{
+  --bg:#07080d;--bg-card:rgba(255,255,255,.05);--text:#eef0f7;--text-sub:#9298ad;--text-muted:#6c7286;
+  --border:rgba(255,255,255,.10);--fill:rgba(255,255,255,.06);--accent:#a78bfa;--accent-hover:#b9a3ff;
+  --shadow:0 30px 80px -28px rgba(0,0,0,.7);--radius:18px;
+}
+body[data-theme="atelier"]{
+  --bg:#f6f3ec;--bg-card:#fffdf8;--text:#23201b;--text-sub:#7a7264;--text-muted:#a99f8e;
+  --border:#e7e0d3;--fill:#f0ece2;--accent:#c0573a;--accent-hover:#a8462d;
+  --shadow:0 18px 50px -30px rgba(60,45,30,.4);--radius:16px;
+}
+body[data-theme="noir"]{
+  --bg:#13110d;--bg-card:#1c1812;--text:#efe7d7;--text-sub:#9a8f7b;--text-muted:#6f6657;
+  --border:rgba(239,231,215,.13);--fill:#211c15;--accent:#cda35f;--accent-hover:#dcb777;
+  --shadow:0 24px 60px -34px rgba(0,0,0,.7);--radius:5px;
+}
+body[data-theme="mono"]{
+  --bg:#0a0b0d;--bg-card:#101216;--text:#dfe3e8;--text-sub:#737b86;--text-muted:#566069;
+  --border:#23262d;--fill:#15181d;--accent:#c6ff3d;--accent-hover:#d4ff66;
+  --shadow:none;--radius:0px;
+}
+body[data-theme="grid"]{
+  --bg:#f1efe6;--bg-card:#ffffff;--text:#16140e;--text-sub:#5f5b50;--text-muted:#9a9384;
+  --border:#16140e;--fill:#eceae0;--accent:#e23b22;--accent-hover:#c22f18;
+  --shadow:0 18px 50px -34px rgba(0,0,0,.3);--radius:0px;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+button{font-family:inherit}
+a{color:var(--accent);text-decoration:none}
+
+/* 顶栏 */
+.topbar{position:fixed;top:0;left:0;right:0;height:52px;background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:50}
+.topbar .logo{font-size:15px;font-weight:700;color:var(--accent);white-space:nowrap}
+.topbar .logo span{color:var(--text-sub);font-weight:400;font-size:12px;margin-left:6px}
+.topbar .right{display:flex;align-items:center;gap:8px}
+.tb-btn{background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;color:var(--text-sub);cursor:pointer;white-space:nowrap}
+.tb-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* 画布容器 */
+#stageWrap{position:fixed;top:52px;left:0;right:272px;bottom:0;background:var(--fill);overflow:hidden;touch-action:none}
+/* 右侧对象面板 */
+#objpanel{position:fixed;top:52px;right:0;bottom:0;width:272px;z-index:38;background:var(--bg-card);border-left:1px solid var(--border);display:flex;flex-direction:column}
+#objpanel .oh{padding:12px 14px;font-size:13px;font-weight:600;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+#objpanel .oh .c{margin-left:auto;font-size:11px;color:var(--text-muted);border:1px solid var(--border);border-radius:99px;padding:1px 8px;font-family:monospace}
+#objlist{flex:1;overflow:auto;padding:8px}
+#objlist:empty::after{content:'用左侧工具加图片 / 文字 / 重绘后,会逐条显示在这里。点 🔒 固定可防止误移。';display:block;color:var(--text-muted);font-size:12px;line-height:1.7;padding:18px 8px;text-align:center}
+.orow{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid var(--border);background:var(--fill);border-radius:10px;margin-bottom:7px;cursor:pointer}
+.orow:hover{border-color:var(--accent)}
+.orow.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.orow.locked{opacity:.62}
+.orow.gen{border-color:var(--accent);cursor:default}
+.orow .ic{font-size:15px;flex:none}
+.orow .lb{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.orow.gen .lb{white-space:normal}
+.orow .lb small{color:var(--text-muted);font-family:monospace;font-size:10px}
+.orow .pin,.orow .del{flex:none;width:26px;height:26px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-sub);border-radius:7px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+.orow.locked .pin{background:var(--accent);border-color:var(--accent);color:#fff}
+.orow .del:hover{color:#e23b3b;border-color:#e23b3b}
+.mini-bar{height:5px;border-radius:99px;background:var(--border);overflow:hidden;margin-top:6px}
+.mini-bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.ospin{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:ospin .8s linear infinite;vertical-align:middle}
+@keyframes ospin{to{transform:rotate(360deg)}}
+.genbox{padding:12px 14px;border-top:1px solid var(--border);background:var(--fill)}
+.gen-status{font-size:11.5px;color:var(--text-sub);margin-bottom:8px;font-family:monospace}
+.gen-btn{width:100%;font-weight:600;font-size:14px;color:#fff;background:var(--accent);border:0;border-radius:10px;padding:11px;cursor:pointer}
+.gen-btn:hover{filter:brightness(1.06)}
+@media(max-width:760px){#objpanel{display:none}#stageWrap{right:0}}
+
+/* 左侧工具坞 */
+.dock{position:fixed;top:64px;left:12px;z-index:40;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 80px);overflow:auto}
+.dock .tool{width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--fill);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .15s}
+.dock .tool:hover{border-color:var(--accent);color:var(--accent)}
+.dock .tool.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dock .sep{height:1px;background:var(--border);margin:2px 0}
+.dock input[type=color]{width:40px;height:32px;border:1px solid var(--border);border-radius:8px;padding:2px;cursor:pointer;background:var(--fill)}
+.dock input[type=range]{width:40px;accent-color:var(--accent)}
+.dock .lbl{font-size:9px;color:var(--text-muted);text-align:center}
+
+/* 生成面板 */
+.genpanel{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:45;width:min(560px,calc(100vw - 24px));background:var(--bg-card);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.18);padding:14px;display:none}
+.genpanel.active{display:block;animation:slideUp .2s ease}
+@keyframes slideUp{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+/* 自定义滚动条 */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent;border-radius:4px}
+::-webkit-scrollbar-thumb{background:rgba(128,128,128,0.3);border-radius:4px;transition:background 0.2s}
+::-webkit-scrollbar-thumb:hover{background:rgba(128,128,128,0.5)}
+::-webkit-scrollbar-corner{background:transparent}
+/* 优化滚动性能 */
+.smooth-scroll{scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.genpanel .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.genpanel textarea{width:100%;min-height:54px;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:14px;color:var(--text);background:var(--fill);resize:vertical;outline:none;font-family:inherit;margin-bottom:8px}
+.genpanel textarea:focus{border-color:var(--accent)}
+.mode-pills{display:flex;gap:6px}
+.mode-pill{border:1px solid var(--border);background:var(--fill);border-radius:18px;padding:6px 12px;font-size:12px;color:var(--text-sub);cursor:pointer}
+.mode-pill.active{border-color:var(--accent);color:var(--accent);background:rgba(217,119,87,.1);font-weight:600}
+.genpanel .spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:10px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--text-sub);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--fill)}
+.gp-hint{font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.5}
+
+/* 任务条 */
+.taskstrip{display:none}  /* 进度已移入右侧对象面板 */
+.tcard{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:8px;font-size:12px;color:var(--text-sub)}
+.tcard.done{border-color:#4caf50}
+.tcard.failed{border-color:#f44336}
+.tcard .bar{height:5px;background:var(--fill);border-radius:3px;overflow:hidden;margin-top:6px}
+.tcard .bar > div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-hover));transition:width 1.5s linear}
+.tcard .bar > div.done{background:#4caf50}
+
+.prompt-row{display:flex;align-items:center;gap:4px;margin:4px 0;font-size:11px}.prompt-preview{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);cursor:help;max-width:120px}.copy-prompt,.reuse-prompt{background:none;border:1px solid var(--border);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;transition:all .2s}.copy-prompt:hover,.reuse-prompt:hover{background:var(--fill);border-color:var(--accent)}
+/* Key 横幅 */
+.keybar{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:60;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:12px;display:none;align-items:center;gap:8px;max-width:calc(100vw - 24px)}
+.keybar.active{display:flex}
+.keybar input{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;background:var(--fill);color:var(--text);outline:none;font-family:monospace;width:260px;max-width:50vw}
+
+/* 提示 / 预览 */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(80px);background:#333;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:90;transition:transform .3s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.previewModal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:80;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:16px}
+.previewModal.active{display:flex}
+.previewModal img{max-width:90vw;max-height:70vh;border-radius:8px;background:#fff}
+.previewModal .pm-row{display:flex;gap:10px}
+.hintbar{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:6px 14px;border-radius:20px;pointer-events:none;opacity:0;transition:opacity .3s}
+.hintbar.show{opacity:1}
+@media(max-width:640px){
+  .dock{top:auto;bottom:12px;left:50%;transform:translateX(-50%);flex-direction:row;max-width:calc(100vw - 24px);overflow-x:auto}
+  .dock .lbl{display:none}
+  .dock input[type=range]{width:54px}
+  .taskstrip{width:150px;bottom:84px}
+  .genpanel{bottom:84px}
+}
+/* 笔刷/文字粗细弹出面板 */
+.size-btn{flex-direction:column;gap:0;font-size:10px;line-height:1.05}
+.size-val{font-size:11px;font-weight:700;color:var(--accent)}
+.size-pop{position:fixed;z-index:55;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:12px;display:none;width:240px}
+.size-pop.active{display:block}
+.size-pop-title{font-size:12px;color:var(--text-sub);margin-bottom:8px}
+.size-pop-row{display:flex;align-items:center;gap:10px}
+.size-pop-row input[type=range]{flex:1;height:24px;accent-color:var(--accent)}
+.size-pop-row input[type=number]{width:58px;border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:14px;background:var(--fill);color:var(--text);outline:none}
+.size-presets{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.size-presets button{flex:1;min-width:42px;border:1px solid var(--border);background:var(--fill);border-radius:8px;padding:6px;font-size:12px;color:var(--text-sub);cursor:pointer}
+.size-presets button:hover{border-color:var(--accent);color:var(--accent)}
+.color-btn{padding:0}
+.color-swatch{width:24px;height:24px;border-radius:6px;border:2px solid var(--border);display:block;background:#222222}
+.color-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.color-grid button{width:100%;aspect-ratio:1;border-radius:6px;border:1px solid rgba(128,128,128,.35);cursor:pointer;padding:0}
+.color-grid button:hover{outline:2px solid var(--accent);outline-offset:1px}
+
+/* 主题菜单 */
+.theme-menu{position:relative;display:inline-block}
+.theme-btn{background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;color:var(--text-sub);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+.theme-dropdown{position:absolute;top:100%;right:0;margin-top:4px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.2);padding:6px;min-width:180px;z-index:100;display:none}
+.theme-dropdown.open{display:block}
+.theme-option{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text-sub);transition:all .15s}
+.theme-option:hover{background:var(--fill);color:var(--text)}
+.theme-option.active{color:var(--accent);font-weight:600}
+.theme-swatch{width:16px;height:16px;border-radius:4px;border:1px solid var(--border)}
+</style>
+</head>
+<body data-theme="aurora">
+
+<div class="topbar">
+  <div class="logo">🦊 FoxAPI <span>画布工作台</span></div>
+  <div class="right">
+        <div class="theme-menu">
+          <button class="theme-btn" onclick="event.stopPropagation();document.querySelector('.theme-dropdown').classList.toggle('open')">🎨 风格</button>
+          <div class="theme-dropdown">
+            <div class="theme-option active" data-t="aurora" onclick="setTheme('aurora')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#7c5cff,#38e8ff)"></span>
+              Aurora · 深色专业
+            </div>
+            <div class="theme-option" data-t="atelier" onclick="setTheme('atelier')">
+              <span class="theme-swatch" style="background:#c0573a"></span>
+              Atelier · 高级浅色
+            </div>
+            <div class="theme-option" data-t="noir" onclick="setTheme('noir')">
+              <span class="theme-swatch" style="background:#cda35f"></span>
+              Noir · 暗夜杂志
+            </div>
+            <div class="theme-option" data-t="mono" onclick="setTheme('mono')">
+              <span class="theme-swatch" style="background:#c6ff3d"></span>
+              Mono · 终端极客
+            </div>
+            <div class="theme-option" data-t="grid" onclick="setTheme('grid')">
+              <span class="theme-swatch" style="background:#e23b22"></span>
+              Grid · 瑞士网格
+            </div>
+          </div>
+        </div>
+
+    <button class="tb-btn" onclick="exportCanvas()" title="导出整张画布为透明底 PNG">⬇️ 导出</button>
+    <button class="tb-btn" onclick="fitView()" title="适应屏幕">⤢ 适应</button>
+    <button class="tb-btn" onclick="toggleKey()">🔑 Key</button>
+    <button class="tb-btn" onclick="showHelp()">❓</button>
+    <a class="tb-btn" href="./" title="返回简单模式">← 简单模式</a>
+  </div>
+</div>
+
+<div class="keybar" id="keybar">
+  <span style="font-size:13px">🔑</span>
+  <input type="password" id="keyInput" placeholder="输入 FoxAPI Key（sk-...）" />
+  <button class="btn btn-primary" style="padding:8px 14px;font-size:13px" onclick="saveKey()">保存</button>
+</div>
+
+<div id="stageWrap"></div>
+
+<div class="dock" id="dock">
+  <button class="tool active" id="tool-select" onclick="setTool('select')" title="选择/移动（拖空白处平移画布）">✋</button>
+  <button class="tool" id="tool-draw" onclick="setTool('draw')" title="画笔（画草图）">✏️</button>
+  <button class="tool" id="tool-mask" onclick="setTool('mask')" title="标记重绘区（红色，配合局部重绘）">🩹</button>
+  <button class="tool" id="tool-region" onclick="setTool('region')" title="框选生成区域">🔲</button>
+  <button class="tool" id="tool-annotate" onclick="setTool('annotate')" title="标注工具：点击图片添加修改意见">📌</button>
+  <button class="tool" id="tool-text" onclick="setTool('text')" title="文字标注（点击落字，双击编辑）">🅣</button>
+  <div class="sep"></div>
+  <button class="tool color-btn" id="colorBtn" onclick="toggleColorPop(event)" title="画笔/文字颜色（点开选色）"><span class="color-swatch" id="colorSwatch"></span></button>
+  <button class="tool size-btn" id="sizeBtn" onclick="toggleSizePop(event)" title="画笔/文字粗细（点开调节）">✏️<span class="size-val" id="brushLbl">6</span></button>
+  <div class="sep"></div>
+  <button class="tool" onclick="document.getElementById('fileInput').click()" title="上传图片">🖼️</button>
+  <button class="tool" onclick="undo()" title="撤销 (Ctrl+Z)">↩️</button>
+  <button class="tool" onclick="deleteSelected()" title="删除选中">🗑️</button>
+  <div class="sep"></div>
+  <button class="tool" onclick="clearSketch()" title="清空草图" style="font-size:13px">清草</button>
+  <button class="tool" onclick="clearMask()" title="清空重绘标记" style="font-size:13px">清标</button>
+  <div class="sep"></div>
+  <button class="tool" onclick="toggleTextKind()" title="选中文字：批注/画面 切换" style="font-size:12px">批/画</button>
+  <button class="tool" onclick="groupSel()" title="编组(多选后,移动时一起动)" style="font-size:12px">编组</button>
+  <button class="tool" onclick="ungroupSel()" title="解组" style="font-size:12px">解组</button>
+  <button class="tool active" id="lockBtn" onclick="toggleLock()" title="锁定:拖动/缩放图片时,其上的红色蒙版一起跟随(默认开)">🔗</button>
+  <button class="tool" onclick="openHelp()" title="快捷键 (按 ?)" style="font-size:14px">⌨️</button>
+  <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" multiple style="display:none" />
+</div>
+
+<div class="size-pop" id="sizePop">
+  <div class="size-pop-title">画笔 / 文字粗细</div>
+  <div class="size-pop-row">
+    <input type="range" id="brushSize" min="1" max="100" value="6" />
+    <input type="number" id="brushSizeNum" min="1" max="100" value="6" />
+  </div>
+  <div class="size-presets">
+    <button onclick="setBrushSize(2)">细 2</button>
+    <button onclick="setBrushSize(6)">6</button>
+    <button onclick="setBrushSize(12)">12</button>
+    <button onclick="setBrushSize(24)">24</button>
+    <button onclick="setBrushSize(48)">粗 48</button>
+  </div>
+</div>
+
+<div class="size-pop" id="colorPop">
+  <div class="size-pop-title">画笔 / 文字颜色</div>
+  <div class="color-grid">
+    <button style="background:#000000" onclick="setBrushColor('#000000')" title="黑"></button>
+    <button style="background:#ffffff" onclick="setBrushColor('#ffffff')" title="白"></button>
+    <button style="background:#9aa0a6" onclick="setBrushColor('#9aa0a6')" title="灰"></button>
+    <button style="background:#e23b3b" onclick="setBrushColor('#e23b3b')" title="红"></button>
+    <button style="background:#f08a24" onclick="setBrushColor('#f08a24')" title="橙"></button>
+    <button style="background:#f5c518" onclick="setBrushColor('#f5c518')" title="黄"></button>
+    <button style="background:#3bb24a" onclick="setBrushColor('#3bb24a')" title="绿"></button>
+    <button style="background:#1fa6a6" onclick="setBrushColor('#1fa6a6')" title="青"></button>
+    <button style="background:#2f6fe0" onclick="setBrushColor('#2f6fe0')" title="蓝"></button>
+    <button style="background:#8a4fd1" onclick="setBrushColor('#8a4fd1')" title="紫"></button>
+    <button style="background:#e95fa6" onclick="setBrushColor('#e95fa6')" title="粉"></button>
+    <button style="background:#8a5a2b" onclick="setBrushColor('#8a5a2b')" title="棕"></button>
+    <button style="background:#d97757" onclick="setBrushColor('#d97757')" title="主题色"></button>
+    <button style="background:#1e1e22" onclick="setBrushColor('#1e1e22')" title="近黑"></button>
+  </div>
+  <div class="size-pop-row" style="margin-top:10px">
+    <span style="font-size:12px;color:var(--text-sub)">自定义</span>
+    <input type="color" id="brushColor" value="#222222" />
+    <span id="colorHex" style="font-size:12px;color:var(--text-sub);font-family:monospace">#222222</span>
+  </div>
+</div>
+
+<div class="genpanel" id="genpanel">
+  <textarea id="genPrompt" placeholder="描述这个区域要生成/重绘的内容，例如：一只戴墨镜的柴犬，电影感光线"></textarea>
+  <div class="row">
+    <div class="mode-pills">
+      <button class="mode-pill active" id="mode-gen" onclick="setGenMode('generate')" title="忽略选区已有内容，直接文字生图">✨ 文生图</button>
+      <button class="mode-pill" id="mode-edit" onclick="setGenMode('edit')" title="用选区现有画面 + 红色标记做局部重绘">🎨 局部重绘</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost" onclick="cancelRegion()">取消</button>
+    <button class="btn btn-primary" id="genBtn" onclick="runGenerate()">生成</button>
+  </div>
+  <div class="gp-hint" id="gpHint">框选区域已就绪。文生图：在选区内生成新图。局部重绘：用 🩹 标记要修改的部位（不标则整块重绘）。</div>
+</div>
+
+<div class="taskstrip" id="taskstrip"></div>
+
+<div class="previewModal" id="previewModal">
+  <img id="previewImg" />
+  <div class="pm-row">
+    <button class="btn btn-ghost" onclick="closePreview()">关闭</button>
+  </div>
+</div>
+
+<div class="hintbar" id="hintbar"></div>
+<div class="toast" id="toast"></div>
+
+<aside id="objpanel">
+  <div class="oh">对象<span class="c" id="objCount">0</span></div>
+  <div id="objlist"></div>
+  <div class="genbox">
+    <div class="gen-status" id="genStatusP">区域:未框选 · 将用整张可视区</div>
+    <button class="gen-btn" onclick="panelGenerate()">✨ 生成</button>
+  </div>
+</aside>
+
+<script src="./vendor/konva.min.js"></script>
+<script>
+// ───────────────────────── 基础 / Key ─────────────────────────
+if (!window.Konva) {
+  document.getElementById('stageWrap').innerHTML =
+    '<div style="padding:48px 24px;text-align:center;color:#999;font-size:14px;line-height:1.8">画布库（Konva）未能加载。<br>请确认已部署 <b>/img/vendor/konva.min.js</b>（与 canvas.html 放在同一目录的 vendor/ 下），然后刷新页面。</div>';
+  var _dk = document.getElementById('dock'); if (_dk) _dk.style.display = 'none';
+}
+// 安全存储：沙箱 iframe / 隐私模式下访问 localStorage 会抛 SecurityError，全部兜底
+function lsGet(k){ try{ return window.localStorage.getItem(k); }catch{ return null; } }
+function lsSet(k,v){ try{ window.localStorage.setItem(k,v); return true; }catch{ return false; } }
+function getKey(){ return lsGet('foxapi_key') || ''; }
+function toggleKey(){ const b=document.getElementById('keybar'); b.classList.toggle('active'); document.getElementById('keyInput').value=getKey(); }
+function saveKey(){ const k=document.getElementById('keyInput').value.trim(); if(k){ lsSet('foxapi_key',k); toast('Key 已保存'); document.getElementById('keybar').classList.remove('active'); } }
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600); }
+function showHint(m){ const h=document.getElementById('hintbar'); h.textContent=m; h.classList.add('show'); clearTimeout(h._t); h._t=setTimeout(()=>h.classList.remove('show'),2200); }
+function showHelp(){ 
+  const modal = document.getElementById('helpModal');
+  if (modal) {
+    modal.classList.add('active');
+    return;
+  }
+  
+  // 创建帮助模态框
+  const helpModal = document.createElement('div');
+  helpModal.id = 'helpModal';
+  helpModal.style.cssText = `
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: fadeIn 0.2s ease;
+  `;
+  
+  const content = document.createElement('div');
+  content.className = 'smooth-scroll';
+  content.style.cssText = `
+    background: var(--bg-card, #1c1812);
+    border: 1px solid var(--border, rgba(239,231,215,0.13));
+    border-radius: 20px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    animation: modalSlideIn 0.3s ease;
+    position: relative;
+    z-index: 1;
+  `;
+  
+  content.innerHTML = `
+    <style>
+      @keyframes modalSlideIn {
+        from { opacity: 0; transform: translateY(20px) scale(0.95); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .help-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 28px 16px;
+        border-bottom: 1px solid var(--border, rgba(255,255,255,0.1));
+      }
+      .help-header h2 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--text, #fff);
+      }
+      .help-close {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid var(--border, rgba(255,255,255,0.15));
+        background: var(--fill, rgba(255,255,255,0.1));
+        color: var(--text-sub, #aaa);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        transition: all 0.15s;
+      }
+      .help-close:hover {
+        border-color: var(--accent, #d97757);
+        color: var(--accent, #d97757);
+        background: rgba(217,119,87,0.1);
+      }
+      .help-body {
+        padding: 24px 28px;
+      }
+      .help-section {
+        margin-bottom: 24px;
+      }
+      .help-section:last-child {
+        margin-bottom: 0;
+      }
+      .help-section h3 {
+        margin: 0 0 12px;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--accent, #d97757);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .help-tool {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        background: var(--fill, rgba(255,255,255,0.06));
+        border-radius: 12px;
+        margin-bottom: 10px;
+        transition: background 0.15s;
+        border: 1px solid transparent;
+      }
+      .help-tool:hover {
+        background: rgba(217,119,87,0.1);
+        border-color: rgba(217,119,87,0.2);
+      }
+      .help-tool:last-child {
+        margin-bottom: 0;
+      }
+      .help-tool-icon {
+        font-size: 24px;
+        min-width: 36px;
+        text-align: center;
+        line-height: 1;
+      }
+      .help-tool-info h4 {
+        margin: 0 0 4px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text, #fff);
+      }
+      .help-tool-info p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-sub, #bbb);
+        line-height: 1.6;
+      }
+      .help-tip {
+        background: linear-gradient(135deg, rgba(217,119,87,0.15), rgba(217,119,87,0.08));
+        border: 1px solid rgba(217,119,87,0.25);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 16px;
+      }
+      .help-tip h4 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--accent, #d97757);
+      }
+      .help-tip p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-sub, #bbb);
+        line-height: 1.7;
+      }
+      .help-footer {
+        padding: 16px 28px 20px;
+        border-top: 1px solid var(--border, rgba(255,255,255,0.1));
+        text-align: center;
+      }
+      .help-footer p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--text-muted, #888);
+      }
+    </style>
+    
+    <div class="help-header">
+      <h2>🦊 FoxAPI 画布工作台</h2>
+      <button class="help-close" onclick="this.closest('#helpModal').remove()">✕</button>
+    </div>
+    
+    <div class="help-body">
+      <div class="help-section">
+        <h3>🛠️ 基础工具</h3>
+        
+        <div class="help-tool">
+          <div class="help-tool-icon">✋</div>
+          <div class="help-tool-info">
+            <h4>选择工具（快捷键：V）</h4>
+            <p>拖拽空白处平移画布，滚轮缩放。点击图片/文字可选中，支持拖动、缩放、旋转。按 Delete 删除选中对象。</p>
+          </div>
+        </div>
+        
+        <div class="help-tool">
+          <div class="help-tool-icon">✏️</div>
+          <div class="help-tool-info">
+            <h4>画笔工具</h4>
+            <p>按住鼠标拖动绘制草图。草图会作为 AI 生成的参考。可调节画笔粗细和颜色。Ctrl+Z 撤销。</p>
+          </div>
+        </div>
+        
+        <div class="help-tool">
+          <div class="help-tool-icon">🩹</div>
+          <div class="help-tool-info">
+            <h4>标记工具（局部重绘）</h4>
+            <p>用红色半透明涂抹要修改的部位。配合"局部重绘"模式，AI 只修改标记区域，保留其他部分不变。</p>
+          </div>
+        </div>
+        
+        <div class="help-tool">
+          <div class="help-tool-icon">🔲</div>
+          <div class="help-tool-info">
+            <h4>框选工具</h4>
+            <p>拖拽一个矩形区域，松开后弹出生成面板。可选择"文生图"（全新生成）或"局部重绘"（基于选区修改）。</p>
+          </div>
+        </div>
+        
+        <div class="help-tool">
+          <div class="help-tool-icon">📌</div>
+          <div class="help-tool-info">
+            <h4>标注工具 ⭐ 推荐</h4>
+            <p><strong>精确表达修改意见！</strong>点击图片要修改的位置，会出现红色箭头+文字标签。双击标签可编辑文字，输入修改意见（如"改成蓝色"、"加个太阳"）。标注可拖动到任意位置。</p>
+          </div>
+        </div>
+        
+        <div class="help-tool">
+          <div class="help-tool-icon">🅣</div>
+          <div class="help-tool-info">
+            <h4>文字工具</h4>
+            <p>点击画布添加文字标注。双击可编辑内容。适合添加说明、标题等文字信息。</p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="help-section">
+        <h3>🎨 生成模式</h3>
+        
+        <div class="help-tool">
+          <div class="help-tool-icon">✨</div>
+          <div class="help-tool-info">
+            <h4>文生图</h4>
+            <p>忽略选区内已有内容，根据提示词直接生成全新图片。适合创作新图、添加元素。</p>
+          </div>
+        </div>
+        
+        <div class="help-tool">
+          <div class="help-tool-icon">🎨</div>
+          <div class="help-tool-info">
+            <h4>局部重绘</h4>
+            <p>基于选区现有画面 + 红色标记做 inpaint。AI 只修改标记部位，保留其他部分。不标记则整块重绘。</p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="help-section">
+        <h3>💡 使用技巧</h3>
+        
+        <div class="help-tip">
+          <h4>🎯 精确修改</h4>
+          <p>用 📌 标注工具在图片上画箭头写修改意见，比涂抹红色更精确。例如：在眼睛位置标注"改成蓝色"，AI 会精准修改该部位。</p>
+        </div>
+        
+        <div class="help-tip">
+          <h4>🔄 迭代优化</h4>
+          <p>生成结果不满意？可以继续标注新的修改意见，再次生成。画布会自动保存所有版本，方便对比。</p>
+        </div>
+        
+        <div class="help-tip">
+          <h4>⌨️ 快捷键</h4>
+          <p><strong>V</strong> - 选择工具 &nbsp;|&nbsp; <strong>B</strong> - 画笔 &nbsp;|&nbsp; <strong>M</strong> - 标记 &nbsp;|&nbsp; <strong>R</strong> - 框选 &nbsp;|&nbsp; <strong>A</strong> - 标注 &nbsp;|&nbsp; <strong>T</strong> - 文字<br><strong>Ctrl+Z</strong> - 撤销 &nbsp;|&nbsp; <strong>Delete</strong> - 删除 &nbsp;|&nbsp; <strong>Ctrl+S</strong> - 保存</p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="help-footer">
+      <p>FoxAPI 画布工作台 · 数据自动保存在本机 · foxapi.chat/img</p>
+    </div>
+  `;
+  
+  helpModal.appendChild(content);
+  document.body.appendChild(helpModal);
+  
+  // 点击背景关闭
+  helpModal.onclick = (e) => {
+    if (e.target === helpModal || e.target.closest('.help-close')) {
+      helpModal.remove();
+    }
+  };
+  
+  // 关闭按钮事件
+  const closeBtn = content.querySelector('.help-close');
+  if (closeBtn) {
+    closeBtn.onclick = (e) => {
+      e.stopPropagation();
+      helpModal.remove();
+    };
+  }
+}
+function closePreview(){ document.getElementById('previewModal').classList.remove('active'); }
+
+const API_TRANSLATE = '/v1/chat/completions';
+console.log('%cFoxAPI 画布工作台 已加载（build 2026-06-14c）', 'color:#d97757;font-weight:700;font-size:13px');
+
+// ───────────────────────── Konva 画布 ─────────────────────────
+const wrap = document.getElementById('stageWrap');
+let stage, gridLayer, mainLayer, annoLayer, maskLayer, uiLayer, tr;
+if (window.Konva) {
+  stage = new Konva.Stage({ container: 'stageWrap', width: wrap.clientWidth, height: wrap.clientHeight, draggable: true });
+  gridLayer = new Konva.Layer({ listening:false });
+  mainLayer = new Konva.Layer();   // 图片 + 草图 + 画面文字（参与生成与导出）
+  annoLayer = new Konva.Layer();   // 批注文字（不进生成、也不计入导出）
+  maskLayer = new Konva.Layer();   // 红色重绘标记（不参与基图导出，用于生成 mask）
+  uiLayer   = new Konva.Layer();   // 选框 + 变换器
+  stage.add(gridLayer); stage.add(mainLayer); stage.add(annoLayer); stage.add(maskLayer); stage.add(uiLayer);
+  tr = new Konva.Transformer({ rotateEnabled:true, enabledAnchors:['top-left','top-right','bottom-left','bottom-right'], borderStroke:'#d97757', anchorStroke:'#d97757', anchorFill:'#fff' });
+  uiLayer.add(tr);
+}
+
+let tool = 'select';
+let drawing = false;
+let curLine = null;
+let selectionRect = null;
+let regionBox = null;            // {x,y,w,h} 场景坐标
+let genMode = 'generate';
+const history = [];              // 撤销栈（节点）
+let imgSeq = 1;
+
+// 网格背景（随平移/缩放重绘）
+function drawGrid(){
+  if (!gridLayer) return;
+  gridLayer.destroyChildren();
+  const scale = stage.scaleX();
+  const step = 40 * scale;
+  if (step < 6) { gridLayer.draw(); return; }
+  const w = stage.width(), h = stage.height();
+  const offX = (stage.x() % step + step) % step;
+  const offY = (stage.y() % step + step) % step;
+  const dot = getComputedStyle(document.body).getPropertyValue('--border') || '#e5e2dc';
+  for (let x = offX; x < w; x += step)
+    for (let y = offY; y < h; y += step)
+      gridLayer.add(new Konva.Circle({ x, y, radius:1, fill:dot, listening:false }));
+  gridLayer.batchDraw();
+}
+
+function resize(){ if (!stage) return; stage.width(wrap.clientWidth); stage.height(wrap.clientHeight); drawGrid(); }
+if (window.Konva) window.addEventListener('resize', resize);
+
+// 视图中心的场景坐标
+function viewCenterScene(){
+  return { x:(stage.width()/2 - stage.x())/stage.scaleX(), y:(stage.height()/2 - stage.y())/stage.scaleY() };
+}
+
+// ── 缩放（滚轮） ──
+if (window.Konva) stage.on('wheel', e => {
+  e.evt.preventDefault();
+  const old = stage.scaleX();
+  const pointer = stage.getPointerPosition();
+  const m = { x:(pointer.x - stage.x())/old, y:(pointer.y - stage.y())/old };
+  const dir = e.evt.deltaY > 0 ? -1 : 1;
+  let ns = dir > 0 ? old*1.1 : old/1.1;
+  ns = Math.max(0.1, Math.min(5, ns));
+  stage.scale({ x:ns, y:ns });
+  stage.position({ x:pointer.x - m.x*ns, y:pointer.y - m.y*ns });
+  drawGrid(); stage.batchDraw();
+  scheduleSave();
+});
+
+// ── 触摸缩放（双指） ──
+let lastDist = 0;
+if (window.Konva) stage.on('touchmove', e => {
+  const t1=e.evt.touches[0], t2=e.evt.touches[1];
+  if(t1&&t2){
+    e.evt.preventDefault();
+    const d=Math.hypot(t2.clientX-t1.clientX, t2.clientY-t1.clientY);
+    if(lastDist){ const old=stage.scaleX(); let ns=Math.max(0.1,Math.min(5, old*(d/lastDist))); const c={x:(t1.clientX+t2.clientX)/2,y:(t1.clientY+t2.clientY)/2}; const m={x:(c.x-stage.x())/old,y:(c.y-stage.y())/old}; stage.scale({x:ns,y:ns}); stage.position({x:c.x-m.x*ns,y:c.y-m.y*ns}); drawGrid(); stage.batchDraw(); }
+    lastDist=d;
+  }
+});
+if (window.Konva) stage.on('touchend', ()=>{ lastDist=0; });
+
+// ───────────────────────── 工具切换 ─────────────────────────
+function setTool(name){
+  if (!stage) return;
+  tool = name;
+  ['select','draw','mask','region','annotate','text'].forEach(t => { const el=document.getElementById('tool-'+t); if(el) el.classList.toggle('active', t===name); });
+  stage.draggable(name === 'select');
+  // 选择工具外，取消选中态
+  if (name !== 'select'){ tr.nodes([]); }
+  
+  // 设置图片节点是否可以拖动
+  const canDragImages = name === 'select';
+  mainLayer.getChildren().forEach(node => {
+    if (node.name() === 'imgnode' || node.name() === 'textnode') {
+      node.draggable(canDragImages && !node._locked);
+    }
+  });
+  
+  const cont = stage.container();
+  cont.style.cursor = name === 'select' ? 'grab' : 'crosshair';
+  showHint({select:'拖空白平移 · 滚轮缩放 · 点图片/文字可变换',draw:'按住拖动画草图',mask:'涂抹要重绘的部位（红色）',region:'拖一个矩形作为生成区域',annotate:'点击图片添加修改标注',text:'点画布落字，双击可编辑'}[name]);
+}
+
+// 画笔/文字粗细：弹出面板（宽滑条 + 数字输入 + 预设档），解决原来滑条太窄不好调的问题
+function setBrushSize(v){
+  v = Math.max(1, Math.min(100, parseInt(v) || 1));
+  const r=document.getElementById('brushSize'), n=document.getElementById('brushSizeNum'), l=document.getElementById('brushLbl');
+  if(r) r.value=v; if(n) n.value=v; if(l) l.textContent=v;
+}
+function toggleSizePop(e){
+  if(e) e.stopPropagation();
+  const pop=document.getElementById('sizePop'), btn=document.getElementById('sizeBtn');
+  if(!pop||!btn) return;
+  const cpx=document.getElementById('colorPop'); if(cpx) cpx.classList.remove('active');
+  if(pop.classList.contains('active')){ pop.classList.remove('active'); return; }
+  const r=btn.getBoundingClientRect();
+  let left=r.right+8; if(left+248>window.innerWidth) left=Math.max(8, r.left-248);
+  let top=r.top;      if(top+170>window.innerHeight) top=Math.max(8, window.innerHeight-178);
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+  pop.classList.add('active');
+}
+document.getElementById('brushSize').addEventListener('input', e => setBrushSize(e.target.value));
+document.getElementById('brushSizeNum').addEventListener('input', e => setBrushSize(e.target.value));
+
+// 画笔/文字颜色：弹出面板（常用色板一键选 + 自定义取色器）
+function setBrushColor(hex){
+  const inp=document.getElementById('brushColor'); if(inp) inp.value=hex;
+  const sw=document.getElementById('colorSwatch'); if(sw) sw.style.background=hex;
+  const hx=document.getElementById('colorHex'); if(hx) hx.textContent=hex;
+}
+function toggleColorPop(e){
+  if(e) e.stopPropagation();
+  const pop=document.getElementById('colorPop'), btn=document.getElementById('colorBtn');
+  if(!pop||!btn) return;
+  const sp=document.getElementById('sizePop'); if(sp) sp.classList.remove('active');
+  if(pop.classList.contains('active')){ pop.classList.remove('active'); return; }
+  const r=btn.getBoundingClientRect();
+  let left=r.right+8; if(left+248>window.innerWidth) left=Math.max(8, r.left-248);
+  let top=r.top;      if(top+220>window.innerHeight) top=Math.max(8, window.innerHeight-228);
+  pop.style.left=left+'px'; pop.style.top=top+'px';
+  pop.classList.add('active');
+}
+document.getElementById('brushColor').addEventListener('input', e => setBrushColor(e.target.value));
+
+// 点击空白处关闭弹出面板（粗细 / 颜色）
+document.addEventListener('mousedown', e => {
+  [['sizePop','sizeBtn'],['colorPop','colorBtn']].forEach(pair => {
+    const pop=document.getElementById(pair[0]), btn=document.getElementById(pair[1]);
+    if(pop && pop.classList.contains('active') && !pop.contains(e.target) && btn && !btn.contains(e.target)) pop.classList.remove('active');
+  });
+});
+
+// ───────────────────────── 指针事件：画笔 / 标记 / 框选 ─────────────────────────
+if (window.Konva) stage.on('mousedown touchstart', e => {
+  if (window.__spacePan) return;   // 按住空格临时平移时：不画线/不框选/不取消选中
+  // 选择工具：点击空白处取消选中
+  if (tool === 'select'){
+    if (e.target === stage){ tr.nodes([]); uiLayer.batchDraw(); }
+    return;
+  }
+  
+  const pos = stage.getRelativePointerPosition();
+  if (tool === 'draw' || tool === 'mask'){
+    drawing = true;
+    const isMask = tool === 'mask';
+    curLine = new Konva.Line({
+      points:[pos.x,pos.y],
+      stroke: isMask ? 'rgba(217,87,87,0.55)' : document.getElementById('brushColor').value,
+      strokeWidth: parseInt(document.getElementById('brushSize').value) * (isMask?1.4:1),
+      lineCap:'round', lineJoin:'round', tension:0,
+      globalCompositeOperation:'source-over'
+    });
+    (isMask ? maskLayer : mainLayer).add(curLine);
+  } else if (tool === 'region'){
+    if (selectionRect) selectionRect.destroy();
+    selectionRect = new Konva.Rect({ x:pos.x, y:pos.y, width:0, height:0, stroke:'#d97757', strokeWidth:2, dash:[8,4], fill:'rgba(217,119,87,0.08)', listening:false });
+    uiLayer.add(selectionRect);
+    selectionRect._start = { x:pos.x, y:pos.y };
+  } else if (tool === 'text'){
+    const g = createTextNode({ x:pos.x, y:pos.y, fill: document.getElementById('brushColor').value, isAnno:true });
+    annoLayer.add(g); annoLayer.batchDraw();
+    history.push(g);
+    setTool('select');
+    tr.nodes([g]); uiLayer.batchDraw();
+    editTextNode(g);
+    scheduleSave();
+  } else if (tool === 'annotate'){
+    // 标注工具：点击创建红色箭头+文字标签
+    createAnnotation(pos);
+    scheduleSave();
+  }
+});
+
+if (window.Konva) stage.on('mousemove touchmove', () => {
+  if (!drawing && !(selectionRect && selectionRect._start)) return;
+  const pos = stage.getRelativePointerPosition();
+  if (drawing && curLine){
+    curLine.points(curLine.points().concat([pos.x,pos.y]));
+    (tool==='mask'?maskLayer:mainLayer).batchDraw();
+  } else if (selectionRect && selectionRect._start){
+    const s = selectionRect._start;
+    selectionRect.setAttrs({ x:Math.min(s.x,pos.x), y:Math.min(s.y,pos.y), width:Math.abs(pos.x-s.x), height:Math.abs(pos.y-s.y) });
+    uiLayer.batchDraw();
+  }
+});
+
+if (window.Konva) stage.on('mouseup touchend', () => {
+  if (drawing && curLine){
+    drawing = false;
+    if (tool !== 'mask') history.push(curLine);   // 草图可撤销
+    curLine = null;
+    scheduleSave();
+  }
+  if (selectionRect && selectionRect._start){
+    const r = selectionRect;
+    delete selectionRect._start;
+    if (r.width() < 12 || r.height() < 12){ r.destroy(); selectionRect=null; uiLayer.batchDraw(); return; }
+    regionBox = { x:r.x(), y:r.y(), w:r.width(), h:r.height() };
+    openGenPanel();
+  }
+});
+
+// ───────────────────────── 标注工具 ─────────────────────────
+function createAnnotation(pos) {
+  // 创建一个红色箭头+文字标签的组合
+  const arrowId = 'anno-' + Date.now();
+  const labelId = arrowId + '-label';
+  
+  // 创建箭头组
+  const group = new Konva.Group({
+    x: pos.x,
+    y: pos.y,
+    draggable: tool === 'select', // 只有选择工具时可拖动
+    id: arrowId,
+    name: 'annotation'
+  });
+  
+  // 箭头线条（从点击位置向右上方延伸）
+  const arrow = new Konva.Arrow({
+    points: [0, 0, 80, -60],
+    stroke: '#e23b3b',
+    strokeWidth: 3,
+    fill: '#e23b3b',
+    pointerLength: 12,
+    pointerWidth: 10,
+    lineCap: 'round',
+    lineJoin: 'round'
+  });
+  
+  // 文字标签背景
+  const labelBg = new Konva.Rect({
+    x: 70,
+    y: -85,
+    width: 120,
+    height: 30,
+    fill: '#e23b3b',
+    cornerRadius: 6,
+    shadowColor: 'rgba(0,0,0,0.3)',
+    shadowBlur: 4,
+    shadowOffset: { x: 1, y: 1 }
+  });
+  
+  // 文字标签
+  const labelText = new Konva.Text({
+    x: 75,
+    y: -78,
+    text: '点击编辑标注',
+    fontSize: 12,
+    fontFamily: 'sans-serif',
+    fill: '#ffffff',
+    width: 110,
+    padding: 2,
+    align: 'center',
+    id: labelId
+  });
+  
+  // 组合
+  group.add(arrow);
+  group.add(labelBg);
+  group.add(labelText);
+  
+  // 添加到标注层
+  annoLayer.add(group);
+  annoLayer.batchDraw();
+  
+  // 添加到历史记录（可撤销）
+  history.push(group);
+  
+  // 双击编辑文字
+  group.on('dblclick dbltap', () => {
+    editAnnotationText(group, labelText, labelBg);
+  });
+  
+  // 选中状态
+  group.on('click tap', () => {
+    if (tool === 'select') {
+      tr.nodes([group]);
+      uiLayer.batchDraw();
+    }
+  });
+  
+  // 拖动结束保存
+  group.on('dragend', scheduleSave);
+  
+  toast('📌 已添加标注，双击可编辑文字');
+  return group;
+}
+
+function editAnnotationText(group, textNode, bgNode) {
+  // 移除旧的弹窗
+  const oldModal = document.getElementById('annotationEditModal');
+  if (oldModal) oldModal.remove();
+  
+  // 创建美化弹窗
+  const modal = document.createElement('div');
+  modal.id = 'annotationEditModal';
+  modal.style.cssText = `
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: fadeIn 0.2s ease;
+  `;
+  
+  const card = document.createElement('div');
+  card.style.cssText = `
+    background: var(--bg-card, #1c1812);
+    border: 1px solid var(--border, rgba(239,231,215,0.13));
+    border-radius: 16px;
+    padding: 24px;
+    width: 400px;
+    max-width: 90vw;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+    animation: slideUp 0.25s ease;
+  `;
+  
+  card.innerHTML = `
+    <style>
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+      .anno-edit-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .anno-edit-header span.icon {
+        font-size: 28px;
+        line-height: 1;
+      }
+      .anno-edit-header div h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text, #fff);
+      }
+      .anno-edit-header div p {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--text-sub, #bbb);
+      }
+      .anno-textarea {
+        width: 100%;
+        min-height: 100px;
+        padding: 14px 16px;
+        font-size: 14px;
+        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        border: 2px solid var(--border, rgba(255,255,255,0.15));
+        border-radius: 12px;
+        background: var(--fill, rgba(255,255,255,0.08));
+        color: var(--text, #fff);
+        resize: vertical;
+        outline: none;
+        transition: border-color 0.2s;
+        line-height: 1.6;
+      }
+      .anno-textarea:focus {
+        border-color: #e23b3b;
+      }
+      .anno-textarea::placeholder {
+        color: var(--text-muted, #888);
+      }
+      .anno-examples {
+        margin-top: 12px;
+        padding: 12px;
+        background: rgba(226,59,59,0.1);
+        border: 1px solid rgba(226,59,59,0.25);
+        border-radius: 10px;
+      }
+      .anno-examples p {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #e23b3b;
+      }
+      .anno-examples span {
+        display: inline-block;
+        font-size: 11px;
+        color: var(--text-sub, #bbb);
+        background: var(--fill, rgba(255,255,255,0.1));
+        padding: 3px 8px;
+        border-radius: 6px;
+        margin: 2px 4px 2px 0;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .anno-examples span:hover {
+        background: rgba(226,59,59,0.2);
+        color: #e23b3b;
+      }
+      .anno-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+        justify-content: flex-end;
+      }
+      .anno-btn {
+        padding: 10px 24px;
+        font-size: 14px;
+        font-weight: 600;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: inherit;
+      }
+      .anno-btn-cancel {
+        background: var(--fill, rgba(255,255,255,0.1));
+        color: var(--text-sub, #bbb);
+        border: 1px solid var(--border, rgba(255,255,255,0.15));
+      }
+      .anno-btn-cancel:hover {
+        background: var(--border, rgba(255,255,255,0.2));
+      }
+      .anno-btn-confirm {
+        background: #e23b3b;
+        color: #fff;
+      }
+      .anno-btn-confirm:hover {
+        background: #d42f2f;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(226,59,59,0.4);
+      }
+    </style>
+    
+    <div class="anno-edit-header">
+      <span class="icon">📌</span>
+      <div>
+        <h3>编辑标注</h3>
+        <p>输入修改意见，AI 会根据标注内容修改图片</p>
+      </div>
+    </div>
+    
+    <textarea class="anno-textarea" id="annoTextarea" placeholder="输入修改意见，例如：改成蓝色、加个太阳、删除这个元素...">${textNode.text() === '点击编辑标注' ? '' : textNode.text()}</textarea>
+    
+    <div class="anno-examples">
+      <p>💡 快捷输入（点击填入）：</p>
+      <span onclick="document.getElementById('annoTextarea').value='改成蓝色'">改成蓝色</span>
+      <span onclick="document.getElementById('annoTextarea').value='改成红色'">改成红色</span>
+      <span onclick="document.getElementById('annoTextarea').value='删除这个'">删除这个</span>
+      <span onclick="document.getElementById('annoTextarea').value='加个阴影'">加个阴影</span>
+      <span onclick="document.getElementById('annoTextarea').value='模糊背景'">模糊背景</span>
+      <span onclick="document.getElementById('annoTextarea').value='更亮一点'">更亮一点</span>
+    </div>
+    
+    <div class="anno-buttons">
+      <button class="anno-btn anno-btn-cancel" id="annoCancel">取消</button>
+      <button class="anno-btn anno-btn-confirm" id="annoConfirm">✓ 确认标注</button>
+    </div>
+  `;
+  
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+  
+  const textarea = card.querySelector('#annoTextarea');
+  textarea.focus();
+  
+  // 快捷输入后自动聚焦
+  card.querySelectorAll('.anno-examples span').forEach(span => {
+    span.addEventListener('click', () => {
+      textarea.focus();
+    });
+  });
+  
+  function confirmEdit() {
+    const newText = textarea.value.trim() || '点击编辑标注';
+    textNode.text(newText);
+    
+    // 调整背景宽度
+    const textWidth = textNode.width() + 24;
+    bgNode.width(Math.max(80, textWidth));
+    
+    annoLayer.batchDraw();
+    scheduleSave();
+    modal.remove();
+  }
+  
+  card.querySelector('#annoConfirm').onclick = confirmEdit;
+  card.querySelector('#annoCancel').onclick = () => modal.remove();
+  
+  // 点击背景关闭
+  modal.onclick = (e) => {
+    if (e.target === modal) modal.remove();
+  };
+  
+  // 快捷键
+  textarea.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      confirmEdit();
+    }
+    if (e.key === 'Escape') {
+      modal.remove();
+    }
+  };
+}
+
+// ───────────────────────── 图片：上传 / 粘贴 / 拖拽 ─────────────────────────
+function addImageFromSrc(src, opts={}){
+  return new Promise(resolve => {
+    const imageObj = new Image();
+    imageObj.crossOrigin = 'anonymous';
+    imageObj.onload = () => {
+      // 保持原始分辨率，只限制最大显示尺寸
+      const maxDisplayW = 1200; // 最大显示宽度
+      const origW = imageObj.width;
+      const origH = imageObj.height;
+      const ratio = origH / origW;
+      
+      // 计算显示尺寸（限制最大宽度，保持比例）
+      let w = origW;
+      let h = origH;
+      if (w > maxDisplayW) {
+        w = maxDisplayW;
+        h = w * ratio;
+      }
+      
+      // 如果指定了尺寸则使用指定尺寸
+      if (opts.width) {
+        w = opts.width;
+        h = opts.height || w * ratio;
+      }
+      
+      const c = opts.center || viewCenterScene();
+      const node = new Konva.Image({
+        image: imageObj,
+        x: opts.x != null ? opts.x : c.x - w/2,
+        y: opts.y != null ? opts.y : c.y - h/2,
+        width: w, height: h,
+        draggable: tool === 'select', // 只有选择工具时可拖动
+        name: 'imgnode', id: 'img'+(imgSeq++)
+      });
+      node._blobId = opts.blobId || null;
+      node._prompt = opts.prompt || null;
+      node._mode = opts.mode || null;
+      node.on('click tap', (e) => { if (tool!=='select') return; if (node._locked){ toast('该对象已固定🔒,在右侧面板解除固定后才能选中'); return; } if (e.evt && e.evt.shiftKey){ const cur=tr.nodes().slice(); const i=cur.indexOf(node); if(i>=0)cur.splice(i,1); else cur.push(node); tr.nodes(cur); } else { tr.nodes([node]); } uiLayer.batchDraw(); });
+      node.on('dragend transformend', scheduleSave);
+      mainLayer.add(node);
+      mainLayer.batchDraw();
+      history.push(node);
+      resolve(node);
+    };
+    imageObj.src = src;
+  });
+}
+
+async function handleFiles(files){
+  if (!stage){ toast('画布未就绪，请确认 Konva 已加载后重试'); return; }
+  for (const f of files){
+    if (!f.type.startsWith('image/')) continue;
+    const blobId = await idbPutBlob(f);
+    const url = URL.createObjectURL(f);
+    const node = await addImageFromSrc(url, { blobId });
+    URL.revokeObjectURL(url);
+  }
+  scheduleSave();
+  toast('🖼️ 已添加图片到画布');
+}
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const files = Array.from(e.target.files);
+  if (files.length) handleFiles(files);
+  e.target.value = '';
+});
+// 整页拖拽
+['dragover'].forEach(ev => document.addEventListener(ev, e => { if(e.dataTransfer && Array.from(e.dataTransfer.types||[]).includes('Files')) e.preventDefault(); }));
+document.addEventListener('drop', e => {
+  const files = e.dataTransfer ? Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/')) : [];
+  if (files.length){ e.preventDefault(); handleFiles(files); }
+});
+// 粘贴
+document.addEventListener('paste', e => {
+  const items = (e.clipboardData && e.clipboardData.items) || [];
+  const imgs = [];
+  for (const it of items){ if(it.type && it.type.startsWith('image/')){ const f=it.getAsFile(); if(f) imgs.push(f); } }
+  if (imgs.length) handleFiles(imgs);
+});
+
+// ───────────────────────── 撤销 / 删除 / 清空 ─────────────────────────
+function undo(){
+  if (!stage) return;
+  const node = history.pop();
+  if (!node) return;
+  if (tr.nodes().indexOf(node) >= 0) tr.nodes([]);
+  node.destroy();
+  mainLayer.batchDraw(); uiLayer.batchDraw();
+  scheduleSave();
+}
+function deleteSelected(){
+  if (!tr) return;
+  const nodes = tr.nodes();
+  if (!nodes.length){ toast('先点选一个对象'); return; }
+  nodes.forEach(n => { const i=history.indexOf(n); if(i>=0) history.splice(i,1); n.destroy(); });
+  tr.nodes([]); mainLayer.batchDraw(); uiLayer.batchDraw();
+  scheduleSave();
+}
+function clearSketch(){
+  if (!mainLayer) return;
+  mainLayer.getChildren(n => n.getClassName()==='Line').forEach(l => l.destroy());
+  mainLayer.batchDraw(); scheduleSave();
+}
+function clearMask(){
+  if (!maskLayer) return;
+  maskLayer.destroyChildren(); maskLayer.batchDraw();
+}
+document.addEventListener('keydown', e => {
+  // 正在输入框 / 文本域里打字时，删除、撤销等不应作用到画布（否则会误删选中对象、误撤销）
+  const t = e.target;
+  if (t && (t.tagName==='INPUT' || t.tagName==='TEXTAREA' || t.isContentEditable)) return;
+  if ((e.metaKey||e.ctrlKey) && e.key==='z'){ e.preventDefault(); undo(); }
+  if (e.key==='Delete' || e.key==='Backspace'){ if(tr && tr.nodes().length){ e.preventDefault(); deleteSelected(); } }
+  if (e.key==='Escape'){ cancelRegion(); }
+});
+
+function fitView(){
+  if (!stage) return;
+  stage.scale({x:1,y:1}); stage.position({x:0,y:0}); drawGrid(); stage.batchDraw(); scheduleSave();
+}
+
+// ───────────────────────── 文字标注 ─────────────────────────
+function applyTextStyle(group){
+  const bg = group.findOne('.bg'); const txt = group.findOne('.txt');
+  if (!bg || !txt) return;
+  bg.width(txt.width()); bg.height(txt.height());
+  bg.visible(!!group._isAnno);   // 批注显示浅色底；画面文字无底（避免被画进图）
+}
+function createTextNode(opts){
+  const group = new Konva.Group({ x:opts.x||0, y:opts.y||0, rotation:opts.rotation||0, scaleX:opts.scaleX||1, scaleY:opts.scaleY||1, draggable: tool === 'select', name:'textnode' });
+  const txt = new Konva.Text({ text: opts.text || '双击编辑文字', fontSize: opts.fontSize||28, fill: opts.fill||'#222222', fontFamily:'sans-serif', padding:6, name:'txt' });
+  const bg = new Konva.Rect({ x:0, y:0, width: txt.width(), height: txt.height(), fill:'rgba(255,214,110,0.55)', cornerRadius:4, name:'bg' });
+  group.add(bg); group.add(txt);
+  group._isAnno = opts.isAnno !== false;   // 默认批注
+  applyTextStyle(group);
+  group.on('click tap', (e) => { if (tool!=='select') return; if (group._locked){ toast('该对象已固定🔒,在右侧面板解除固定后才能选中'); return; } if (e.evt && e.evt.shiftKey){ const cur=tr.nodes().slice(); const i=cur.indexOf(group); if(i>=0)cur.splice(i,1); else cur.push(group); tr.nodes(cur); } else { tr.nodes([group]); } uiLayer.batchDraw(); });
+  group.on('dblclick dbltap', () => editTextNode(group));
+  group.on('dragend transformend', scheduleSave);
+  return group;
+}
+function editTextNode(group){
+  const txt = group.findOne('.txt');
+  if (!txt) return;
+  const box = stage.container().getBoundingClientRect();
+  const abs = group.getAbsolutePosition();
+  const scale = stage.scaleX() * (group.scaleX() || 1);
+  const area = document.createElement('textarea');
+  document.body.appendChild(area);
+  area.value = (txt.text() === '双击编辑文字') ? '' : txt.text();
+  area.placeholder = '输入文字，回车确认，Esc 取消';
+  area.style.cssText = 'position:fixed;z-index:120;left:'+(box.left+abs.x)+'px;top:'+(box.top+abs.y)+'px;'+
+    'font-size:'+Math.max(12, txt.fontSize()*scale)+'px;line-height:1.25;padding:6px;margin:0;'+
+    'border:1px solid #d97757;border-radius:6px;background:#fff;color:'+txt.fill()+';'+
+    'outline:none;resize:both;min-width:120px;min-height:40px;font-family:sans-serif';
+  area.focus();
+  let done = false;
+  function commit(){ if(done) return; done=true; const v=area.value.replace(/\s+$/,''); txt.text(v || '双击编辑文字'); applyTextStyle(group); const ly=group.getLayer(); if(ly) ly.batchDraw(); if(area.parentNode) area.remove(); scheduleSave(); }
+  area.addEventListener('blur', commit);
+  area.addEventListener('keydown', e => { if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); commit(); } else if(e.key==='Escape'){ done=true; area.remove(); } });
+}
+function toggleTextKind(){
+  if (!tr) return;
+  const node = tr.nodes()[0];
+  if (!node || node.name() !== 'textnode'){ toast('先选中一段文字'); return; }
+  node._isAnno = !node._isAnno;
+  node.remove();
+  (node._isAnno ? annoLayer : mainLayer).add(node);
+  applyTextStyle(node);
+  annoLayer.batchDraw(); mainLayer.batchDraw(); uiLayer.batchDraw();
+  toast(node._isAnno ? '已设为批注（不进生成、不计入导出）' : '已设为画面内容（会进生成与导出）');
+  scheduleSave();
+}
+
+// ───────────────────────── 图层顺序 ─────────────────────────
+function zOrder(op){
+  if (!tr) return;
+  const node = tr.nodes()[0];
+  if (!node){ toast('先选中一个对象'); return; }
+  if (op==='top') node.moveToTop();
+  else if (op==='bottom') node.moveToBottom();
+  else if (op==='up') node.moveUp();
+  else if (op==='down') node.moveDown();
+  const ly = node.getLayer(); if (ly) ly.batchDraw();
+  uiLayer.batchDraw();
+  scheduleSave();
+}
+
+// ───────────────────────── 导出整张画布（内容包围盒 + 透明底，仅主层作品；批注/标记/网格不计入） ─────────────────────────
+function exportCanvas(){
+  if (!stage) return;
+  const nodes = mainLayer.getChildren();
+  if (!nodes.length){ toast('画布没有可导出的作品（批注文字不计入导出）'); return; }
+  const sScale=stage.scaleX(), sPos=stage.position();
+  gridLayer.visible(false); annoLayer.visible(false); maskLayer.visible(false); uiLayer.visible(false);
+  stage.scale({x:1,y:1}); stage.position({x:0,y:0}); stage.batchDraw();
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  nodes.forEach(n => { const r=n.getClientRect({relativeTo:stage}); if(r.width===0&&r.height===0) return; minX=Math.min(minX,r.x); minY=Math.min(minY,r.y); maxX=Math.max(maxX,r.x+r.width); maxY=Math.max(maxY,r.y+r.height); });
+  let canvas = null;
+  if (isFinite(minX)){
+    const pad=24; minX-=pad; minY-=pad; maxX+=pad; maxY+=pad;
+    const w=Math.max(1,maxX-minX), h=Math.max(1,maxY-minY);
+    let pr=2; const maxSide=4096; if (Math.max(w,h)*pr > maxSide) pr = maxSide/Math.max(w,h);
+    canvas = stage.toCanvas({ x:minX, y:minY, width:w, height:h, pixelRatio:pr });
+  }
+  gridLayer.visible(true); annoLayer.visible(true); maskLayer.visible(true); uiLayer.visible(true);
+  stage.scale({x:sScale,y:sScale}); stage.position(sPos); stage.batchDraw();
+  if (!canvas){ toast('画布没有可导出的作品'); return; }
+  canvas.toBlob(blob => {
+    if(!blob){ toast('导出失败'); return; }
+    const url=URL.createObjectURL(blob); const a=document.createElement('a');
+    a.href=url; a.download='foxapi_canvas_'+Date.now()+'.png'; a.click();
+    URL.revokeObjectURL(url); toast('🖼️ 已导出整张画布（透明底 PNG）');
+  }, 'image/png');
+}
+
+// ───────────────────────── 生成面板 ─────────────────────────
+function openGenPanel(){ document.getElementById('genpanel').classList.add('active'); document.getElementById('genPrompt').focus(); }
+function cancelRegion(){
+  document.getElementById('genpanel').classList.remove('active');
+  if (selectionRect){ selectionRect.destroy(); selectionRect=null; uiLayer.batchDraw(); }
+  regionBox = null;
+}
+function setGenMode(m){
+  genMode = m;
+  document.getElementById('mode-gen').classList.toggle('active', m==='generate');
+  document.getElementById('mode-edit').classList.toggle('active', m==='edit');
+}
+
+// 支持尺寸：按选区长宽比取最接近
+const SUPPORTED = [ {w:1024,h:1024}, {w:1536,h:1024}, {w:1024,h:1536} ];
+function mapSize(sw, sh){
+  const r = sw/sh; let best=SUPPORTED[0], bd=Infinity;
+  for (const s of SUPPORTED){ const d=Math.abs(Math.log((s.w/s.h)/r)); if(d<bd){bd=d;best=s;} }
+  return best;
+}
+
+// 导出选区基图（重置 stage 变换，隐藏 ui/mask/grid 层，裁剪场景区域）
+function exportRegionCanvas(box, outW, outH){
+  const sScale=stage.scaleX(), sPos=stage.position();
+  let cropped;
+  gridLayer.visible(false); annoLayer.visible(false); maskLayer.visible(false); uiLayer.visible(false);
+  stage.scale({x:1,y:1}); stage.position({x:0,y:0}); stage.batchDraw();
+  try {
+    const pr = Math.max(0.5, Math.min(3, outW / box.w));
+    cropped = stage.toCanvas({ x:box.x, y:box.y, width:box.w, height:box.h, pixelRatio:pr });
+  } finally {
+    // 无论成功失败，务必恢复图层可见性与缩放，避免画布卡在“空白/被重置”状态
+    gridLayer.visible(true); annoLayer.visible(true); maskLayer.visible(true); uiLayer.visible(true);
+    stage.scale({x:sScale,y:sScale}); stage.position(sPos); stage.batchDraw();
+  }
+  const out = document.createElement('canvas'); out.width=outW; out.height=outH;
+  out.getContext('2d').drawImage(cropped, 0, 0, outW, outH);
+  return out;
+}
+
+// 由 maskLayer 的红色笔迹生成 mask（白=重绘，黑=保留）；无笔迹则整块白
+function buildMaskCanvas(box, outW, outH){
+  const c=document.createElement('canvas'); c.width=outW; c.height=outH;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='black'; ctx.fillRect(0,0,outW,outH);
+  const lines = maskLayer.getChildren(n => n.getClassName()==='Line');
+  const inBox = lines.filter(l => true);
+  ctx.strokeStyle='white'; ctx.lineCap='round'; ctx.lineJoin='round';
+  const kx=outW/box.w, ky=outH/box.h;
+  let any=false;
+  inBox.forEach(l => {
+    const pts=l.points(); if(pts.length<2) return; any=true;
+    ctx.lineWidth = l.strokeWidth() * (kx+ky)/2;
+    ctx.beginPath();
+    for (let i=0;i<pts.length;i+=2){ const x=(pts[i]-box.x)*kx, y=(pts[i+1]-box.y)*ky; if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+    ctx.stroke();
+  });
+  if (!any){ ctx.fillStyle='white'; ctx.fillRect(0,0,outW,outH); }  // 没标记 = 整块重绘
+  return c;
+}
+
+function canvasToBlob(canvas){ return new Promise(res => canvas.toBlob(b=>res(b),'image/png')); }
+
+function containsChinese(t){ return /[一-鿿]/.test(t); }
+function getTransCache(t){ try{return (JSON.parse(localStorage.getItem('foxapi_tcache')||'{}'))[t]||null;}catch{return null;} }
+function setTransCache(t,v){ try{const m=JSON.parse(localStorage.getItem('foxapi_tcache')||'{}'); m[t]=v; const k=Object.keys(m); if(k.length>100)delete m[k[0]]; localStorage.setItem('foxapi_tcache',JSON.stringify(m));}catch{} }
+async function translatePrompt(text, key){
+  const cached=getTransCache(text); if(cached) return cached;
+  const resp = await fetch(API_TRANSLATE, { method:'POST', headers:{'Authorization':`Bearer ${key}`,'Content-Type':'application/json'}, body:JSON.stringify({ model:'gpt-5.4-mini', messages:[{role:'system',content:'你是AI生图提示词专家。把用户输入翻译成适合GPT-Image-2的英文prompt。要求：保留所有细节，补充构图、光线、风格关键词。只输出英文prompt，不要解释。'},{role:'user',content:text}], max_tokens:500, temperature:0.7 }) });
+  if(!resp.ok) throw new Error('translate failed');
+  const data=await resp.json(); const out=data.choices[0].message.content.trim(); setTransCache(text,out); return out;
+}
+
+// ───────────────────────── 运行生成 / 重绘 ─────────────────────────
+async function runGenerate(){
+  const key = getKey();
+  if (!key){ toast('请先设置 API Key'); toggleKey(); return; }
+  if (!regionBox){ toast('请先框选一个区域'); return; }
+  let prompt = document.getElementById('genPrompt').value.trim();
+  if (!prompt){ toast('请输入提示词'); return; }
+  const box = regionBox;
+  const size = mapSize(box.w, box.h);
+  const sizeStr = `${size.w}x${size.h}`;
+  const btn = document.getElementById('genBtn'); btn.disabled = true;
+  const placeAt = { x:box.x, y:box.y, w:box.w, h:box.h };   // 结果贴回位置
+
+  try {
+    if (containsChinese(prompt)){
+      toast('🌐 翻译提示词...');
+      try { prompt = await translatePrompt(prompt, key); } catch { /* 用原文 */ }
+    }
+
+    let resp;
+    if (genMode === 'edit'){
+      // 局部重绘：导出基图 + mask
+      const base = exportRegionCanvas(box, size.w, size.h);
+      const mask = buildMaskCanvas(box, size.w, size.h);
+      const [baseBlob, maskBlob] = await Promise.all([canvasToBlob(base), canvasToBlob(mask)]);
+      const fd = new FormData();
+      fd.append('model','gpt-image-2');
+      fd.append('prompt', prompt);
+      fd.append('image', baseBlob, 'base.png');
+      fd.append('mask', maskBlob, 'mask.png');
+      fd.append('size', sizeStr);
+      resp = await fetch('/async/images/edits', { method:'POST', headers:{'Authorization':`Bearer ${key}`}, body:fd });
+    } else {
+      const body = { model:'gpt-image-2', prompt, n:1, size:sizeStr, output_format:'png' };
+      resp = await fetch('/async/images/generations', { method:'POST', headers:{'Authorization':`Bearer ${key}`,'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    }
+    const data = await resp.json();
+    if (resp.status===429){ toast('⏱️ 操作太频繁，请稍候'); btn.disabled=false; return; }
+    if (!resp.ok || !data.task_id){ throw new Error(data.error?.message || `提交失败 HTTP ${resp.status}`); }
+    addTask(data.task_id, prompt, placeAt, genMode);
+    cancelRegion();
+    clearMask();
+    toast('✅ 已提交，结果会贴回画布');
+  } catch (err){
+    let m = err.message || '生成失败';
+    if (m.includes('429')||m.includes('频繁')||m.includes('任务过多')) m='⏱️ 提交太频繁，请稍候';
+    else if (m.includes('401')) m='🔑 API Key 无效';
+    else if (m.includes('quota')||m.includes('余额')) m='💰 余额不足';
+    toast('❌ '+m);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ───────────────────────── 任务条 + 批量轮询 ─────────────────────────
+const tasks = new Map();
+let pollerOn = false;
+function addTask(id, prompt, placeAt, mode){
+  tasks.set(id, { id, prompt, placeAt, mode, status:'queued', elapsed:0, queue_pos:0, startTime:Date.now() });
+  renderTasks(); ensurePoller();
+}
+function renderTasks(){
+  const el = document.getElementById('taskstrip');
+  el.innerHTML = Array.from(tasks.values()).map(t => {
+    const cls = t.status==='completed'?'done':t.status==='failed'?'failed':'';
+    const txt = t.status==='queued' ? (t.queue_pos>0?`排队中 · 前面 ${t.queue_pos} 个`:'排队中…')
+              : t.status==='processing' ? `生成中… ${t.elapsed}s`
+              : t.status==='completed' ? '✅ 完成'
+              : ('❌ '+(t.error||'失败'));
+    const EXP=67; const pct = t.status==='completed'?100 : t.status==='processing'?Math.min(92,6+(t.elapsed/EXP)*86):0;
+    const showBar = t.status==='processing'||t.status==='completed';
+    return `<div class="tcard ${cls}"><div>${(t.mode==='edit'?'🎨 ':'✨ ')+escapeHtml((t.prompt||'').slice(0,28))}</div><div style="margin-top:4px;color:var(--text-muted)">${txt}</div>${showBar?`<div class="bar"><div class="${t.status==='completed'?'done':''}" style="width:${pct}%"></div></div>`:''}</div>`;
+  }).join('');
+}
+function escapeHtml(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function ensurePoller(){ if(pollerOn) return; pollerOn=true; pollLoop(); }
+const C_ACTIVE=['queued','pending','processing'];
+let canvasBatchUnavailable=false;   // 旧后端无 /task/batch（404/405）时降级为逐个轮询
+function applyCanvasTask(t, d){
+  if(!t||!d) return;
+  if(d.status==='missing'){ if(C_ACTIVE.includes(t.status)){t.status='failed';t.error='任务过期';} return; }
+  if(d.status) t.status=d.status;
+  if(typeof d.elapsed==='number') t.elapsed=d.elapsed;
+  if(typeof d.queue_pos==='number') t.queue_pos=d.queue_pos;
+  if(d.status==='completed'){ onTaskDone(t, d.result); }
+  else if(d.status==='failed'){ t.error=d.error||'失败'; }
+}
+async function pollLoop(){
+  while(true){
+    const key=getKey();
+    const now=Date.now();
+    tasks.forEach(t=>{ if(C_ACTIVE.includes(t.status) && now-t.startTime>600000){ t.status='failed'; t.error='超时'; } });
+    const active=[...tasks.values()].filter(t=>C_ACTIVE.includes(t.status));
+    if(!active.length){ renderTasks(); pollerOn=false; return; }
+    try{
+      if(!canvasBatchUnavailable){
+        const resp=await fetch('/task/batch',{method:'POST',headers:{'Authorization':`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({task_ids:active.map(t=>t.id)})});
+        if(resp.status===404||resp.status===405){ canvasBatchUnavailable=true; }
+        else if(resp.ok){ const data=await resp.json(); const map=data.tasks||{}; Object.keys(map).forEach(id=>applyCanvasTask(tasks.get(id), map[id])); }
+      }
+      if(canvasBatchUnavailable){
+        await Promise.all(active.map(async t=>{
+          try{ const r=await fetch('/task/'+t.id,{headers:{'Authorization':`Bearer ${key}`}}); if(r.status===404){ if(C_ACTIVE.includes(t.status)){t.status='failed';t.error='任务过期';} return; } if(!r.ok) return; applyCanvasTask(t, await r.json()); }catch(e){}
+        }));
+      }
+    }catch(err){ /* 重试 */ }
+    renderTasks();
+    await new Promise(r=>setTimeout(r,2000));
+  }
+}
+
+async function onTaskDone(t, result){
+  if (t._placed) return; t._placed = true;
+  const d0 = result && result.data && result.data[0];
+  let url = d0 && d0.url;
+  if (!url && d0 && d0.b64_json) url = 'data:image/png;base64,' + d0.b64_json;   // 兼容旧后端返回 b64
+  if (!url){ t.status='failed'; t.error='无结果'; return; }
+  // 下载为 blob 存 IDB，并贴回画布
+  try{
+    const resp=await fetch(url); const blob=await resp.blob();
+    const blobId=await idbPutBlob(blob);
+    const objUrl=URL.createObjectURL(blob);
+    await addImageFromSrc(objUrl, { x:t.placeAt.x, y:t.placeAt.y, width:t.placeAt.w, height:t.placeAt.h, blobId, prompt:t.prompt, mode:t.mode });
+    URL.revokeObjectURL(objUrl);
+    toast('🎉 结果已贴回画布');
+    scheduleSave();
+  }catch(e){
+    // 退而求其次：直接用 URL
+    await addImageFromSrc(url, { x:t.placeAt.x, y:t.placeAt.y, width:t.placeAt.w, height:t.placeAt.h });
+  }
+}
+
+// ───────────────────────── IndexedDB（图片二进制） ─────────────────────────
+let _db=null;
+// IndexedDB 全部兜底：沙箱/隐私模式下不可用时返回 null（图片仍能显示，只是不持久化）
+function idb(){ return new Promise((res)=>{ if(_db) return res(_db); let r; try{ r=indexedDB.open('foxapi_canvas',1); }catch(e){ return res(null); } r.onupgradeneeded=()=>{ try{ r.result.createObjectStore('blobs'); }catch{} }; r.onsuccess=()=>{ _db=r.result; res(_db); }; r.onerror=()=>res(null); }); }
+async function idbPutBlob(blob){ try{ const db=await idb(); if(!db) return null; const id='b'+Date.now()+'_'+Math.random().toString(36).slice(2,8); return await new Promise((res)=>{ const tx=db.transaction('blobs','readwrite'); tx.objectStore('blobs').put(blob,id); tx.oncomplete=()=>res(id); tx.onerror=()=>res(null); }); }catch{ return null; } }
+async function idbGetBlob(id){ try{ const db=await idb(); if(!db) return null; return await new Promise((res)=>{ const tx=db.transaction('blobs','readonly'); const rq=tx.objectStore('blobs').get(id); rq.onsuccess=()=>res(rq.result||null); rq.onerror=()=>res(null); }); }catch{ return null; } }
+
+// ───────────────────────── 场景持久化（localStorage + IDB） ─────────────────────────
+let _saveTimer=null;
+function scheduleSave(){ clearTimeout(_saveTimer); _saveTimer=setTimeout(saveScene, 800); }
+function serializeText(g){
+  const txt=g.findOne('.txt');
+  return { text: txt?txt.text():'', x:g.x(), y:g.y(), fontSize: txt?txt.fontSize():28, fill: txt?txt.fill():'#222222', rotation:g.rotation(), scaleX:g.scaleX(), scaleY:g.scaleY(), isAnno: !!g._isAnno };
+}
+function saveScene(){
+  try{
+    const imgs=[]; const sketches=[]; const masks=[]; const texts=[];
+    mainLayer.getChildren().forEach(n=>{
+      const cn=n.getClassName();
+      if(cn==='Image'){ imgs.push({ blobId:n._blobId||null, prompt:n._prompt||null, mode:n._mode||null, x:n.x(), y:n.y(), width:n.width()*n.scaleX(), height:n.height()*n.scaleY(), rotation:n.rotation() }); }
+      else if(cn==='Line'){ sketches.push({ points:n.points(), stroke:n.stroke(), strokeWidth:n.strokeWidth() }); }
+      else if(cn==='Group' && n.name()==='textnode'){ texts.push(serializeText(n)); }
+    });
+    annoLayer.getChildren(n=>n.name()==='textnode').forEach(n=>{ texts.push(serializeText(n)); });
+    maskLayer.getChildren(n=>n.getClassName()==='Line').forEach(n=>{ masks.push({ points:n.points(), strokeWidth:n.strokeWidth() }); });
+    const scene={ v:2, imgs, sketches, texts, masks, view:{ scale:stage.scaleX(), x:stage.x(), y:stage.y() } };
+    localStorage.setItem('foxapi_canvas_scene', JSON.stringify(scene));
+  }catch(e){ /* 配额满等忽略 */ }
+}
+async function loadScene(){
+  let scene; try{ scene=JSON.parse(localStorage.getItem('foxapi_canvas_scene')||'null'); }catch{ scene=null; }
+  if(!scene) return;
+  if(scene.view){ stage.scale({x:scene.view.scale||1,y:scene.view.scale||1}); stage.position({x:scene.view.x||0,y:scene.view.y||0}); }
+  // 图片（按保存顺序，先于草图以保持大致层序）
+  for(const im of (scene.imgs||[])){
+    let src=null;
+    if(im.blobId){ const blob=await idbGetBlob(im.blobId); if(blob) src=URL.createObjectURL(blob); }
+    if(!src) continue;
+    await addImageFromSrc(src,{ x:im.x, y:im.y, width:im.width, height:im.height, blobId:im.blobId, prompt:im.prompt, mode:im.mode });
+    URL.revokeObjectURL(src);
+    const last=history[history.length-1]; if(last && im.rotation) last.rotation(im.rotation);
+  }
+  (scene.sketches||[]).forEach(s=>{ const l=new Konva.Line({points:s.points,stroke:s.stroke,strokeWidth:s.strokeWidth,lineCap:'round',lineJoin:'round'}); mainLayer.add(l); history.push(l); });
+  (scene.texts||[]).forEach(t=>{ const g=createTextNode(t); (t.isAnno!==false?annoLayer:mainLayer).add(g); history.push(g); });
+  (scene.masks||[]).forEach(s=>{ const l=new Konva.Line({points:s.points,stroke:'rgba(217,87,87,0.55)',strokeWidth:s.strokeWidth,lineCap:'round',lineJoin:'round'}); maskLayer.add(l); });
+  mainLayer.batchDraw(); annoLayer.batchDraw(); maskLayer.batchDraw(); drawGrid(); stage.batchDraw();
+}
+
+// ───────────────────────── 启动 ─────────────────────────
+async function init(){
+  if (navigator.storage && navigator.storage.persist){ try{ await navigator.storage.persist(); }catch{} }
+  resize();
+  setTool('select');
+  if (!getKey()){ document.getElementById('keybar').classList.add('active'); showHint('先设置 API Key 才能生成'); }
+  await loadScene();
+  showHint('滚轮缩放 · 拖空白平移 · 🔲 框选生成');
+}
+if (window.Konva) init();
+</script>
+
+<script>
+// 主题同步 - 从 localStorage 读取并应用
+(function(){
+  var _tGet=function(){try{return localStorage.getItem('foxapi_theme')}catch(e){return null}};
+  var _tSet=function(v){try{localStorage.setItem('foxapi_theme',v)}catch(e){}};
+  var THEMES=['aurora','atelier','noir','mono','grid'];
+  
+  window.setTheme=function(t){
+    if(THEMES.indexOf(t)<0) t='aurora';
+    document.body.dataset.theme=t;
+    _tSet(t);
+    document.querySelectorAll('.theme-option').forEach(function(b){b.classList.toggle('active',b.dataset.t===t)});
+    var m=document.querySelector('.theme-dropdown');if(m)m.classList.remove('open');
+  };
+  
+  // 应用保存的主题
+  setTheme(_tGet()||'aurora');
+  
+  // 点击其他地方关闭菜单
+  document.addEventListener('click',function(e){
+    var m=document.querySelector('.theme-dropdown');
+    if(m&&!e.target.closest('.theme-menu'))m.classList.remove('open');
+  });
+})();
+
+/* ═══════════════ 画布交互增强:空格平移 / 字母快捷键 / 锁定蒙版跟随 / 帮助 ═══════════════
+   对标 Figma / Excalidraw。锁定为导出安全实现:只改 maskLayer 内笔迹的 points(),
+   不改节点变换、不重设父层,因此 buildMaskCanvas / 序列化逻辑完全不受影响。 */
+if (window.Konva && stage) {
+  // —— 锁定:蒙版跟随图片(移动/缩放/旋转) ——
+  let lockMask = true;
+  let _follow = null;
+  function __capFollow(img){
+    if(!lockMask){ _follow=null; return; }
+    const ib = img.getClientRect({ relativeTo: mainLayer });
+    const masks = maskLayer.getChildren(n=>n.getClassName()==='Line').filter(l=>{
+      const r=l.getClientRect({ relativeTo: maskLayer });
+      return !(r.x>ib.x+ib.width || r.x+r.width<ib.x || r.y>ib.y+ib.height || r.y+r.height<ib.y);
+    });
+    if(!masks.length){ _follow=null; return; }
+    _follow = { img, M0: img.getTransform().copy(), masks: masks.map(l=>({ l, pts:l.points().slice() })) };
+  }
+  function __applyFollow(){
+    if(!_follow) return;
+    const R = _follow.img.getTransform().copy().multiply(_follow.M0.copy().invert());
+    _follow.masks.forEach(m=>{ const s=m.pts, o=new Array(s.length); for(let i=0;i<s.length;i+=2){ const p=R.point({x:s[i],y:s[i+1]}); o[i]=p.x; o[i+1]=p.y; } m.l.points(o); });
+    maskLayer.batchDraw();
+  }
+  mainLayer.on('dragstart', e=>{ if(e.target.name && e.target.name()==='imgnode') __capFollow(e.target); });
+  mainLayer.on('dragmove',  e=>{ if(e.target.name && e.target.name()==='imgnode') __applyFollow(); });
+  mainLayer.on('dragend',   ()=>{ _follow=null; });
+  if (tr){
+    tr.on('transformstart', ()=>{ const n=tr.nodes()[0]; if(n && n.name && n.name()==='imgnode') __capFollow(n); });
+    tr.on('transform',      ()=>{ if(_follow) __applyFollow(); });
+    tr.on('transformend',   ()=>{ _follow=null; });
+  }
+  window.toggleLock = function(){ lockMask=!lockMask; const b=document.getElementById('lockBtn'); if(b)b.classList.toggle('active',lockMask); toast(lockMask?'🔗 已锁定:拖动/缩放图片时蒙版跟随':'🔓 已解锁:蒙版独立'); };
+  (function(){ const b=document.getElementById('lockBtn'); if(b)b.classList.toggle('active',lockMask); })();
+
+  // —— 复制选中 ——
+  window.dupSel = function(){
+    if(!tr || !tr.nodes().length){ toast('先选中一个对象'); return; }
+    const clones = tr.nodes().map(n=>{
+      const c = n.clone({ x:n.x()+24, y:n.y()+24 });
+      c.off('click tap dragend transformend');
+      if(c.name && c.name()==='imgnode') c.id('imgdup'+Date.now()+Math.floor(Math.random()*1000));
+      c.on('click tap', ev=>{ if(tool==='select'){ if(ev.evt&&ev.evt.shiftKey){ const cur=tr.nodes().slice(); const i=cur.indexOf(c); if(i>=0)cur.splice(i,1); else cur.push(c); tr.nodes(cur);} else { tr.nodes([c]); } uiLayer.batchDraw(); } });
+      c.on('dragend transformend', scheduleSave);
+      (n.getLayer()||mainLayer).add(c); history.push(c); return c;
+    });
+    tr.nodes(clones); mainLayer.batchDraw(); uiLayer.batchDraw(); scheduleSave(); toast('已复制');
+  };
+
+  // —— 键盘:空格平移 + 字母切工具 + 微移 + 层级 + 复制 ——
+  function __setNodesDrag(on){ mainLayer.getChildren().forEach(n=>{ if(n.name && (n.name()==='imgnode'||n.name()==='textnode')) n.draggable(on); }); }
+  window.addEventListener('keydown', e=>{
+    const t=e.target; if(t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)) return;
+    const meta = e.ctrlKey||e.metaKey;
+    if(e.code==='Space' && !window.__spacePan && !meta){ window.__spacePan=true; __setNodesDrag(false); stage.draggable(true); stage.container().style.cursor='grabbing'; e.preventDefault(); return; }
+    if(meta && (e.key==='d'||e.key==='D')){ e.preventDefault(); window.dupSel(); return; }
+    if(meta) return;   // 其余 Ctrl/⌘ 组合(撤销等)交给原有处理
+    if(e.shiftKey && e.key==='1'){ e.preventDefault(); fitView(); return; }
+    if(e.key==='?' || (e.shiftKey && e.key==='/')){ e.preventDefault(); openHelp(); return; }
+    if(e.key==='Escape'){ closeHelp(); }
+    const k=e.key.toLowerCase(), map={v:'select',b:'draw',m:'mask',r:'region',a:'annotate',t:'text'};
+    if(map[k] && !e.shiftKey){ setTool(map[k]); return; }
+    if(e.key===']'){ zOrder('up'); return; }
+    if(e.key==='['){ zOrder('down'); return; }
+    if(e.key.indexOf('Arrow')===0 && tr && tr.nodes().length){
+      e.preventDefault(); const d=e.shiftKey?10:1;
+      const dx=e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0, dy=e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0;
+      tr.nodes().forEach(n=>{ if(n.name && n.name()==='imgnode'){ __capFollow(n); n.x(n.x()+dx); n.y(n.y()+dy); __applyFollow(); } else { n.x(n.x()+dx); n.y(n.y()+dy); } });
+      _follow=null; mainLayer.batchDraw(); maskLayer.batchDraw(); uiLayer.batchDraw(); scheduleSave();
+    }
+  });
+  window.addEventListener('keyup', e=>{ if(e.code==='Space'){ window.__spacePan=false; stage.draggable(tool==='select'); __setNodesDrag(tool==='select'); stage.container().style.cursor=(tool==='select'?'grab':'crosshair'); } });
+
+  // —— 帮助面板 ——
+  const __KB=[['选择/移动','V'],['画笔','B'],['重绘蒙版','M'],['框选生成区','R'],['标注','A'],['文字','T'],['抓手平移','按住 Space'],['多选','Shift+点'],['复制','Ctrl/⌘+D'],['删除','Del'],['撤销','Ctrl/⌘+Z'],['微移 / 大步','方向键 / +Shift'],['层级 上 / 下','] / ['],['取消 / 关闭','Esc'],['缩放画布','滚轮'],['适应视图','Shift+1'],['锁定蒙版跟随','🔗 (默认开)']];
+  window.openHelp=function(){ const l=document.getElementById('kbList'); if(l && !l._f){ l.innerHTML=__KB.map(r=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:2px 0"><span style="opacity:.82">'+r[0]+'</span><b style="font-family:monospace">'+r[1]+'</b></div>').join(''); l._f=1; } const o=document.getElementById('kbOverlay'); if(o)o.style.display='flex'; };
+  window.closeHelp=function(){ const o=document.getElementById('kbOverlay'); if(o)o.style.display='none'; };
+
+  // ===== 右侧对象面板 + 固定(锁定) + 逻辑编组(移动一起动) + 生成进度 =====
+  let _useq=1, _gidSeq=1, _gidF=null;
+  function _allObjs(){ const a=[]; mainLayer.getChildren().forEach(n=>{ if(n.getClassName()!=='Transformer') a.push(n); }); annoLayer.getChildren().forEach(n=>a.push(n)); maskLayer.getChildren().forEach(n=>a.push(n)); if(selectionRect) a.push(selectionRect); return a; }
+  function _otype(n){ const c=n.getClassName(); if(n===selectionRect)return'region'; if(n.name&&n.name()==='imgnode')return'image'; if(n.name&&n.name()==='textnode')return'text'; if(n.name&&n.name()==='region')return'region'; if(c==='Group')return'group'; if(c==='Line')return(n.getLayer()===maskLayer?'mask':'sketch'); if(c==='Image')return'image'; if(c==='Text')return'text'; return'obj'; }
+  function _olabel(n,t){ if(t==='text'){ const tx=n.findOne&&n.findOne('.txt'); const s=tx?tx.text():'文字'; return '文字: '+String(s).slice(0,14); } return ({image:'图片',mask:'重绘',sketch:'草图',region:'生成区域',group:'组'})[t]||'对象'; }
+  function _icon(t){ return ({image:'🖼️',text:'🅣',mask:'🩹',sketch:'✏️',region:'🔲',group:'🧩'})[t]||'◆'; }
+  function _cElapsed(t){ return t.status==='processing'?Math.max(t.elapsed||0,Math.floor((Date.now()-t.startTime)/1000)):(t.elapsed||0); }
+  function renderObjPanel(){
+    const host=document.getElementById('objlist'); if(!host) return;
+    const sel=tr?tr.nodes():[]; let html='';
+    if(typeof tasks!=='undefined' && tasks.forEach){ tasks.forEach(t=>{ if(t.status==='completed') return; const el=_cElapsed(t); const pct=t.status==='processing'?Math.min(96,6+(el/67)*90):4; const txt=t.status==='queued'?('排队中'+(t.queue_pos>0?' · 前面 '+t.queue_pos+' 个':'…')):t.status==='failed'?('❌ '+(t.error||'失败')):('生成中 '+el+'s'); html+='<div class="orow gen"><span class="ic">'+(t.status==='failed'?'⚠️':'<span class="ospin"></span>')+'</span><span class="lb">'+(t.mode==='edit'?'🎨 局部重绘':'✨ 生成')+' <small>'+escapeHtml((t.prompt||'').slice(0,16))+'</small><div class="mini-bar"><i style="width:'+Math.round(pct)+'%"></i></div><span style="font-size:10px;color:var(--text-muted)">'+txt+'</span></span></div>'; }); }
+    const arr=_allObjs(); const cEl=document.getElementById('objCount'); if(cEl)cEl.textContent=arr.length;
+    arr.slice().reverse().forEach(n=>{ const t=_otype(n); const locked=!!n._locked; const isSel=sel.indexOf(n)>=0; if(!n._uid)n._uid='u'+(_useq++); const lab=t==='group'?('组 ('+n.getChildren().length+'个)'):_olabel(n,t);
+      html+='<div class="orow'+(isSel?' sel':'')+(locked?' locked':'')+'" data-uid="'+n._uid+'"><span class="ic">'+_icon(t)+'</span><span class="lb">'+escapeHtml(lab)+'</span>'+(t==='image'&&n._prompt?'<div class="prompt-row"><span class="prompt-preview" title="'+escapeHtml(n._prompt)+'">'+escapeHtml(n._prompt.slice(0,20))+(n._prompt.length>20?'…':'')+'</span><button class="copy-prompt" data-uid="'+n._uid+'" title="复制提示词">📋</button><button class="reuse-prompt" data-uid="'+n._uid+'" title="复用提示词">🔄</button></div>':'')+'<button class="pin" title="固定/解除">'+(locked?'🔒':'🔓')+'</button><button class="del" title="删除">🗑</button></div>'; });
+    host.innerHTML=html;
+    host.querySelectorAll('.orow[data-uid]').forEach(row=>{ const n=arr.find(x=>x._uid===row.dataset.uid); if(!n)return;
+      const sels=()=>{ if(_otype(n)==='region')return; if(n._locked){toast('已固定🔒');return;} setTool('select'); tr.nodes([n]); uiLayer.batchDraw(); renderObjPanel(); };
+      const lb=row.querySelector('.lb'); if(lb)lb.onclick=sels; const ic=row.querySelector('.ic'); if(ic)ic.onclick=sels;
+      row.querySelector('.pin').onclick=e=>{ e.stopPropagation(); toggleObjLock(n); };
+      const copyBtn=row.querySelector('.copy-prompt'); if(copyBtn)copyBtn.onclick=e=>{ e.stopPropagation(); if(n._prompt){navigator.clipboard.writeText(n._prompt).then(()=>toast('✅ 提示词已复制')).catch(()=>{const ta=document.createElement('textarea');ta.value=n._prompt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('✅ 提示词已复制');});} };
+      const reuseBtn=row.querySelector('.reuse-prompt'); if(reuseBtn)reuseBtn.onclick=e=>{ e.stopPropagation(); if(n._prompt){document.getElementById('genPrompt').value=n._prompt;openGenPanel();toast('✅ 提示词已填入');} };
+      row.querySelector('.del').onclick=e=>{ e.stopPropagation(); if(_otype(n)==='region'){ if(typeof cancelRegion==='function')cancelRegion(); renderObjPanel(); updateGenStatusP(); return; } if(n._locked){toast('已固定🔒,先解除再删');return;} if(tr.nodes().indexOf(n)>=0)tr.nodes([]); n.destroy(); mainLayer.batchDraw();annoLayer.batchDraw();maskLayer.batchDraw();uiLayer.batchDraw(); renderObjPanel(); };
+    });
+  }
+  function toggleObjLock(n){ n._locked=!n._locked; if(n._locked){ n.draggable(false); if(tr.nodes().indexOf(n)>=0)tr.nodes(tr.nodes().filter(x=>x!==n)); } else { n.draggable(tool==='select'); } uiLayer.batchDraw(); renderObjPanel(); toast(n._locked?'🔒 已固定,不可移动/修改':'🔓 已解除固定'); }
+
+  // 逻辑编组:共享 gid,移动时一起动(不重设父层/不改 mask points → 持久化与蒙版导出都安全)
+  function groupSel(){ const ns=tr?tr.nodes().filter(n=>n.getLayer()!==maskLayer):[]; if(ns.length<2){toast('先选中 2 个及以上对象(Shift 多选)');return;} const gid='g'+(_gidSeq++); ns.forEach(n=>n._gid=gid); toast('已编组:移动时一起动'); renderObjPanel(); }
+  function ungroupSel(){ const ns=tr?tr.nodes():[]; let any=false; ns.forEach(n=>{ if(n._gid){ const gid=n._gid; _allObjs().forEach(m=>{ if(m._gid===gid)m._gid=null; }); any=true; } }); toast(any?'已解组':'选中的不在组里'); renderObjPanel(); }
+  function _gidCap(node){ const gid=node._gid; if(!gid){_gidF=null;return;} const sibs=[]; mainLayer.getChildren().forEach(m=>{ if(m!==node&&m._gid===gid&&!m._locked)sibs.push(m); }); annoLayer.getChildren().forEach(m=>{ if(m._gid===gid&&!m._locked)sibs.push(m); }); _gidF={node,x:node.x(),y:node.y(),sibs:sibs.map(s=>({s,x:s.x(),y:s.y()}))}; }
+  function _gidApply(){ if(!_gidF)return; const dx=_gidF.node.x()-_gidF.x, dy=_gidF.node.y()-_gidF.y; _gidF.sibs.forEach(o=>{ o.s.x(o.x+dx); o.s.y(o.y+dy); }); mainLayer.batchDraw(); annoLayer.batchDraw(); }
+  mainLayer.on('dragstart',e=>{ if(e.target._gid)_gidCap(e.target); });
+  mainLayer.on('dragmove',()=>{ if(_gidF)_gidApply(); });
+  mainLayer.on('dragend',()=>{ _gidF=null; });
+  annoLayer.on('dragstart',e=>{ if(e.target._gid)_gidCap(e.target); });
+  annoLayer.on('dragmove',()=>{ if(_gidF)_gidApply(); });
+  annoLayer.on('dragend',()=>{ _gidF=null; });
+  window.groupSel=groupSel; window.ungroupSel=ungroupSel;
+
+  // 常驻生成按钮:无框选 → 自动用当前可视区域作为生成区
+  function updateGenStatusP(){ const el=document.getElementById('genStatusP'); if(!el)return; el.textContent = regionBox ? ('区域:已框选 '+Math.round(regionBox.w)+'×'+Math.round(regionBox.h)+'(局部重绘)') : '区域:未框选 · 将用整张可视区'; }
+  window.panelGenerate=function(){ if(!regionBox){ const t=stage.getAbsoluteTransform().copy(); t.invert(); const tl=t.point({x:0,y:0}); const br=t.point({x:stage.width(),y:stage.height()}); regionBox={x:tl.x,y:tl.y,w:br.x-tl.x,h:br.y-tl.y}; if(selectionRect)selectionRect.destroy(); selectionRect=new Konva.Rect({x:regionBox.x,y:regionBox.y,width:regionBox.w,height:regionBox.h,stroke:'#d97757',strokeWidth:2,dash:[8,4],fill:'rgba(217,119,87,0.05)',listening:false}); uiLayer.add(selectionRect); uiLayer.batchDraw(); } updateGenStatusP(); if(typeof openGenPanel==='function')openGenPanel(); };
+
+  setInterval(()=>{ renderObjPanel(); updateGenStatusP(); }, 500);
+  renderObjPanel(); updateGenStatusP();
+  setTimeout(()=>{ try{ const w=document.getElementById('stageWrap'); if(w){ stage.width(w.clientWidth); stage.height(w.clientHeight); if(typeof drawGrid==='function')drawGrid(); stage.batchDraw(); } }catch(e){} },80);
+
+  // 构建标记:核对线上是否新版(强刷后左下角可见 / 控制台可见 / curl grep 可查)
+  try{ console.log('%c[FoxAPI canvas] build 2026-06-23b · 对象面板+固定+编组+生成进度+交互增强','color:#7c6cf0;font-weight:bold'); }catch(e){}
+  try{ var __cv=document.createElement('div'); __cv.textContent='canvas build 2026-06-23b'; __cv.style.cssText='position:fixed;left:6px;bottom:6px;z-index:5;font:10px/1 monospace;color:var(--text-muted,#888);opacity:.4;pointer-events:none;user-select:none'; document.body.appendChild(__cv); }catch(e){}
+}
+</script>
+
+<!-- 快捷键说明面板 -->
+<div id="kbOverlay" style="position:fixed;inset:0;background:rgba(8,10,16,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:9000;padding:24px" onclick="if(event.target===this)closeHelp()">
+  <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:24px 26px;max-width:560px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 40px 100px -40px rgba(0,0,0,.6)">
+    <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px">⌨️ 画布快捷键</div>
+    <div style="color:var(--text-sub);font-size:13px;margin:2px 0 16px">对标 Figma / Excalidraw 的通用约定</div>
+    <div id="kbList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13px;color:var(--text)"></div>
+    <button onclick="closeHelp()" style="margin-top:18px;width:100%;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit">知道了</button>
+  </div>
+</div>
+</body>
+</html>

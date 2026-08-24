@@ -39,6 +39,11 @@ type TaskAdaptor interface {
 
 	// ── Billing ──────────────────────────────────────────────────────
 
+	// ValidateBillingRequest validates adaptor-specific billing inputs after
+	// model mapping and before any quota is reserved. Adaptors that do not use
+	// request-dependent billing can keep the BaseBilling no-op implementation.
+	ValidateBillingRequest(c *gin.Context, info *relaycommon.RelayInfo) error
+
 	// EstimateBilling returns OtherRatios for pre-charge based on user request.
 	// Called after ValidateRequestAndSetAction, before price calculation.
 	// Adaptors should extract duration, resolution, etc. from the parsed request

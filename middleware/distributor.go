@@ -109,7 +109,7 @@ func Distribute() func(c *gin.Context) {
 						channelSupportsRequestPath(preferred, c.Request.URL.Path, modelRequest.Model) {
 						if usingGroup == "auto" {
 							userGroup := common.GetContextKeyString(c, constant.ContextKeyUserGroup)
-							autoGroups := service.GetUserAutoGroup(userGroup)
+							autoGroups := service.GetRequestAutoGroups(c, userGroup)
 							for _, g := range autoGroups {
 								if model.IsChannelEnabledForGroupModel(g, modelRequest.Model, preferred.Id) {
 									selectGroup = g
@@ -297,6 +297,13 @@ func getModelRequest(c *gin.Context) (*ModelRequest, bool, error) {
 		relayMode := relayconstant.RelayModeVideoSubmit
 		c.Set("relay_mode", relayMode)
 		shouldSelectChannel = false
+	} else if strings.HasPrefix(c.Request.URL.Path, "/pg/videos/") && c.Request.Method == http.MethodGet {
+		// Playground video polling has no request body. Recover the model from
+		// the persisted task so distribution does not reject an otherwise valid
+		// status request with "model name is required".
+		c.Set("relay_mode", relayconstant.RelayModeVideoFetchByID)
+		shouldSelectChannel = false
+		modelRequest.Model = getTaskOriginModelName(c)
 	} else if strings.Contains(c.Request.URL.Path, "/v1/videos") {
 		//curl https://api.openai.com/v1/videos \
 		//  -H "Authorization: Bearer $OPENAI_API_KEY" \
@@ -410,21 +417,12 @@ func getModelRequest(c *gin.Context) (*ModelRequest, bool, error) {
 		common.SetContextKey(c, constant.ContextKeyTokenGroup, modelRequest.Group)
 	}
 
-	if strings.HasPrefix(c.Request.URL.Path, "/v1/responses/compact") && modelRequest.Model != "" {
-		modelRequest.Model = ratio_setting.WithCompactModelSuffix(modelRequest.Model)
-	}
 	return &modelRequest, shouldSelectChannel, nil
 }
 
-// 修复 #4834: GET /v1/video/generations/:task_id && /v1/video/:task_id 此前不解析 model，
-// 当 token 启用「可用模型限制」时，下游 modelLimitEnable 校验会因
-// modelRequest.Model 为空而误报 "This token has no access to model"。
-// 从已存储的任务记录中回填 OriginModelName 即可让校验走在正确的模型上。
+// 任务查询没有请求体，模型必须从已存储的任务记录中恢复。除了 token
+// 模型限制校验之外，这也让 Playground 的轮询请求能保持统一的上下文。
 func getTaskOriginModelName(c *gin.Context) string {
-	if !common.GetContextKeyBool(c, constant.ContextKeyTokenModelLimitEnabled) {
-		return ""
-	}
-
 	taskId := c.Param("task_id")
 	if taskId == "" {
 		// jimeng adapter
@@ -436,7 +434,15 @@ func getTaskOriginModelName(c *gin.Context) string {
 
 	userId := c.GetInt("id")
 	if task, exist, err := model.GetByTaskId(userId, taskId); err == nil && exist && task != nil {
-		return task.Properties.OriginModelName
+		if task.Properties.OriginModelName != "" {
+			return task.Properties.OriginModelName
+		}
+		if task.Properties.UpstreamModelName != "" {
+			return task.Properties.UpstreamModelName
+		}
+		if task.PrivateData.BillingContext != nil {
+			return task.PrivateData.BillingContext.OriginModelName
+		}
 	}
 	return ""
 }
@@ -480,6 +486,7 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 	// c.Request.Header.Set("Authorization", fmt.Sprintf("Bearer %s", key))
 	common.SetContextKey(c, constant.ContextKeyChannelKey, key)
 	common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, channel.GetBaseURL())
+	common.SetContextKey(c, constant.ContextKeyChannelEmbedFormat, channel.EmbedFormat)
 
 	common.SetContextKey(c, constant.ContextKeySystemPromptOverride, false)
 

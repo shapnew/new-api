@@ -50,6 +50,7 @@ const (
 	ErrorCodeDoRequestFailed    ErrorCode = "do_request_failed"
 	ErrorCodeGetChannelFailed   ErrorCode = "get_channel_failed"
 	ErrorCodeGenRelayInfoFailed ErrorCode = "gen_relay_info_failed"
+	ErrorCodeModelEndpointMismatch ErrorCode = "model_endpoint_mismatch"
 
 	// channel error
 	ErrorCodeChannelNoAvailableKey        ErrorCode = "channel:no_available_key"
@@ -264,6 +265,11 @@ func NewError(err error, errorCode ErrorCode, ops ...NewAPIErrorOptions) *NewAPI
 }
 
 func NewOpenAIError(err error, errorCode ErrorCode, statusCode int, ops ...NewAPIErrorOptions) *NewAPIError {
+	// P1-8: Handle nil error to prevent panic
+	if err == nil {
+		err = errors.New(string(errorCode))
+	}
+
 	var newErr *NewAPIError
 	// 保留深层传递的 new err
 	if errors.As(err, &newErr) {
@@ -297,6 +303,10 @@ func InitOpenAIError(errorCode ErrorCode, statusCode int, ops ...NewAPIErrorOpti
 }
 
 func NewErrorWithStatusCode(err error, errorCode ErrorCode, statusCode int, ops ...NewAPIErrorOptions) *NewAPIError {
+	// P1-8: Handle nil error to prevent panic
+	if err == nil {
+		err = errors.New(string(errorCode))
+	}
 	e := &NewAPIError{
 		Err: err,
 		RelayError: OpenAIError{

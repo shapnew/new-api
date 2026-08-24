@@ -76,8 +76,11 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import {
   createUser,
+  getRatioOverrideTiers,
   updateUser,
+  updateUserRatioOverrideTier,
   getUser,
+  getUserRatioOverride,
   getGroups,
   getPermissionCatalog,
 } from '../api'
@@ -89,7 +92,7 @@ import {
   transformFormDataToPayload,
   transformUserToFormDefaults,
 } from '../lib'
-import { type User } from '../types'
+import type { User } from '../types'
 import { UserQuotaDialog } from './user-quota-dialog'
 import { useUsers } from './users-provider'
 
@@ -110,6 +113,9 @@ export function UsersMutateDrawer({
   const currentUser = useAuthStore((s) => s.auth.user)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false)
+  const [selectedRatioTier, setSelectedRatioTier] = useState('')
+  const [savedRatioTier, setSavedRatioTier] = useState('')
+  const [hasCustomRatioOverride, setHasCustomRatioOverride] = useState(false)
 
   // Fetch groups
   const { data: groupsData } = useQuery({
@@ -119,6 +125,14 @@ export function UsersMutateDrawer({
   })
 
   const groups = groupsData?.data || []
+
+  const { data: ratioTiersData } = useQuery({
+    queryKey: ['ratio-override-tiers'],
+    queryFn: getRatioOverrideTiers,
+    enabled: open && isUpdate,
+    staleTime: 60_000,
+  })
+  const ratioTiers = ratioTiersData?.data ?? {}
 
   // Permission catalog is owned by the backend; fetched once and reused.
   const { data: permissionCatalog = EMPTY_PERMISSION_CATALOG } = useQuery({
@@ -136,16 +150,27 @@ export function UsersMutateDrawer({
   useEffect(() => {
     if (open && isUpdate && currentRow) {
       // For update, fetch fresh data
-      getUser(currentRow.id).then((result) => {
-        if (result.success && result.data) {
-          form.reset(transformUserToFormDefaults(result.data))
-        }
-      })
+      Promise.all([getUser(currentRow.id), getUserRatioOverride(currentRow.id)])
+        .then(([userResult, ratioResult]) => {
+          if (userResult.success && userResult.data) {
+            form.reset(transformUserToFormDefaults(userResult.data))
+          }
+          const tier = ratioResult.data?.tier ?? ''
+          setSelectedRatioTier(tier)
+          setSavedRatioTier(tier)
+          setHasCustomRatioOverride(
+            Boolean(
+              ratioResult.data?.default ||
+                Object.keys(ratioResult.data?.models ?? {}).length
+            )
+          )
+        })
+        .catch(() => toast.error(t(ERROR_MESSAGES.UNEXPECTED)))
     } else if (open && !isUpdate) {
       // For create, reset to defaults
       form.reset(USER_FORM_DEFAULT_VALUES)
     }
-  }, [open, isUpdate, currentRow, form])
+  }, [open, isUpdate, currentRow, form, t])
 
   const { meta: currencyMeta } = getCurrencyDisplay()
   const currencyLabel = getCurrencyLabel()
@@ -180,6 +205,25 @@ export function UsersMutateDrawer({
         : await createUser(payload)
 
       if (result.success) {
+        if (
+          isUpdate &&
+          currentRow &&
+          selectedRatioTier !== savedRatioTier
+        ) {
+          const tierResult = await updateUserRatioOverrideTier(
+            currentRow.id,
+            selectedRatioTier
+          )
+          if (!tierResult.success) {
+            toast.error(
+              tierResult.message ||
+                t('User details were saved, but the discount level was not updated.')
+            )
+            triggerRefresh()
+            return
+          }
+          setSavedRatioTier(selectedRatioTier)
+        }
         toast.success(
           isUpdate
             ? t(SUCCESS_MESSAGES.USER_UPDATED)
@@ -195,7 +239,7 @@ export function UsersMutateDrawer({
               : t(ERROR_MESSAGES.CREATE_FAILED))
         )
       }
-    } catch (_error) {
+    } catch {
       toast.error(t(ERROR_MESSAGES.UNEXPECTED))
     } finally {
       setIsSubmitting(false)
@@ -278,7 +322,7 @@ export function UsersMutateDrawer({
                             { value: '10', label: t('Admin') },
                           ]}
                           onValueChange={(value) =>
-                            value !== null && field.onChange(parseInt(value))
+                            value !== null && field.onChange(Number.parseInt(value))
                           }
                           value={String(field.value)}
                         >
@@ -360,12 +404,10 @@ export function UsersMutateDrawer({
                       <FormItem>
                         <FormLabel>{t('Group')}</FormLabel>
                         <Select
-                          items={[
-                            ...groups.map((group) => ({
-                              value: group,
-                              label: group,
-                            })),
-                          ]}
+                          items={groups.map((group) => ({
+                            value: group,
+                            label: group,
+                          }))}
                           onValueChange={field.onChange}
                           value={field.value}
                         >
@@ -388,6 +430,49 @@ export function UsersMutateDrawer({
                       </FormItem>
                     )}
                   />
+
+                  <FormItem>
+                    <FormLabel>{t('User Discount Level')}</FormLabel>
+                    <div className='flex gap-2'>
+                      <Select
+                        items={[
+                          { value: '__none__', label: t('No discount level') },
+                          ...Object.keys(ratioTiers)
+                            .sort((left, right) => left.localeCompare(right))
+                            .map((tier) => ({ value: tier, label: tier })),
+                        ]}
+                        value={selectedRatioTier || '__none__'}
+                        onValueChange={(value) =>
+                          setSelectedRatioTier(
+                            value === '__none__' || value === null ? '' : value
+                          )
+                        }
+                      >
+                        <SelectTrigger className='min-w-0 flex-1'>
+                          <SelectValue placeholder={t('Select a discount level')} />
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                          <SelectGroup>
+                            <SelectItem value='__none__'>
+                              {t('No discount level')}
+                            </SelectItem>
+                            {Object.keys(ratioTiers)
+                              .sort((left, right) => left.localeCompare(right))
+                              .map((tier) => (
+                                <SelectItem key={tier} value={tier}>
+                                  {tier}
+                                </SelectItem>
+                              ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <FormDescription>
+                      {hasCustomRatioOverride
+                        ? t('A custom pricing override is active and takes priority over this level.')
+                        : t('The selected level is saved with the user changes.')}
+                    </FormDescription>
+                  </FormItem>
 
                   <FormField
                     control={form.control}

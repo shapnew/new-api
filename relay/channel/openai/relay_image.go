@@ -48,11 +48,15 @@ func OpenaiImageHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.
 	if oaiError := usageResp.GetOpenAIError(); oaiError != nil && oaiError.Type != "" {
 		return nil, types.WithOpenAIError(*oaiError, resp.StatusCode)
 	}
+	filteredBody, err := filterOpenAIImageResponse(responseBody, requestedImageResponseFormat(info))
+	if err != nil {
+		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponseBody, http.StatusBadGateway)
+	}
 
-	updateOpenAIImageCount(info, gjson.GetBytes(responseBody, "data.#").Int())
+	updateOpenAIImageCount(info, gjson.GetBytes(filteredBody, "data.#").Int())
 
 	// 写入新的 response body
-	service.IOCopyBytesGracefully(c, resp, responseBody)
+	service.IOCopyBytesGracefully(c, resp, filteredBody)
 
 	normalizeOpenAIUsage(&usageResp.Usage)
 	applyUsagePostProcessing(info, &usageResp.Usage, responseBody)
@@ -134,7 +138,7 @@ func OpenaiImageStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp 
 				completedImages++
 			}
 		}
-		if err := writeOpenaiImageStreamChunk(c, raw); err != nil {
+		if err := writeOpenaiImageStreamChunkWithFormat(c, raw, requestedImageResponseFormat(info)); err != nil {
 			sr.Stop(err)
 		}
 	})
@@ -171,14 +175,22 @@ func OpenaiImageStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp 
 // it emits an "event:" line derived from the JSON "type" field (when present)
 // followed by the verbatim "data:" payload, mirroring helper.ResponseChunkData.
 func writeOpenaiImageStreamChunk(c *gin.Context, data []byte) error {
+	return writeOpenaiImageStreamChunkWithFormat(c, data, "")
+}
+
+func writeOpenaiImageStreamChunkWithFormat(c *gin.Context, data []byte, responseFormat string) error {
+	filtered, err := filterOpenAIImageChunk(data, responseFormat)
+	if err != nil {
+		return err
+	}
 	var payload struct {
 		Type string `json:"type"`
 	}
-	_ = common.Unmarshal(data, &payload)
+	_ = common.Unmarshal(filtered, &payload)
 	if eventName := strings.TrimSpace(payload.Type); eventName != "" {
-		return helper.ResponseChunkData(c, dto.ResponsesStreamResponse{Type: eventName}, string(data))
+		return helper.ResponseChunkData(c, dto.ResponsesStreamResponse{Type: eventName}, string(filtered))
 	}
-	return helper.StringData(c, string(data))
+	return helper.StringData(c, string(filtered))
 }
 
 // isOpenAIImageStreamErrorEvent detects upstream error chunks by JSON content
@@ -238,6 +250,10 @@ func openaiImageJSONAsStreamHandler(c *gin.Context, info *relaycommon.RelayInfo,
 	if err != nil {
 		return nil, types.NewOpenAIError(err, types.ErrorCodeReadResponseBodyFailed, http.StatusInternalServerError)
 	}
+	responseBody, err = filterOpenAIImageResponse(responseBody, requestedImageResponseFormat(info))
+	if err != nil {
+		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponseBody, http.StatusBadGateway)
+	}
 
 	// Only decode usage/error. Do not Unmarshal data[] into dto.ImageResponse —
 	// b64_json values are large and would be copied into Go strings then
@@ -291,7 +307,13 @@ func openaiImageJSONAsStreamHandler(c *gin.Context, info *relaycommon.RelayInfo,
 		// b64_json goes last: every sjson.Set* reallocates the whole payload,
 		// so inserting the large blob after all small fields avoids re-copying
 		// multi-MB buffers.
-		for _, field := range []string{"url", "revised_prompt", "b64_json"} {
+		fields := []string{"url", "revised_prompt", "b64_json"}
+		if responseFormat := requestedImageResponseFormat(info); responseFormat == "url" {
+			fields = []string{"url", "revised_prompt"}
+		} else if responseFormat == "b64_json" {
+			fields = []string{"revised_prompt", "b64_json"}
+		}
+		for _, field := range fields {
 			value := image.Get(field)
 			if value.Type != gjson.String || value.Raw == `""` {
 				continue
@@ -326,6 +348,126 @@ func openaiImageJSONAsStreamHandler(c *gin.Context, info *relaycommon.RelayInfo,
 		info.StreamStatus.SetEndReason(relaycommon.StreamEndReasonDone, nil)
 	}
 	return &usageResp.Usage, nil
+}
+
+func requestedImageResponseFormat(info *relaycommon.RelayInfo) string {
+	if info == nil || info.Request == nil {
+		return ""
+	}
+	imageRequest, ok := info.Request.(*dto.ImageRequest)
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(imageRequest.ResponseFormat)
+}
+
+// filterOpenAIImageResponse enforces the client's one-of image output choice.
+// If the upstream omitted the requested representation, it converts between
+// URL and base64 using the shared protected image loader or temporary store.
+// An omitted response_format preserves the upstream response for compatibility.
+func filterOpenAIImageResponse(body []byte, responseFormat string) ([]byte, error) {
+	if responseFormat == "" {
+		return body, nil
+	}
+	var root map[string]json.RawMessage
+	if err := common.Unmarshal(body, &root); err != nil {
+		return nil, err
+	}
+	dataRaw, ok := root["data"]
+	if !ok {
+		return body, nil
+	}
+	var images []map[string]json.RawMessage
+	if err := common.Unmarshal(dataRaw, &images); err != nil {
+		return nil, err
+	}
+	selectedField := "url"
+	removedField := "b64_json"
+	if responseFormat == "b64_json" {
+		selectedField = "b64_json"
+		removedField = "url"
+	}
+	for _, image := range images {
+		if err := convertOpenAIImageRepresentation(image, selectedField); err != nil {
+			return nil, err
+		}
+		delete(image, removedField)
+	}
+	filteredData, err := common.Marshal(images)
+	if err != nil {
+		return nil, err
+	}
+	root["data"] = filteredData
+	return common.Marshal(root)
+}
+
+func filterOpenAIImageChunk(data []byte, responseFormat string) ([]byte, error) {
+	if responseFormat == "" {
+		return data, nil
+	}
+	var payload map[string]json.RawMessage
+	if err := common.Unmarshal(data, &payload); err != nil {
+		return nil, err
+	}
+	selectedField := "url"
+	removedField := "b64_json"
+	if responseFormat == "b64_json" {
+		selectedField = "b64_json"
+		removedField = "url"
+	}
+	var eventType string
+	if rawType, ok := payload["type"]; ok {
+		_ = common.Unmarshal(rawType, &eventType)
+	}
+	if strings.Contains(eventType, "completed") {
+		if err := convertOpenAIImageRepresentation(payload, selectedField); err != nil {
+			return nil, err
+		}
+	}
+	delete(payload, removedField)
+	return common.Marshal(payload)
+}
+
+func convertOpenAIImageRepresentation(image map[string]json.RawMessage, selectedField string) error {
+	if _, exists := image[selectedField]; exists {
+		return nil
+	}
+	var sourceField string
+	if selectedField == "url" {
+		sourceField = "b64_json"
+	} else {
+		sourceField = "url"
+	}
+	rawSource, exists := image[sourceField]
+	if !exists {
+		return fmt.Errorf("upstream image response does not contain requested %s or convertible %s", selectedField, sourceField)
+	}
+	var source string
+	if err := common.Unmarshal(rawSource, &source); err != nil || strings.TrimSpace(source) == "" {
+		return fmt.Errorf("upstream image response contains invalid %s", sourceField)
+	}
+	if selectedField == "url" {
+		url, err := service.PublishGeneratedImage(source, "")
+		if err != nil {
+			return fmt.Errorf("failed to convert image base64 to url: %w", err)
+		}
+		rawURL, err := common.Marshal(url)
+		if err != nil {
+			return err
+		}
+		image[selectedField] = rawURL
+		return nil
+	}
+	_, data, err := service.GetImageFromUrl(source)
+	if err != nil {
+		return fmt.Errorf("failed to convert image url to base64: %w", err)
+	}
+	rawBase64, err := common.Marshal(data)
+	if err != nil {
+		return err
+	}
+	image[selectedField] = rawBase64
+	return nil
 }
 
 func writeOpenaiImageStreamDone(c *gin.Context) error {

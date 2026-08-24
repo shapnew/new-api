@@ -12,7 +12,9 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
+	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -64,6 +66,33 @@ func TestOpenaiImageDoResponseUsesInfoIsStream(t *testing.T) {
 		require.Contains(t, recorder.Body.String(), `event: image_generation.completed`)
 		require.Contains(t, recorder.Body.String(), `data: [DONE]`)
 	})
+}
+
+func TestOpenaiImageHandlerHonorsRequestedOutputFormat(t *testing.T) {
+	oldMode := gin.Mode()
+	gin.SetMode(gin.TestMode)
+	t.Cleanup(func() { gin.SetMode(oldMode) })
+
+	body := `{"created":1710000000,"data":[{"url":"https://example.com/image.png","b64_json":"encoded-image","revised_prompt":"a cat"}]}`
+	for _, test := range []struct {
+		name           string
+		responseFormat string
+		mustContain    string
+		mustNotContain string
+	}{
+		{name: "url", responseFormat: "url", mustContain: `"url":"https://example.com/image.png"`, mustNotContain: `"b64_json"`},
+		{name: "base64", responseFormat: "b64_json", mustContain: `"b64_json":"encoded-image"`, mustNotContain: `"url"`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			c, recorder, resp, info := newImageTestContext(t, body, "application/json", false)
+			info.Request = &dto.ImageRequest{ResponseFormat: test.responseFormat}
+
+			_, err := OpenaiImageHandler(c, info, resp)
+			require.Nil(t, err)
+			assert.Contains(t, recorder.Body.String(), test.mustContain)
+			assert.NotContains(t, recorder.Body.String(), test.mustNotContain)
+		})
+	}
 }
 
 // TestOpenaiImageStreamHandlerForwardsSSEAndUsage covers the core SSE path:

@@ -17,23 +17,30 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { MESSAGE_STATUS, STORAGE_KEYS } from '../../constants'
-import type { PlaygroundConfig, ParameterEnabled, Message } from '../../types'
+import type {
+  PlaygroundConfig,
+  ParameterEnabled,
+  Message,
+  PlaygroundVideoTask,
+} from '../../types'
 import {
   finalizeMessage,
   isAssistantMessagePending,
   sanitizeMessagesOnLoad,
 } from '../message/message-streaming-utils'
 import { completeAssistantTiming } from '../message/message-timing-utils'
-import { hasMessageContent } from '../message/message-utils'
+import { getTextContent, hasMessageContent } from '../message/message-utils'
 import {
   MAX_LOADED_MESSAGE_CHARS,
   MAX_LOADED_MESSAGES_CHARS,
   MAX_STORED_MESSAGES,
   MAX_STORED_MESSAGES_BYTES,
   STORAGE_VERSION,
+  MAX_STORED_VIDEO_TASKS,
   messagesSchema,
   parameterEnabledSchema,
   playgroundConfigSchema,
+  videoTasksSchema,
 } from './storage-schema'
 
 type StoredEnvelope<T> = {
@@ -96,7 +103,7 @@ function trimMessages(messages: Message[]): Message[] {
 
 function getMessageSize(message: Message): number {
   const versionsSize = message.versions.reduce(
-    (total, version) => total + version.content.length,
+    (total, version) => total + getTextContent(version.content).length,
     0
   )
   const reasoningSize = message.reasoning?.content.length ?? 0
@@ -195,6 +202,7 @@ function collapseRepeatedSectionSnapshots(text: string): string {
 function normalizeStoredMessageForLoad(message: Message): Message {
   let changed = false
   const versions = message.versions.map((version) => {
+    if (Array.isArray(version.content)) return version
     const collapsedContent = collapseRepeatedSectionSnapshots(version.content)
     const content = truncateText(collapsedContent, MAX_LOADED_MESSAGE_CHARS)
 
@@ -384,6 +392,55 @@ export function saveMessages(messages: Message[]): void {
 }
 
 /**
+ * Load video task metadata. Completed tasks are polled once after a reload so
+ * the result URL is always read from the server instead of localStorage.
+ */
+export function loadVideoTasks(): PlaygroundVideoTask[] {
+  try {
+    const saved = readStoredValue(STORAGE_KEYS.VIDEO_TASKS)
+    if (!saved) return []
+
+    const parsed = videoTasksSchema.parse(unwrapStoredValue(saved))
+    return parsed.slice(0, MAX_STORED_VIDEO_TASKS).map((task) => ({
+      ...task,
+      status: task.status === 'succeeded' ? 'pending' : task.status,
+    }))
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('Failed to load video tasks:', error)
+    return []
+  }
+}
+
+/**
+ * Persist only task metadata. In particular, do not persist upstream result
+ * URLs, which may contain temporary credentials or other sensitive query data.
+ */
+export function saveVideoTasks(tasks: PlaygroundVideoTask[]): void {
+  try {
+    if (tasks.length === 0) {
+      localStorage.removeItem(STORAGE_KEYS.VIDEO_TASKS)
+      return
+    }
+    const safeTasks = tasks.slice(0, MAX_STORED_VIDEO_TASKS).map((task) => ({
+      taskId: task.taskId,
+      model: task.model,
+      prompt: task.prompt,
+      status: task.status,
+      errorMsg: task.errorMsg,
+      startMs: task.startMs,
+      elapsedMs: task.elapsedMs,
+      params: task.params,
+    }))
+    const parsed = videoTasksSchema.parse(safeTasks)
+    writeStoredValue(STORAGE_KEYS.VIDEO_TASKS, parsed)
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('Failed to save video tasks:', error)
+  }
+}
+
+/**
  * Clear all playground data
  */
 export function clearPlaygroundData(): void {
@@ -391,6 +448,7 @@ export function clearPlaygroundData(): void {
     localStorage.removeItem(STORAGE_KEYS.CONFIG)
     localStorage.removeItem(STORAGE_KEYS.PARAMETER_ENABLED)
     localStorage.removeItem(STORAGE_KEYS.MESSAGES)
+    localStorage.removeItem(STORAGE_KEYS.VIDEO_TASKS)
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Failed to clear playground data:', error)

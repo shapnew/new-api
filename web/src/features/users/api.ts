@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { PermissionCatalog } from '@/lib/admin-permissions'
 import { api } from '@/lib/api'
+import type { CustomOAuthBinding } from '@/lib/oauth'
 
 import type {
   User,
@@ -28,6 +29,8 @@ import type {
   ManageUserAction,
   ManageUserQuotaPayload,
   ApiResponse,
+  RatioOverrideConfig,
+  RatioOverrideTierMap,
 } from './types'
 
 // ============================================================================
@@ -109,6 +112,36 @@ export async function updateUser(
   return res.data
 }
 
+export async function getUserRatioOverride(
+  id: number
+): Promise<ApiResponse<RatioOverrideConfig>> {
+  const res = await api.get(`/api/user/${id}/ratio-override`)
+  return res.data
+}
+
+export async function updateUserRatioOverride(
+  id: number,
+  data: RatioOverrideConfig
+): Promise<ApiResponse<RatioOverrideConfig>> {
+  const res = await api.put(`/api/user/${id}/ratio-override`, data)
+  return res.data
+}
+
+export async function getRatioOverrideTiers(): Promise<
+  ApiResponse<RatioOverrideTierMap>
+> {
+  const res = await api.get('/api/user/ratio-override-tiers')
+  return res.data
+}
+
+export async function updateUserRatioOverrideTier(
+  id: number,
+  tier: string
+): Promise<ApiResponse<{ tier: string }>> {
+  const res = await api.put(`/api/user/${id}/ratio-override-tier`, { tier })
+  return res.data
+}
+
 /**
  * Delete a single user (hard delete)
  */
@@ -178,19 +211,12 @@ export async function getPermissionCatalog(): Promise<PermissionCatalog> {
 // Admin Binding Management APIs
 // ============================================================================
 
-export interface OAuthBinding {
-  provider_id: string
-  provider_name: string
-  user_id?: number
-  external_id?: string
-}
-
 /**
  * Get user's custom OAuth bindings (admin)
  */
 export async function getUserOAuthBindings(
   userId: number
-): Promise<ApiResponse<OAuthBinding[]>> {
+): Promise<ApiResponse<CustomOAuthBinding[]>> {
   const res = await api.get(`/api/user/${userId}/oauth/bindings`)
   return res.data
 }
@@ -211,7 +237,7 @@ export async function adminClearUserBinding(
  */
 export async function adminUnbindCustomOAuth(
   userId: number,
-  providerId: string
+  providerId: number
 ): Promise<ApiResponse> {
   const res = await api.delete(
     `/api/user/${userId}/oauth/bindings/${providerId}`

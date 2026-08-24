@@ -194,6 +194,9 @@ func main() {
 	InjectUmamiAnalytics()
 	InjectGoogleAnalytics()
 
+	// 初始化返佣系统
+	service.InitCommission()
+
 	// 设置路由
 	router.SetRouter(server, router.WebAssets{
 		BuildFS:   buildFS,
@@ -235,6 +238,8 @@ func main() {
 	if common.DataExportEnabled {
 		model.SaveQuotaDataCache()
 	}
+	// Persist the active model-performance bucket before process exit.
+	perfmetrics.Flush()
 	common.SysLog("server exited")
 }
 

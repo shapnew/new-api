@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -50,7 +51,7 @@ func GeminiResponsesHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *h
 		)
 	}
 
-	chatResp := responseGeminiChat2OpenAI(c, &geminiResponse)
+	chatResp := responseGeminiChat2OpenAI(c, responseWithoutImageParts(&geminiResponse))
 	chatResp.Model = info.UpstreamModelName
 	if responseID := helper.GetResponseID(c); responseID != "" {
 		chatResp.Id = responseID
@@ -70,6 +71,8 @@ func GeminiResponsesHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *h
 	if responsesUsage == nil || responsesUsage.TotalTokens == 0 {
 		responsesResp.Usage = relayconvert.UsageFromChatUsage(&usage)
 	}
+	appendGeminiImageOutputs(responsesResp, &geminiResponse, helper.GetResponseID(c))
+	commitGeminiImageUsage(info, responsesResp)
 
 	responseBody, err = common.Marshal(responsesResp)
 	if err != nil {
@@ -77,6 +80,68 @@ func GeminiResponsesHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *h
 	}
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 	return &usage, nil
+}
+
+// responseWithoutImageParts keeps image data out of output_text. Responses
+// clients can consume image_generation_call directly, while text and tool
+// output continue through the shared Chat -> Responses converter.
+func responseWithoutImageParts(response *dto.GeminiChatResponse) *dto.GeminiChatResponse {
+	if response == nil {
+		return nil
+	}
+	clone := *response
+	clone.Candidates = make([]dto.GeminiChatCandidate, len(response.Candidates))
+	for i, candidate := range response.Candidates {
+		clone.Candidates[i] = candidate
+		parts := make([]dto.GeminiPart, 0, len(candidate.Content.Parts))
+		for _, part := range candidate.Content.Parts {
+			if part.InlineData != nil && strings.HasPrefix(strings.ToLower(part.InlineData.MimeType), "image/") {
+				continue
+			}
+			parts = append(parts, part)
+		}
+		clone.Candidates[i].Content.Parts = parts
+	}
+	return &clone
+}
+
+func appendGeminiImageOutputs(response *dto.OpenAIResponsesResponse, source *dto.GeminiChatResponse, responseID string) {
+	if response == nil || source == nil {
+		return
+	}
+	imageIndex := 0
+	for _, candidate := range source.Candidates {
+		for _, part := range candidate.Content.Parts {
+			if part.InlineData == nil || !strings.HasPrefix(strings.ToLower(part.InlineData.MimeType), "image/") {
+				continue
+			}
+			id := fmt.Sprintf("%s_img_%d", responseID, imageIndex)
+			response.Output = append(response.Output, dto.ResponsesOutput{
+				Type:   dto.ResponsesOutputTypeImageGenerationCall,
+				ID:     id,
+				Status: "completed",
+				CallId: id,
+				Result: part.InlineData.Data,
+			})
+			imageIndex++
+		}
+	}
+}
+
+func commitGeminiImageUsage(info *relaycommon.RelayInfo, response *dto.OpenAIResponsesResponse) {
+	if info == nil || response == nil {
+		return
+	}
+	counter := &relaycommon.ImageGenerationCallCounter{}
+	if !relaycommon.IsNonBillableResponsesStatus(response.Status) {
+		for i := range response.Output {
+			index := i
+			counter.Observe(&response.Output[i], &index)
+		}
+	} else {
+		counter.Reset()
+	}
+	counter.Commit(info)
 }
 
 func GeminiResponsesStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Response) (*dto.Usage, *types.NewAPIError) {

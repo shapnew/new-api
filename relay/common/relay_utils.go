@@ -2,6 +2,7 @@ package common
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -148,10 +149,46 @@ const MaxTaskDurationSeconds = 3600
 func validateTaskDurationBounds(req TaskSubmitReq) *dto.TaskError {
 	seconds := req.Duration
 	if seconds == 0 && req.Seconds != "" {
-		seconds, _ = strconv.Atoi(req.Seconds)
+		parsed, err := strconv.Atoi(req.Seconds)
+		if err != nil {
+			return createTaskError(fmt.Errorf("seconds must be an integer"), "invalid_seconds", http.StatusBadRequest, true)
+		}
+		seconds = parsed
 	}
 	if seconds < 0 || seconds > MaxTaskDurationSeconds {
 		return createTaskError(fmt.Errorf("seconds must be between 1 and %d", MaxTaskDurationSeconds), "invalid_seconds", http.StatusBadRequest, true)
+	}
+	return nil
+}
+
+func validateTaskMetadataDurationBounds(req TaskSubmitReq) *dto.TaskError {
+	for _, key := range []string{"duration", "durationSeconds", "seconds"} {
+		value, ok := req.Metadata[key]
+		if !ok {
+			continue
+		}
+		var seconds int
+		switch typed := value.(type) {
+		case float64:
+			if math.IsNaN(typed) || math.IsInf(typed, 0) || typed != math.Trunc(typed) {
+				return createTaskError(fmt.Errorf("metadata.%s must be an integer", key), "invalid_seconds", http.StatusBadRequest, true)
+			}
+			if typed > MaxTaskDurationSeconds {
+				return createTaskError(fmt.Errorf("metadata.%s must be between 1 and %d", key, MaxTaskDurationSeconds), "invalid_seconds", http.StatusBadRequest, true)
+			}
+			seconds = int(typed)
+		case string:
+			parsed, err := strconv.Atoi(typed)
+			if err != nil {
+				return createTaskError(fmt.Errorf("metadata.%s must be an integer", key), "invalid_seconds", http.StatusBadRequest, true)
+			}
+			seconds = parsed
+		default:
+			continue
+		}
+		if seconds < 0 || seconds > MaxTaskDurationSeconds {
+			return createTaskError(fmt.Errorf("metadata.%s must be between 1 and %d", key, MaxTaskDurationSeconds), "invalid_seconds", http.StatusBadRequest, true)
+		}
 	}
 	return nil
 }
@@ -237,6 +274,9 @@ func ValidateMultipartDirect(c *gin.Context, info *RelayInfo) *dto.TaskError {
 	if taskErr := validateTaskDurationBounds(req); taskErr != nil {
 		return taskErr
 	}
+	if taskErr := validateTaskMetadataDurationBounds(req); taskErr != nil {
+		return taskErr
+	}
 
 	action := constant.TaskActionTextGenerate
 	if hasInputReference {
@@ -300,6 +340,9 @@ func ValidateBasicTaskRequest(c *gin.Context, info *RelayInfo, action string) *d
 	}
 
 	if taskErr := validateTaskDurationBounds(req); taskErr != nil {
+		return taskErr
+	}
+	if taskErr := validateTaskMetadataDurationBounds(req); taskErr != nil {
 		return taskErr
 	}
 

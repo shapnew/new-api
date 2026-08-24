@@ -170,3 +170,19 @@ func TestConvertToAliRequestWan25I2VKeepsLegacyImgURL(t *testing.T) {
 	require.Contains(t, string(body), `"img_url"`)
 	require.NotContains(t, string(body), `"media"`)
 }
+
+func TestConvertToAliRequestT2VMapsPlaygroundResolutionToProviderSize(t *testing.T) {
+	adaptor := &TaskAdaptor{}
+	req := relaycommon.TaskSubmitReq{
+		Model:    "wan2.5-t2v-preview",
+		Prompt:   "a mountain at sunrise",
+		Size:     "1080P",
+		Metadata: map[string]interface{}{"ratio": "9:16"},
+	}
+
+	aliReq, err := adaptor.convertToAliRequest(testRelayInfo(), req)
+
+	require.NoError(t, err)
+	require.Equal(t, "1080*1920", aliReq.Parameters.Size)
+	require.Empty(t, aliReq.Parameters.Resolution)
+}

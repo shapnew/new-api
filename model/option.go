@@ -1,11 +1,13 @@
 package model
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/relay/endpointmap"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -80,6 +82,8 @@ func InitOptionMap() {
 	common.OptionMap["CustomCallbackAddress"] = ""
 	common.OptionMap["EpayId"] = ""
 	common.OptionMap["EpayKey"] = ""
+	common.OptionMap["XunhuAppId"] = ""
+	common.OptionMap["XunhuAppSecret"] = ""
 	common.OptionMap["Price"] = strconv.FormatFloat(operation_setting.Price, 'f', -1, 64)
 	common.OptionMap["USDExchangeRate"] = strconv.FormatFloat(operation_setting.USDExchangeRate, 'f', -1, 64)
 	common.OptionMap["MinTopUp"] = strconv.Itoa(operation_setting.MinTopUp)
@@ -120,7 +124,9 @@ func InitOptionMap() {
 	common.OptionMap["Chats"] = setting.Chats2JsonString()
 	common.OptionMap["AutoGroups"] = setting.AutoGroups2JsonString()
 	common.OptionMap["DefaultUseAutoGroup"] = strconv.FormatBool(setting.DefaultUseAutoGroup)
+	common.OptionMap["MaxTokenAutoGroups"] = strconv.Itoa(setting.GetMaxTokenAutoGroups())
 	common.OptionMap["PayMethods"] = operation_setting.PayMethods2JsonString()
+	common.OptionMap["ModelEndpointRules"] = operation_setting.ModelEndpointRules2JsonString()
 	common.OptionMap["GitHubClientId"] = ""
 	common.OptionMap["GitHubClientSecret"] = ""
 	common.OptionMap["TelegramBotToken"] = ""
@@ -133,6 +139,14 @@ func InitOptionMap() {
 	common.OptionMap["QuotaForNewUser"] = strconv.Itoa(common.QuotaForNewUser)
 	common.OptionMap["QuotaForInviter"] = strconv.Itoa(common.QuotaForInviter)
 	common.OptionMap["QuotaForInvitee"] = strconv.Itoa(common.QuotaForInvitee)
+	// 返佣系统配置
+	common.OptionMap["CommissionEnabled"] = strconv.FormatBool(common.CommissionEnabled)
+	common.OptionMap["CommissionRealTimeSettleEnabled"] = strconv.FormatBool(common.CommissionRealTimeSettle)
+	common.OptionMap["CommissionMaxLevel"] = strconv.Itoa(common.CommissionMaxLevel)
+	common.OptionMap["CommissionAntiSpamEnabled"] = strconv.FormatBool(common.AntiSpamEnabled)
+	common.OptionMap["CommissionMaxDailyInvites"] = strconv.Itoa(common.MaxDailyInvites)
+	common.OptionMap["CommissionSameIPLimit"] = strconv.Itoa(common.CommissionSameIPLimit)
+	common.OptionMap["CommissionGlobalIPLimit"] = strconv.Itoa(common.CommissionGlobalIPLimit)
 	common.OptionMap["QuotaRemindThreshold"] = strconv.Itoa(common.QuotaRemindThreshold)
 	common.OptionMap["PreConsumedQuota"] = strconv.Itoa(common.PreConsumedQuota)
 	common.OptionMap["ModelRequestRateLimitCount"] = strconv.Itoa(setting.ModelRequestRateLimitCount)
@@ -150,6 +164,7 @@ func InitOptionMap() {
 	common.OptionMap["ImageRatio"] = ratio_setting.ImageRatio2JSONString()
 	common.OptionMap["AudioRatio"] = ratio_setting.AudioRatio2JSONString()
 	common.OptionMap["AudioCompletionRatio"] = ratio_setting.AudioCompletionRatio2JSONString()
+	common.OptionMap[ratio_setting.UserRatioOverrideTiersOptionKey] = ratio_setting.UserRatioOverrideTiers2JSONString()
 	common.OptionMap["TopUpLink"] = common.TopUpLink
 	//common.OptionMap["ChatLink"] = common.ChatLink
 	//common.OptionMap["ChatLink2"] = common.ChatLink2
@@ -208,6 +223,44 @@ func validateOptionValue(key string, value string) error {
 	if key == operation_setting.ToolPriceOptionKey {
 		return operation_setting.ValidateToolPricesJSON(value)
 	}
+	if key == "MaxTokenAutoGroups" {
+		return setting.ValidateMaxTokenAutoGroups(value)
+	}
+	if key == ratio_setting.UserRatioOverrideTiersOptionKey {
+		if err := ratio_setting.ValidateUserRatioOverrideTiersJSON(value); err != nil {
+			return err
+		}
+		return validateUserRatioOverrideTierRemoval(value)
+	}
+	return nil
+}
+
+func validateUserRatioOverrideTierRemoval(value string) error {
+	removed, err := ratio_setting.RemovedUserRatioOverrideTiers(value)
+	if err != nil || len(removed) == 0 {
+		return err
+	}
+	removedSet := make(map[string]struct{}, len(removed))
+	for _, name := range removed {
+		removedSet[name] = struct{}{}
+	}
+
+	var users []User
+	if err := DB.Select("setting").Where("setting IS NOT NULL").Find(&users).Error; err != nil {
+		return err
+	}
+	assigned := make(map[string]int)
+	for _, user := range users {
+		tier := user.GetSetting().RatioOverrideTier
+		if _, ok := removedSet[tier]; ok {
+			assigned[tier]++
+		}
+	}
+	for _, name := range removed {
+		if count := assigned[name]; count > 0 {
+			return fmt.Errorf("cannot remove user discount level %s while assigned to %d user(s)", name, count)
+		}
+	}
 	return nil
 }
 
@@ -220,13 +273,17 @@ func UpdateOption(key string, value string) error {
 		Key: key,
 	}
 	// https://gorm.io/docs/update.html#Save-All-Fields
-	DB.FirstOrCreate(&option, Option{Key: key})
+	if err := DB.FirstOrCreate(&option, Option{Key: key}).Error; err != nil {
+		return fmt.Errorf("FirstOrCreate option %s: %w", key, err)
+	}
 	option.Value = value
 	// Save is a combination function.
 	// If save value does not contain primary key, it will execute Create,
 	// otherwise it will execute Update (with all fields).
-	DB.Save(&option)
-	// Update OptionMap
+	if err := DB.Save(&option).Error; err != nil {
+		return fmt.Errorf("Save option %s: %w", key, err)
+	}
+	// Update OptionMap only after DB success
 	return updateOptionMap(key, value)
 }
 
@@ -385,6 +442,13 @@ func updateOptionMap(key string, value string) (err error) {
 			setting.DefaultUseAutoGroup = boolValue
 		case "ExposeRatioEnabled":
 			ratio_setting.SetExposeRatioEnabled(boolValue)
+		// 返佣系统配置（布尔）
+		case "CommissionEnabled":
+			common.CommissionEnabled = boolValue
+		case "CommissionRealTimeSettleEnabled":
+			common.CommissionRealTimeSettle = boolValue
+		case "CommissionAntiSpamEnabled":
+			common.AntiSpamEnabled = boolValue
 		}
 	}
 	switch key {
@@ -413,12 +477,18 @@ func updateOptionMap(key string, value string) (err error) {
 		err = setting.UpdateChatsByJsonString(value)
 	case "AutoGroups":
 		err = setting.UpdateAutoGroupsByJsonString(value)
+	case "MaxTokenAutoGroups":
+		err = setting.UpdateMaxTokenAutoGroups(value)
 	case "CustomCallbackAddress":
 		operation_setting.CustomCallbackAddress = value
 	case "EpayId":
 		operation_setting.EpayId = value
 	case "EpayKey":
 		operation_setting.EpayKey = value
+	case "XunhuAppId":
+		operation_setting.XunhuAppId = value
+	case "XunhuAppSecret":
+		operation_setting.XunhuAppSecret = value
 	case "Price":
 		operation_setting.Price, _ = strconv.ParseFloat(value, 64)
 	case "USDExchangeRate":
@@ -527,6 +597,15 @@ func updateOptionMap(key string, value string) (err error) {
 		common.QuotaForInviter, _ = strconv.Atoi(value)
 	case "QuotaForInvitee":
 		common.QuotaForInvitee, _ = strconv.Atoi(value)
+	// 返佣系统配置（整型）
+	case "CommissionMaxLevel":
+		common.CommissionMaxLevel, _ = strconv.Atoi(value)
+	case "CommissionMaxDailyInvites":
+		common.MaxDailyInvites, _ = strconv.Atoi(value)
+	case "CommissionSameIPLimit":
+		common.CommissionSameIPLimit, _ = strconv.Atoi(value)
+	case "CommissionGlobalIPLimit":
+		common.CommissionGlobalIPLimit, _ = strconv.Atoi(value)
 	case "QuotaRemindThreshold":
 		common.QuotaRemindThreshold, _ = strconv.Atoi(value)
 	case "PreConsumedQuota":
@@ -567,6 +646,8 @@ func updateOptionMap(key string, value string) (err error) {
 		err = ratio_setting.UpdateAudioRatioByJSONString(value)
 	case "AudioCompletionRatio":
 		err = ratio_setting.UpdateAudioCompletionRatioByJSONString(value)
+	case ratio_setting.UserRatioOverrideTiersOptionKey:
+		err = ratio_setting.UpdateUserRatioOverrideTiersByJSONString(value)
 	case "TopUpLink":
 		common.TopUpLink = value
 	//case "ChatLink":
@@ -589,6 +670,14 @@ func updateOptionMap(key string, value string) (err error) {
 		setting.StreamCacheQueueLength, _ = strconv.Atoi(value)
 	case "PayMethods":
 		err = operation_setting.UpdatePayMethodsByJsonString(value)
+	case "ModelEndpointRules":
+		if cfg, parseErr := operation_setting.ParseModelEndpointConfig(value); parseErr != nil {
+			err = parseErr
+		} else if validateErr := endpointmap.ValidateConverters(cfg); validateErr != nil {
+			err = validateErr
+		} else {
+			operation_setting.SetModelEndpointConfig(cfg)
+		}
 	case "WaffoPayMethods":
 		// WaffoPayMethods is read directly from OptionMap via setting.GetWaffoPayMethods().
 		// The value is already stored in OptionMap at the top of this function (line: common.OptionMap[key] = value).

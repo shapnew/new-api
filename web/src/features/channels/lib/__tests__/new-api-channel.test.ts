@@ -16,12 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import assert from 'node:assert/strict'
-import { describe, test } from 'node:test'
+import { describe, expect, test } from 'vitest'
 
 import {
+  CHANNEL_TYPE_HAPPY_HORSE,
   CHANNEL_TYPE_NEW_API,
   CHANNEL_TYPE_OPTIONS,
+  CHANNEL_TYPE_SUB2API,
   MODEL_FETCHABLE_TYPES,
 } from '../../constants'
 import { CHANNEL_FORM_DEFAULT_VALUES, channelFormSchema } from '../channel-form'
@@ -40,58 +41,81 @@ function newAPIForm(baseUrl: string) {
 }
 
 describe('New API channel', () => {
-  test('registers selection, ordering, model discovery, and icon metadata', () => {
+  test('matches backend channel type IDs and exposes HappyHorse', () => {
+    expect(
+      CHANNEL_TYPE_OPTIONS.find((item) => item.value === CHANNEL_TYPE_HAPPY_HORSE)
+    ).toEqual({
+      value: CHANNEL_TYPE_HAPPY_HORSE,
+      label: 'HappyHorse',
+    })
+    expect(
+      CHANNEL_TYPE_OPTIONS.find((item) => item.value === CHANNEL_TYPE_SUB2API)
+    ).toEqual({
+      value: CHANNEL_TYPE_SUB2API,
+      label: 'Sub2API',
+    })
+
     const option = CHANNEL_TYPE_OPTIONS.find(
       (item) => item.value === CHANNEL_TYPE_NEW_API
     )
 
-    assert.deepEqual(option, {
+    expect(option).toEqual({
       value: CHANNEL_TYPE_NEW_API,
       label: 'New API',
     })
-    assert.equal(
-      CHANNEL_TYPE_OPTIONS.findIndex(
-        (item) => item.value === CHANNEL_TYPE_NEW_API
-      ) + 1,
-      CHANNEL_TYPE_OPTIONS.findIndex((item) => item.value === 58)
+    const happyHorseIndex = CHANNEL_TYPE_OPTIONS.findIndex(
+      (item) => item.value === CHANNEL_TYPE_HAPPY_HORSE
     )
-    assert.equal(MODEL_FETCHABLE_TYPES.has(CHANNEL_TYPE_NEW_API), true)
-    assert.equal(getChannelTypeIcon(CHANNEL_TYPE_NEW_API), 'NewAPI')
-    assert.equal(
-      getKeyPromptForType(CHANNEL_TYPE_NEW_API),
+    const advancedCustomIndex = CHANNEL_TYPE_OPTIONS.findIndex(
+      (item) => item.value === 58
+    )
+    const sub2ApiIndex = CHANNEL_TYPE_OPTIONS.findIndex(
+      (item) => item.value === CHANNEL_TYPE_SUB2API
+    )
+    const newApiIndex = CHANNEL_TYPE_OPTIONS.findIndex(
+      (item) => item.value === CHANNEL_TYPE_NEW_API
+    )
+    expect(happyHorseIndex).toBeLessThan(advancedCustomIndex)
+    expect(advancedCustomIndex).toBeLessThan(sub2ApiIndex)
+    expect(sub2ApiIndex).toBeLessThan(newApiIndex)
+    expect(MODEL_FETCHABLE_TYPES.has(CHANNEL_TYPE_NEW_API)).toBe(true)
+    expect(getChannelTypeIcon(CHANNEL_TYPE_NEW_API)).toBe('NewAPI')
+    expect(getKeyPromptForType(CHANNEL_TYPE_NEW_API)).toBe(
       'Enter API key for this channel'
     )
-    assert.equal(getChannelTypeConfig(CHANNEL_TYPE_NEW_API).icon, 'NewAPI')
+    expect(getChannelTypeConfig(CHANNEL_TYPE_NEW_API).icon).toBe('NewAPI')
+    expect(getChannelTypeIcon(CHANNEL_TYPE_HAPPY_HORSE)).toBe('OpenAI')
+    expect(getChannelTypeConfig(CHANNEL_TYPE_HAPPY_HORSE).name).toBe(
+      'HappyHorse'
+    )
+    expect(MODEL_FETCHABLE_TYPES.has(CHANNEL_TYPE_HAPPY_HORSE)).toBe(false)
   })
 
   test('requires a non-blank Base URL', () => {
     const blankResult = channelFormSchema.safeParse(newAPIForm('  '))
 
-    assert.equal(blankResult.success, false)
+    expect(blankResult.success).toBe(false)
     if (!blankResult.success) {
-      assert.equal(
+      expect(
         blankResult.error.issues.some(
           (issue) =>
             issue.path[0] === 'base_url' &&
             issue.message === 'Base URL is required for this channel type'
-        ),
-        true
-      )
+        )
+      ).toBe(true)
     }
 
-    assert.equal(
-      channelFormSchema.safeParse(newAPIForm('https://new-api.example'))
-        .success,
-      true
-    )
+    expect(
+      channelFormSchema.safeParse(newAPIForm('https://new-api.example')).success
+    ).toBe(true)
   })
 
   test('keeps Sub2API Base URL validation unchanged', () => {
     const result = channelFormSchema.safeParse({
       ...newAPIForm(''),
-      type: 59,
+      type: CHANNEL_TYPE_SUB2API,
     })
 
-    assert.equal(result.success, true)
+    expect(result.success).toBe(true)
   })
 })

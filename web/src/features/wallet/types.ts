@@ -45,6 +45,11 @@ export type CreemPaymentResponse = ApiResponse<{ checkout_url: string }>
 export type WaffoPaymentResponse = ApiResponse<
   { payment_url?: string } | string
 >
+export type XunhuPaymentResponse = ApiResponse<{
+  url_qrcode?: string
+  url?: string
+  trade_no?: string
+}>
 export type WaffoPancakePaymentResponse = ApiResponse<
   | {
       checkout_url?: string
@@ -216,8 +221,8 @@ export interface AmountRequest {
  * Affiliate quota transfer request
  */
 export interface AffiliateTransferRequest {
-  /** Quota amount to transfer */
-  quota: number
+  /** Amount in the current billing currency; conversion is server-side. */
+  amount: number
 }
 
 /**

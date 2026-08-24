@@ -35,7 +35,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { Message } from '../../types'
+import type { ContentPart, Message } from '../../types'
 import {
   createLoadingAssistantMessage,
   createUserMessage,
@@ -56,7 +56,7 @@ type ChatMessageRenderState = {
 
 export function appendUserMessagePair(
   messages: Message[],
-  content: string
+  content: string | ContentPart[]
 ): Message[] {
   const submittedAt = Date.now()
 

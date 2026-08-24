@@ -105,9 +105,8 @@ func ChargeViolationFeeIfNeeded(ctx *gin.Context, relayInfo *relaycommon.RelayIn
 	if ctx == nil || relayInfo == nil || apiErr == nil {
 		return false
 	}
-	//if relayInfo.IsPlayground {
-	//	return false
-	//}
+	// Playground 用户不豁免违规费：政策违规（如 CSAM）无论在哪触发都应收费。
+	// 早期曾考虑豁免，但会鼓励用户通过 playground 绕过违规检测。
 	if !shouldChargeViolationFee(apiErr) {
 		return false
 	}
@@ -118,6 +117,7 @@ func ChargeViolationFeeIfNeeded(ctx *gin.Context, relayInfo *relaycommon.RelayIn
 	}
 
 	groupRatio := relayInfo.PriceData.GroupRatioInfo.GroupRatio
+	displayGroupRatio := getDisplayGroupRatio(relayInfo.PriceData.GroupRatioInfo)
 	feeQuota := calcViolationFeeQuota(settings.ViolationDeductionAmount, groupRatio)
 	if feeQuota <= 0 {
 		return false
@@ -140,7 +140,7 @@ func ChargeViolationFeeIfNeeded(ctx *gin.Context, relayInfo *relaycommon.RelayIn
 		"violation_fee_code":   string(types.ErrorCodeViolationFeeGrokCSAM),
 		"fee_quota":            feeQuota,
 		"base_amount":          settings.ViolationDeductionAmount,
-		"group_ratio":          groupRatio,
+		"group_ratio":          displayGroupRatio,
 		"status_code":          apiErr.StatusCode,
 		"upstream_error_type":  oai.Type,
 		"upstream_error_code":  fmt.Sprintf("%v", oai.Code),

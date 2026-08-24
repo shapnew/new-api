@@ -23,6 +23,7 @@ export const MAX_STORED_MESSAGES = 100
 export const MAX_STORED_MESSAGES_BYTES = 1024 * 1024
 export const MAX_LOADED_MESSAGES_CHARS = 120_000
 export const MAX_LOADED_MESSAGE_CHARS = 40_000
+export const MAX_STORED_VIDEO_TASKS = 30
 
 export const playgroundConfigSchema = z.object({
   model: z.string().optional(),
@@ -45,6 +46,30 @@ export const parameterEnabledSchema = z.object({
   seed: z.boolean().optional(),
 })
 
+const videoTaskStatusSchema = z.enum([
+  'pending',
+  'running',
+  'succeeded',
+  'failed',
+])
+
+const videoTaskSchema = z.object({
+  taskId: z.string().min(1),
+  model: z.string(),
+  prompt: z.string(),
+  status: videoTaskStatusSchema,
+  errorMsg: z.string().optional(),
+  startMs: z.number().finite(),
+  elapsedMs: z.number().finite(),
+  params: z.object({
+    duration: z.string(),
+    ratio: z.string(),
+    resolution: z.string(),
+  }),
+})
+
+export const videoTasksSchema = z.array(videoTaskSchema).max(MAX_STORED_VIDEO_TASKS)
+
 const messageRoleSchema = z.enum(['user', 'assistant', 'system'])
 const messageStatusSchema = z.enum([
   'loading',
@@ -53,9 +78,15 @@ const messageStatusSchema = z.enum([
   'error',
 ])
 
+const contentPartSchema = z.object({
+  type: z.enum(['text', 'image_url']),
+  text: z.string().optional(),
+  image_url: z.object({ url: z.string() }).optional(),
+})
+
 const messageVersionSchema = z.object({
   id: z.string(),
-  content: z.string(),
+  content: z.union([z.string(), z.array(contentPartSchema)]),
 })
 
 const sourceSchema = z.object({

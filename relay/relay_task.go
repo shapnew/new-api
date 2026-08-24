@@ -172,6 +172,13 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 		return nil, service.TaskErrorWrapperLocal(err, "model_mapping_failed", http.StatusBadRequest)
 	}
 
+	// Validate any adaptor-specific billing parameters after model mapping and
+	// before price calculation/pre-consume. This prevents malformed parameters
+	// from charging the user before request construction fails.
+	if err := adaptor.ValidateBillingRequest(c, info); err != nil {
+		return nil, service.TaskErrorWrapperLocal(err, "invalid_request", http.StatusBadRequest)
+	}
+
 	// 3. 预生成公开 task ID（仅首次）
 	if info.PublicTaskID == "" {
 		info.PublicTaskID = model.GenerateTaskID()

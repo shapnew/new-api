@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -20,6 +21,7 @@ import (
 	"github.com/QuantumNous/new-api/service/authz"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/QuantumNous/new-api/constant"
 
@@ -203,6 +205,21 @@ func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin
 	})
 }
 
+// CheckIPRegistrationLimit 检查同IP注册数量限制，超过限制返回 true
+func CheckIPRegistrationLimit(c *gin.Context) bool {
+	clientIP := c.ClientIP()
+	if clientIP == "" {
+		return false
+	}
+	var ipCount int64
+	model.DB.Unscoped().Model(&model.User{}).Where("register_ip = ?", clientIP).Count(&ipCount)
+	if ipCount >= 2 {
+		common.SysLog(fmt.Sprintf("注册被拒绝：IP %s 已注册 %d 个账号", clientIP, ipCount))
+		return true
+	}
+	return false
+}
+
 func Register(c *gin.Context) {
 	if !common.RegisterEnabled {
 		common.ApiErrorI18n(c, i18n.MsgUserRegisterDisabled)
@@ -260,6 +277,11 @@ func Register(c *gin.Context) {
 		common.ApiErrorI18n(c, i18n.MsgUserExists)
 		return
 	}
+	// 同IP注册限制
+	if CheckIPRegistrationLimit(c) {
+		common.ApiErrorI18n(c, i18n.MsgUserRegisterIPLimitReached)
+		return
+	}
 	affCode := user.AffCode // this code is the inviter's code, not the user's own code
 	inviterId, _ := model.GetUserIdByAffCode(affCode)
 	cleanUser := model.User{
@@ -268,6 +290,7 @@ func Register(c *gin.Context) {
 		DisplayName: user.Username,
 		InviterId:   inviterId,
 		Role:        common.RoleCommonUser, // 明确设置角色为普通用户
+		RegisterIP:  c.ClientIP(),
 	}
 	if common.EmailVerificationEnabled {
 		cleanUser.Email = user.Email
@@ -397,13 +420,139 @@ func GetUser(c *gin.Context) {
 	return
 }
 
-func GenerateAccessToken(c *gin.Context) {
-	id := c.GetInt("id")
+const maxUserRatioOverride = 1
+
+type userRatioOverrideRequest struct {
+	Default float64            `json:"default"`
+	Models  map[string]float64 `json:"models"`
+}
+
+func getManagedUserForRatioOverride(c *gin.Context) (*model.User, bool) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "invalid user id"})
+		return nil, false
+	}
 	user, err := model.GetUserById(id, true)
 	if err != nil {
 		common.ApiError(c, err)
+		return nil, false
+	}
+	if !canManageTargetRole(c.GetInt("role"), user.Role) {
+		common.ApiErrorI18n(c, i18n.MsgUserNoPermissionHigherLevel)
+		return nil, false
+	}
+	return user, true
+}
+
+func normalizeUserRatioOverride(req userRatioOverrideRequest) (*dto.RatioOverrideConfig, error) {
+	if math.IsNaN(req.Default) || math.IsInf(req.Default, 0) || req.Default < 0 || req.Default > maxUserRatioOverride {
+		return nil, fmt.Errorf("default ratio must be between 0 and %d", maxUserRatioOverride)
+	}
+	models := make(map[string]float64, len(req.Models))
+	for modelName, ratio := range req.Models {
+		modelName = strings.TrimSpace(modelName)
+		if modelName == "" {
+			return nil, errors.New("model name cannot be empty")
+		}
+		if len(modelName) > 256 {
+			return nil, errors.New("model name is too long")
+		}
+		if math.IsNaN(ratio) || math.IsInf(ratio, 0) || ratio < 0 || ratio > maxUserRatioOverride {
+			return nil, fmt.Errorf("ratio for model %s must be between 0 and %d", modelName, maxUserRatioOverride)
+		}
+		if ratio > 0 {
+			models[modelName] = ratio
+		}
+	}
+	if req.Default == 0 && len(models) == 0 {
+		return nil, nil
+	}
+	return &dto.RatioOverrideConfig{Default: req.Default, Models: models}, nil
+}
+
+func GetUserRatioOverride(c *gin.Context) {
+	user, ok := getManagedUserForRatioOverride(c)
+	if !ok {
 		return
 	}
+	settings := user.GetSetting()
+	config := settings.RatioOverride
+	if config == nil {
+		config = &dto.RatioOverrideConfig{Models: map[string]float64{}}
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
+		"tier": settings.RatioOverrideTier, "default": config.Default, "models": config.Models,
+	}})
+}
+
+func GetUserRatioOverrideTiers(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": ratio_setting.GetUserRatioOverrideTiers()})
+}
+
+type userRatioOverrideTierRequest struct {
+	Tier string `json:"tier"`
+}
+
+func UpdateUserRatioOverrideTier(c *gin.Context) {
+	user, ok := getManagedUserForRatioOverride(c)
+	if !ok {
+		return
+	}
+	var req userRatioOverrideTierRequest
+	if err := common.DecodeJson(c.Request.Body, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "invalid ratio override tier"})
+		return
+	}
+	req.Tier = strings.TrimSpace(req.Tier)
+	if !ratio_setting.HasUserRatioOverrideTier(req.Tier) {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "ratio override tier does not exist"})
+		return
+	}
+	settings := user.GetSetting()
+	settings.RatioOverrideTier = req.Tier
+	if err := model.UpdateUserSetting(user.Id, settings); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	recordManageAuditFor(c, user.Id, "user.ratio_override_tier", map[string]interface{}{
+		"username": user.Username,
+		"tier":     req.Tier,
+	})
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"tier": req.Tier}})
+}
+
+func UpdateUserRatioOverride(c *gin.Context) {
+	user, ok := getManagedUserForRatioOverride(c)
+	if !ok {
+		return
+	}
+	var req userRatioOverrideRequest
+	if err := common.DecodeJson(c.Request.Body, &req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "invalid ratio override"})
+		return
+	}
+	config, err := normalizeUserRatioOverride(req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	settings := user.GetSetting()
+	settings.RatioOverride = config
+	if err := model.UpdateUserSetting(user.Id, settings); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	recordManageAuditFor(c, user.Id, "user.ratio_override", map[string]interface{}{
+		"username":    user.Username,
+		"model_count": len(req.Models),
+		"default":     req.Default,
+	})
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": config})
+}
+
+func GenerateAccessToken(c *gin.Context) {
+	id := c.GetInt("id")
 	// get rand int 28-32
 	randI := common.GetRandomInt(4)
 	key, err := common.GenerateRandomKey(29 + randI)
@@ -412,14 +561,12 @@ func GenerateAccessToken(c *gin.Context) {
 		common.SysLog("failed to generate key: " + err.Error())
 		return
 	}
-	user.SetAccessToken(key)
-
-	if model.DB.Where("access_token = ?", user.AccessToken).First(user).RowsAffected != 0 {
+	if model.DB.Where("access_token = ?", key).First(&model.User{}).RowsAffected != 0 {
 		common.ApiErrorI18n(c, i18n.MsgUuidDuplicate)
 		return
 	}
 
-	if err := user.Update(false); err != nil {
+	if err := model.UpdateUserAccessToken(id, key); err != nil {
 		common.ApiError(c, err)
 		return
 	}
@@ -427,13 +574,9 @@ func GenerateAccessToken(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
-		"data":    user.AccessToken,
+		"data":    key,
 	})
 	return
-}
-
-type TransferAffQuotaRequest struct {
-	Quota int `json:"quota" binding:"required"`
 }
 
 func TransferAffQuota(c *gin.Context) {
@@ -442,18 +585,19 @@ func TransferAffQuota(c *gin.Context) {
 	}
 
 	id := c.GetInt("id")
-	user, err := model.GetUserById(id, true)
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
 	tran := TransferAffQuotaRequest{}
 	if err := c.ShouldBindJSON(&tran); err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	err = user.TransferAffQuotaToQuota(tran.Quota)
+	quota, err := commissionTransferQuota(tran)
 	if err != nil {
+		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+		return
+	}
+	// 统一走 CommissionService 实现（原子条件更新、三库兼容、自动失效用户缓存），
+	// 替代原 model.User.TransferAffQuotaToQuota 的重复实现。
+	if err := commissionService.TransferAffQuotaToQuota(id, quota); err != nil {
 		common.ApiErrorI18n(c, i18n.MsgUserTransferFailed, map[string]any{"Error": err.Error()})
 		return
 	}
@@ -533,7 +677,7 @@ func buildSelfUserData(user *model.User) map[string]interface{} {
 		"used_quota":        user.UsedQuota,
 		"request_count":     user.RequestCount,
 		"aff_code":          user.AffCode,
-		"aff_count":         user.AffCount,
+		"aff_count":         model.CountInvitees(user.Id), // 实时统计有效下线数；users.aff_count 为历史累计计数不准确
 		"aff_quota":         user.AffQuota,
 		"aff_history_quota": user.AffHistoryQuota,
 		"inviter_id":        user.InviterId,
@@ -1507,6 +1651,8 @@ func UpdateUserSetting(c *gin.Context) {
 		UpstreamModelUpdateNotifyEnabled: upstreamModelUpdateNotifyEnabled,
 		AcceptUnsetRatioModel:            req.AcceptUnsetModelRatioModel,
 		RecordIpLog:                      req.RecordIpLog,
+		RatioOverride:                    existingSettings.RatioOverride, // P0-3: Preserve admin-set ratio override
+		RatioOverrideTier:                existingSettings.RatioOverrideTier,
 	}
 
 	// 如果是webhook类型,添加webhook相关设置

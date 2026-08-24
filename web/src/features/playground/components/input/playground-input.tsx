@@ -28,17 +28,21 @@ import {
 
 import { getSubmittableInputText } from '../../lib'
 import type {
-  ModelOption,
   GroupOption,
+  Message,
+  ModelOption,
   ParameterEnabled,
   PlaygroundConfig,
 } from '../../types'
 import { PlaygroundInputControls } from './playground-input-controls'
-import { PlaygroundInputTools } from './playground-input-tools'
+import {
+  PlaygroundInputTools,
+  type AttachmentItem,
+} from './playground-input-tools'
 
 interface PlaygroundInputProps {
   config: PlaygroundConfig
-  onSubmit: (text: string) => void
+  onSubmit: (text: string, attachments?: AttachmentItem[]) => void
   onStop?: () => void
   disabled?: boolean
   isGenerating?: boolean
@@ -60,6 +64,11 @@ interface PlaygroundInputProps {
     value: boolean
   ) => void
   parameterEnabled: ParameterEnabled
+  attachments: AttachmentItem[]
+  onAttach: (files: AttachmentItem[]) => void
+  onRemoveAttachment: (index: number) => void
+  messages: Message[]
+  discountBadge?: string
 }
 
 export function PlaygroundInput({
@@ -80,15 +89,19 @@ export function PlaygroundInput({
   onClearMessages,
   onParameterEnabledChange,
   parameterEnabled,
+  attachments,
+  onAttach,
+  onRemoveAttachment,
+  messages,
+  discountBadge,
 }: PlaygroundInputProps) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
 
   const handleSubmit = (message: PromptInputMessage) => {
-    const submittableText = getSubmittableInputText(message, disabled)
-
-    if (!submittableText) return
-    onSubmit(submittableText)
+    const submittableText = getSubmittableInputText(message, disabled) ?? ''
+    if (!submittableText && attachments.length === 0) return
+    onSubmit(submittableText, attachments)
     setText('')
   }
 
@@ -110,7 +123,6 @@ export function PlaygroundInput({
           placeholder={t('Ask anything')}
           value={text}
         />
-
         <PromptInputFooter className='border-border/60 bg-muted/20 dark:bg-muted/10 border-t px-3 py-2.5 backdrop-blur'>
           <PlaygroundInputControls
             disabled={disabled}
@@ -120,6 +132,7 @@ export function PlaygroundInput({
             isModelLoading={isModelLoading}
             models={models}
             modelValue={modelValue}
+            discountBadge={discountBadge}
             onGroupChange={onGroupChange}
             onModelChange={onModelChange}
             onStop={onStop}
@@ -133,6 +146,10 @@ export function PlaygroundInput({
                 onClearMessages={onClearMessages}
                 onParameterEnabledChange={onParameterEnabledChange}
                 parameterEnabled={parameterEnabled}
+                attachments={attachments}
+                onAttach={onAttach}
+                onRemoveAttachment={onRemoveAttachment}
+                messages={messages}
               />
             }
           />

@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 
 import { PromptInputButton } from '@/components/ai-elements/prompt-input'
 import { ModelGroupSelector } from '@/components/model-group-selector'
+import { Badge } from '@/components/ui/badge'
 
 import { getInputControlState } from '../../lib'
 import type { GroupOption, ModelOption } from '../../types'
@@ -39,6 +40,7 @@ type PlaygroundInputControlsProps = {
   onStop?: () => void
   text: string
   tools: ReactNode
+  discountBadge?: string
 }
 
 export function PlaygroundInputControls({
@@ -54,6 +56,7 @@ export function PlaygroundInputControls({
   onStop,
   text,
   tools,
+  discountBadge,
 }: PlaygroundInputControlsProps) {
   const { t } = useTranslation()
   const { canSubmit, isSelectorDisabled, shouldShowStop } =
@@ -105,8 +108,9 @@ export function PlaygroundInputControls({
 
   return (
     <div className='flex w-full flex-col gap-2.5 md:flex-row md:items-center md:justify-between'>
-      <div className='flex min-w-0 items-center justify-end md:hidden'>
+      <div className='flex min-w-0 flex-wrap items-center justify-end gap-2 md:hidden'>
         {renderSelector()}
+        {discountBadge && <Badge variant='secondary'>{discountBadge}</Badge>}
       </div>
 
       <div className='flex items-center justify-between gap-2 md:justify-start'>
@@ -118,6 +122,7 @@ export function PlaygroundInputControls({
 
       <div className='hidden min-w-0 items-center gap-2 md:flex'>
         {renderSelector()}
+        {discountBadge && <Badge variant='secondary'>{discountBadge}</Badge>}
         {renderSubmitButton()}
       </div>
     </div>

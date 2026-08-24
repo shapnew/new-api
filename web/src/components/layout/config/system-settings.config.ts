@@ -16,10 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { type TFunction } from 'i18next'
+import type { TFunction } from 'i18next'
 import {
   Box,
   CreditCard,
+  HandCoins,
   Layout,
   Settings,
   Shield,
@@ -29,6 +30,7 @@ import {
 
 import { getAuthSectionNavItems } from '@/features/system-settings/auth/section-registry.tsx'
 import { getBillingSectionNavItems } from '@/features/system-settings/billing/section-registry.tsx'
+import { getCommissionSectionNavItems } from '@/features/system-settings/commission/section-registry.tsx'
 import { getContentSectionNavItems } from '@/features/system-settings/content/section-registry.tsx'
 import { getModelsSectionNavItems } from '@/features/system-settings/models/section-registry.tsx'
 import { getOperationsSectionNavItems } from '@/features/system-settings/operations/section-registry.tsx'
@@ -64,6 +66,11 @@ function getSystemSettingsNavGroups(t: TFunction): NavGroup[] {
           title: t('Billing & Payment'),
           icon: CreditCard,
           items: getBillingSectionNavItems(t),
+        },
+        {
+          title: t('Commission Settings'),
+          icon: HandCoins,
+          items: getCommissionSectionNavItems(t),
         },
         {
           title: t('Models & Routing'),

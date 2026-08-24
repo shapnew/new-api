@@ -49,6 +49,7 @@ export function Pricing() {
     usableGroup,
     endpointMap,
     autoGroups,
+    hasRatioOverride,
     isLoading,
     priceRate,
     usdExchangeRate,
@@ -191,6 +192,11 @@ export function Pricing() {
                 'Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.'
               )}
             </p>
+            {hasRatioOverride && (
+              <p className='text-primary mt-2 text-xs font-medium sm:text-sm'>
+                {t('Your account discount is included in the displayed prices.')}
+              </p>
+            )}
             <SearchBar
               value={searchInput}
               onChange={setSearchInput}
@@ -267,7 +273,7 @@ export function Pricing() {
                 if (!open) setSelectedModelName(null)
               }}
               model={selectedModel}
-              groupRatio={groupRatio || {}}
+              groupRatio={selectedModel.group_ratio || groupRatio || {}}
               usableGroup={usableGroup || {}}
               endpointMap={
                 (endpointMap as Record<

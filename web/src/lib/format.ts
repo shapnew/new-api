@@ -19,9 +19,12 @@ For commercial licensing, please contact support@quantumnous.com
 import dayjs from '@/lib/dayjs'
 
 import {
+  formatBillingCurrencyFromUSD,
   formatCurrencyFromUSD,
   formatQuotaWithCurrency,
+  getBillingCurrencyDisplay,
   getCurrencyDisplay,
+  getCurrencyFractionDigits,
 } from './currency'
 
 // ============================================================================
@@ -104,16 +107,67 @@ export function parseQuotaFromDollars(amount: number): number {
  */
 export function quotaUnitsToDollars(units: number): number {
   const { config, meta } = getCurrencyDisplay()
+  return quotaUnitsToDisplayAmount(units, config.quotaPerUnit, meta)
+}
 
+/** Convert a monetary input to raw quota, never treating the value as tokens. */
+export function parseQuotaFromBillingAmount(amount: number): number {
+  if (!Number.isFinite(amount)) return 0
+
+  const { config, meta } = getBillingCurrencyDisplay()
+  const exchangeRate = meta.kind === 'tokens' ? 1 : meta.exchangeRate
+  const usdAmount = exchangeRate > 0 ? amount / exchangeRate : amount
+  return Math.round(usdAmount * config.quotaPerUnit)
+}
+
+/** Convert raw quota to an editable monetary amount, never returning tokens. */
+export function quotaUnitsToBillingAmount(units: number): number {
+  const { config, meta } = getBillingCurrencyDisplay()
+  const exchangeRate = meta.kind === 'tokens' ? 1 : meta.exchangeRate
+  return (units / config.quotaPerUnit) * exchangeRate
+}
+
+/** Format raw quota as money even when general quota display uses tokens. */
+export function formatQuotaAsBillingCurrency(quota: number): string {
+  const { config } = getBillingCurrencyDisplay()
+  return formatBillingCurrencyFromUSD(quota / config.quotaPerUnit)
+}
+
+function quotaUnitsToDisplayAmount(
+  units: number,
+  quotaPerUnit: number,
+  meta: ReturnType<typeof getCurrencyDisplay>['meta']
+): number {
   if (meta.kind === 'tokens') {
     return units
   }
 
-  const usdAmount = units / config.quotaPerUnit
-  const exchangeRate =
-    meta.kind === 'currency' || meta.kind === 'custom' ? meta.exchangeRate : 1
+  return (units / quotaPerUnit) * meta.exchangeRate
+}
 
-  return usdAmount * exchangeRate
+/**
+ * Convert quota units to a plain number suitable for an editable input.
+ * Uses the same precision as quota list formatting without symbols or suffixes.
+ */
+export function quotaUnitsToEditableAmount(units: number): number {
+  const { config, meta } = getCurrencyDisplay()
+  const amount = quotaUnitsToDisplayAmount(units, config.quotaPerUnit, meta)
+
+  if (meta.kind === 'tokens') {
+    return Math.round(amount)
+  }
+
+  return Number(amount.toFixed(getCurrencyFractionDigits(amount)))
+}
+
+/** Return the input step matching the configured editable quota precision. */
+export function getEditableQuotaStep(): number {
+  const { meta } = getCurrencyDisplay()
+  if (meta.kind === 'tokens') {
+    return 1
+  }
+
+  return 10 ** -getCurrencyFractionDigits(0)
 }
 
 // ============================================================================

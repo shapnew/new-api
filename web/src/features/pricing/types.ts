@@ -56,6 +56,14 @@ export type PricingModel = {
   billing_expr?: string
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
+  /** User's direct model override ratio (D) — null when no personal override matched */
+  user_direct_ratio?: number | null
+  /** User's tier model override ratio (T) — null when no tier override matched */
+  user_tier_ratio?: number | null
+  /** User's assigned discount tier name */
+  user_tier_name?: string
+  /** Final effective ratio for this model (E = min(G, D, T)) */
+  user_effective_ratio?: number | null
   /**
    * Optional model metadata fields reserved for backend-provided catalog data.
    * Keep them data-driven; do not synthesize display values on the client.
@@ -97,6 +105,12 @@ export type PricingData = {
   usable_group: Record<string, { desc: string; ratio: number }>
   supported_endpoint: Record<string, string>
   auto_groups: string[]
+  has_user_ratio_adjustment?: boolean
+}
+
+export type RatioOverrideConfig = {
+  default?: number
+  models?: Record<string, number>
 }
 
 export type TokenUnit = 'M' | 'K'

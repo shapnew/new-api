@@ -1,6 +1,10 @@
 package common
 
-import "github.com/QuantumNous/new-api/constant"
+import (
+	"strings"
+
+	"github.com/QuantumNous/new-api/constant"
+)
 
 // GetEndpointTypesByChannelType 获取渠道最优先端点类型（所有的渠道都支持 OpenAI 端点）
 func GetEndpointTypesByChannelType(channelType int, modelName string) []constant.EndpointType {
@@ -56,5 +60,57 @@ func GetEndpointTypesByChannelType(channelType int, modelName string) []constant
 		// add to first
 		endpointTypes = append([]constant.EndpointType{constant.EndpointTypeImageGeneration}, endpointTypes...)
 	}
+	if IsVideoModel(modelName) {
+		endpointTypes = append([]constant.EndpointType{constant.EndpointTypeOpenAIVideo}, endpointTypes...)
+	}
+	if IsEmbeddingModel(modelName) {
+		endpointTypes = append([]constant.EndpointType{constant.EndpointTypeEmbeddings}, endpointTypes...)
+	}
 	return endpointTypes
+}
+
+// GetModelModalityFromEndpoints 根据模型支持的端点类型列表推断模态
+// 优先取能力表中的首个模态，回退到特征判定，默认 text-llm
+func GetModelModalityFromEndpoints(endpointTypes []constant.EndpointType, modelName string) constant.Modality {
+	// 1. 从能力表映射模态
+	for _, et := range endpointTypes {
+		if m := constant.EndpointTypeModality(et); m != "" {
+			return m
+		}
+	}
+	// 2. 回退特征判定
+	if IsImageGenerationModel(modelName) {
+		return constant.ModalityImage
+	}
+	if IsVideoModel(modelName) {
+		return constant.ModalityVideoAsync
+	}
+	if IsEmbeddingModel(modelName) {
+		return constant.ModalityEmbedding
+	}
+	if IsRerankModel(modelName) {
+		return constant.ModalityRerank
+	}
+	// 3. 默认文本 LLM（最常见，且文本族内可自动转换）
+	return constant.ModalityTextLLM
+}
+
+// ModelSupportsFormat 判断入站格式与模型模态是否兼容（同模态即兼容）
+func ModelSupportsFormat(endpointTypes []constant.EndpointType, modelName string, f constant.Modality) bool {
+	return GetModelModalityFromEndpoints(endpointTypes, modelName) == f
+}
+
+// SuggestChannelType 根据 base_url 域名 + 模型名前缀，静态建议渠道类型
+// 返回 0 表示无把握（不猜）
+func SuggestChannelType(baseURL string, models []string) int {
+	host := strings.ToLower(baseURL)
+	for _, m := range models {
+		if IsVideoModel(m) {
+			return constant.ChannelTypeHappyHorse
+		}
+	}
+	if strings.Contains(host, "silievo.com") || strings.Contains(host, "numspirit.com") {
+		return constant.ChannelTypeHappyHorse
+	}
+	return 0
 }

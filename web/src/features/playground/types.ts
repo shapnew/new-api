@@ -25,7 +25,7 @@ export type PlaygroundMessageLayoutMode = 'alternating' | 'left'
 
 export interface MessageVersion {
   id: string
-  content: string
+  content: string | ContentPart[]
 }
 
 export interface Message {
@@ -148,4 +148,18 @@ export interface GroupOption {
   value: string
   ratio: number
   desc?: string
+}
+
+export type VideoTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
+
+export interface PlaygroundVideoTask {
+  taskId: string
+  model: string
+  prompt: string
+  status: VideoTaskStatus
+  videoUrl?: string
+  errorMsg?: string
+  startMs: number
+  elapsedMs: number
+  params: { duration: string; ratio: string; resolution: string }
 }

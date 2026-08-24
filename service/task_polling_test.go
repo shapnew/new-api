@@ -23,6 +23,7 @@ import (
 type taskPollingFetchAdaptor struct {
 	mu           sync.Mutex
 	taskIDs      []string
+	models       []string
 	fetched      chan string
 	blockTaskID  string
 	blockStarted chan struct{}
@@ -84,6 +85,8 @@ func (a *taskPollingFetchAdaptor) FetchTask(_ string, _ string, body map[string]
 
 	a.mu.Lock()
 	a.taskIDs = append(a.taskIDs, taskID)
+	modelName, _ := body["model"].(string)
+	a.models = append(a.models, modelName)
 	a.mu.Unlock()
 	if a.fetched != nil {
 		select {
@@ -128,6 +131,38 @@ func (a *taskPollingFetchAdaptor) fetchedTaskIDs() []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return append([]string(nil), a.taskIDs...)
+}
+
+func (a *taskPollingFetchAdaptor) fetchedModels() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]string(nil), a.models...)
+}
+
+func TestUpdateVideoTasksPassesPersistedModelToAdaptor(t *testing.T) {
+	truncate(t)
+
+	const channelID = 103
+	seedTaskPollingChannel(t, channelID, true)
+	task := seedPollingTask(t, channelID, "task_public_model", "upstream_model")
+	task.Properties = model.Properties{
+		OriginModelName:   "aliyun/wan2.7-i2v",
+		UpstreamModelName: "wan2.7-i2v",
+	}
+	require.NoError(t, model.DB.Save(task).Error)
+
+	adaptor := &taskPollingFetchAdaptor{}
+	previousFactory := GetTaskAdaptorFunc
+	GetTaskAdaptorFunc = func(constant.TaskPlatform) TaskPollingAdaptor { return adaptor }
+	t.Cleanup(func() { GetTaskAdaptorFunc = previousFactory })
+
+	require.NoError(t, UpdateVideoTasks(context.Background(), constant.TaskPlatform("kling"), map[int][]string{
+		channelID: {task.GetUpstreamTaskID()},
+	}, map[string]*model.Task{
+		task.GetUpstreamTaskID(): task,
+	}))
+
+	assert.Equal(t, []string{"wan2.7-i2v"}, adaptor.fetchedModels())
 }
 
 func seedTaskPollingChannel(t *testing.T, id int, disableSleep bool) {

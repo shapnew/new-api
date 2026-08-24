@@ -77,6 +77,12 @@ func TestValidateMultipartDirectNormalizesImageField(t *testing.T) {
 	require.Equal(t, constant.TaskActionGenerate, info.Action)
 }
 
+func TestTaskSubmitReqHasImageRecognizesSingleImageField(t *testing.T) {
+	require.True(t, (&TaskSubmitReq{Image: "https://example.com/first.png"}).HasImage())
+	require.True(t, (&TaskSubmitReq{Images: []string{"", " https://example.com/last.png "}}).HasImage())
+	require.False(t, (&TaskSubmitReq{Images: []string{"", " "}}).HasImage())
+}
+
 // TestTaskDurationBounds guards the billing invariant that user-supplied
 // video duration (a quota multiplier via OtherRatio "seconds") is bounded, so
 // it can never overflow quota calculation into a negative charge.
@@ -114,6 +120,11 @@ func TestTaskDurationBounds(t *testing.T) {
 		{
 			name: "normal duration is accepted",
 			body: `{"model":"sora-2","prompt":"a cat","seconds":"8"}`,
+		},
+		{
+			name:    "metadata duration is bounded",
+			body:    `{"model":"sora-2","prompt":"a cat","metadata":{"durationSeconds":9999999999}}`,
+			wantErr: true,
 		},
 	}
 

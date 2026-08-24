@@ -124,7 +124,7 @@ func formatUserLogs(logs []*Log, startIdx int) {
 			// Remove operation-audit details (operator/route info), admin-only.
 			delete(otherMap, "audit_info")
 			// delete(otherMap, "reject_reason")
-			delete(otherMap, "stream_status")
+			// delete(otherMap, "stream_status")
 		}
 		logs[i].Other = common.MapToJsonStr(otherMap)
 	}
@@ -386,6 +386,8 @@ func RecordConsumeLog(c *gin.Context, userId int, params RecordConsumeLogParams)
 	err := createLog(log)
 	if err != nil {
 		logger.LogError(c, "failed to record log: "+err.Error())
+	} else if OnConsumeLogRecorded != nil {
+		OnConsumeLogRecorded(int64(log.Id), userId, params.ModelName, params.Quota)
 	}
 	if common.DataExportEnabled {
 		LogQuotaData(QuotaDataLogParams{

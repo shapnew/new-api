@@ -32,10 +32,16 @@ type Pricing struct {
 	AudioRatio             *float64                `json:"audio_ratio,omitempty"`
 	AudioCompletionRatio   *float64                `json:"audio_completion_ratio,omitempty"`
 	EnableGroup            []string                `json:"enable_groups"`
+	GroupRatio             map[string]float64      `json:"group_ratio,omitempty"`
 	SupportedEndpointTypes []constant.EndpointType `json:"supported_endpoint_types"`
 	BillingMode            string                  `json:"billing_mode,omitempty"`
 	BillingExpr            string                  `json:"billing_expr,omitempty"`
 	PricingVersion         string                  `json:"pricing_version,omitempty"`
+	// User ratio breakdown (only populated for authenticated requests)
+	UserDirectRatio  *float64 `json:"user_direct_ratio,omitempty"`   // D: matched personal model override ratio
+	UserTierRatio    *float64 `json:"user_tier_ratio,omitempty"`     // T: matched tier model override ratio
+	UserTierName     string   `json:"user_tier_name,omitempty"`      // assigned tier name
+	UserEffectiveRatio *float64 `json:"user_effective_ratio,omitempty"` // E: final effective ratio for this group
 }
 
 type PricingVendor struct {

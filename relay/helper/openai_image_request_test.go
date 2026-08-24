@@ -158,3 +158,55 @@ func TestGetAndValidOpenAIImageRequestNBounds(t *testing.T) {
 		require.Contains(t, err.Error(), boundErr)
 	})
 }
+
+func TestGetAndValidOpenAIImageRequestResponseFormat(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	tests := []struct {
+		name         string
+		responseBody string
+		wantFormat   string
+		wantErr      bool
+	}{
+		{name: "url", responseBody: `{"model":"image-model","response_format":"url"}`, wantFormat: "url"},
+		{name: "base64", responseBody: `{"model":"image-model","response_format":"b64_json"}`, wantFormat: "b64_json"},
+		{name: "upstream default", responseBody: `{"model":"image-model"}`},
+		{name: "invalid", responseBody: `{"model":"image-model","response_format":"base64"}`, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/images/generations", bytes.NewBufferString(tt.responseBody))
+			c.Request.Header.Set("Content-Type", "application/json")
+
+			req, err := GetAndValidOpenAIImageRequest(c, relayconstant.RelayModeImagesGenerations)
+			if tt.wantErr {
+				require.ErrorContains(t, err, "response_format must be one of url or b64_json")
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.wantFormat, req.ResponseFormat)
+		})
+	}
+
+	t.Run("multipart edit", func(t *testing.T) {
+		var body bytes.Buffer
+		writer := multipart.NewWriter(&body)
+		require.NoError(t, writer.WriteField("model", "image-model"))
+		require.NoError(t, writer.WriteField("response_format", "b64_json"))
+		part, err := writer.CreateFormFile("image", "input.png")
+		require.NoError(t, err)
+		_, err = part.Write([]byte("fake image"))
+		require.NoError(t, err)
+		require.NoError(t, writer.Close())
+
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/images/edits", &body)
+		c.Request.Header.Set("Content-Type", writer.FormDataContentType())
+
+		req, err := GetAndValidOpenAIImageRequest(c, relayconstant.RelayModeImagesEdits)
+		require.NoError(t, err)
+		require.Equal(t, "b64_json", req.ResponseFormat)
+	})
+}

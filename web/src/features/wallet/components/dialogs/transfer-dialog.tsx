@@ -26,7 +26,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   formatQuota,
-  parseQuotaFromDollars,
   quotaUnitsToDollars,
 } from '@/lib/format'
 import {
@@ -59,11 +58,10 @@ export function TransferDialog({
   const minimumAmount = quotaUnitsToDollars(minimumQuota)
   const maximumAmount = quotaUnitsToDollars(availableQuota)
   const [amount, setAmount] = useState(minimumAmount)
-  const transferQuota = parseQuotaFromDollars(amount)
   const canTransfer =
     Number.isFinite(amount) &&
-    transferQuota >= minimumQuota &&
-    transferQuota <= availableQuota
+    amount >= minimumAmount &&
+    amount <= maximumAmount
 
   useEffect(() => {
     if (open) {
@@ -75,7 +73,7 @@ export function TransferDialog({
   const handleConfirm = async () => {
     if (!canTransfer) return
 
-    const success = await onConfirm(transferQuota)
+    const success = await onConfirm(amount)
     if (success) {
       onOpenChange(false)
     }

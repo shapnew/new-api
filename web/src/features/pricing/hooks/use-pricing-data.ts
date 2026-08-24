@@ -57,7 +57,6 @@ export function usePricingData() {
         vendor_name: vendor?.name,
         vendor_icon: vendor?.icon,
         vendor_description: vendor?.description,
-        group_ratio: data.group_ratio,
       }
     })
   }, [data])
@@ -69,6 +68,7 @@ export function usePricingData() {
     usableGroup: data?.usable_group ?? {},
     endpointMap: data?.supported_endpoint ?? {},
     autoGroups: data?.auto_groups ?? [],
+    hasRatioOverride: Boolean(data?.has_user_ratio_adjustment),
     isLoading,
     error,
     refetch,

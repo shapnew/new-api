@@ -102,6 +102,8 @@ const paymentSchema = z.object({
   }, 'Provide a valid callback URL starting with http:// or https://'),
   EpayId: z.string(),
   EpayKey: z.string(),
+  XunhuAppId: z.string(),
+  XunhuAppSecret: z.string(),
   Price: z.coerce.number().min(0),
   MinTopUp: z.coerce.number().min(0),
   CustomCallbackAddress: z
@@ -421,6 +423,8 @@ export function PaymentSettingsSection({
       PayAddress: removeTrailingSlash(values.PayAddress),
       EpayId: values.EpayId.trim(),
       EpayKey: values.EpayKey.trim(),
+      XunhuAppId: values.XunhuAppId.trim(),
+      XunhuAppSecret: values.XunhuAppSecret.trim(),
       Price: values.Price,
       MinTopUp: values.MinTopUp,
       CustomCallbackAddress: removeTrailingSlash(values.CustomCallbackAddress),
@@ -463,6 +467,8 @@ export function PaymentSettingsSection({
       PayAddress: removeTrailingSlash(initialRef.current.PayAddress),
       EpayId: initialRef.current.EpayId.trim(),
       EpayKey: initialRef.current.EpayKey.trim(),
+      XunhuAppId: initialRef.current.XunhuAppId.trim(),
+      XunhuAppSecret: initialRef.current.XunhuAppSecret.trim(),
       Price: initialRef.current.Price,
       MinTopUp: initialRef.current.MinTopUp,
       CustomCallbackAddress: removeTrailingSlash(
@@ -518,6 +524,14 @@ export function PaymentSettingsSection({
 
     if (sanitized.EpayKey && sanitized.EpayKey !== initial.EpayKey) {
       updates.push({ key: 'EpayKey', value: sanitized.EpayKey })
+    }
+
+    if (sanitized.XunhuAppId !== initial.XunhuAppId) {
+      updates.push({ key: 'XunhuAppId', value: sanitized.XunhuAppId })
+    }
+
+    if (sanitized.XunhuAppSecret && sanitized.XunhuAppSecret !== initial.XunhuAppSecret) {
+      updates.push({ key: 'XunhuAppSecret', value: sanitized.XunhuAppSecret })
     }
 
     if (sanitized.Price !== initial.Price) {
@@ -877,9 +891,10 @@ export function PaymentSettingsSection({
           />
           <Tabs defaultValue='general' className='min-w-0'>
             <div className='overflow-x-auto pb-1'>
-              <TabsList className='grid min-w-[44rem] grid-cols-6'>
+              <TabsList className='grid min-w-[52rem] grid-cols-7'>
                 <TabsTrigger value='general'>{t('General')}</TabsTrigger>
                 <TabsTrigger value='epay'>Epay</TabsTrigger>
+                <TabsTrigger value='xunhu'>{t('WeChat (Xunhu)')}</TabsTrigger>
                 <TabsTrigger value='stripe'>{t('Stripe')}</TabsTrigger>
                 <TabsTrigger value='creem'>Creem</TabsTrigger>
                 <TabsTrigger value='waffo-pancake'>Waffo Pancake</TabsTrigger>
@@ -1235,6 +1250,75 @@ export function PaymentSettingsSection({
                           <Input
                             type='password'
                             placeholder={t('Enter new key to update')}
+                            autoComplete='new-password'
+                            {...field}
+                            onChange={(event) =>
+                              field.onChange(event.target.value)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t('Leave blank unless rotating the secret')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value='xunhu' className={paymentTabContentClassName}>
+              <div className='space-y-4'>
+                <div>
+                  <h3 className='text-lg font-medium'>{t('WeChat Pay (Xunhu)')}</h3>
+                  <p className='text-muted-foreground text-sm'>
+                    {t('Configuration for Xunhu WeChat payment integration')}
+                  </p>
+                </div>
+
+                <Alert>
+                  <ShieldAlert className='h-4 w-4' />
+                  <AlertTitle>{t('Xunhu safety reminder')}</AlertTitle>
+                  <AlertDescription>
+                    {t(
+                      'Xunhu is a third-party payment provider. Verify the provider yourself and ensure your notify URL domain is publicly accessible.'
+                    )}
+                  </AlertDescription>
+                </Alert>
+
+                <div className='grid gap-6 md:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='XunhuAppId'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Xunhu App ID')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder='10001'
+                            autoComplete='off'
+                            {...field}
+                            onChange={(event) =>
+                              field.onChange(event.target.value)
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='XunhuAppSecret'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Xunhu App Secret')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='password'
+                            placeholder={t('Enter new secret to update')}
                             autoComplete='new-password'
                             {...field}
                             onChange={(event) =>

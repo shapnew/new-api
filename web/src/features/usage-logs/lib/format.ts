@@ -29,6 +29,36 @@ import type { LogOtherData } from '../types'
 
 export { normalizeTierLabel }
 
+/**
+ * Return the ratio charged for this request. New logs persist the resolved
+ * ratio explicitly; older logs are reconstructed from the lowest available
+ * group/personal candidate to preserve the minimum-ratio billing rule.
+ */
+export function getEffectiveLogRatio(
+  other: LogOtherData | null | undefined
+): number | null {
+  const persisted = other?.effective_ratio
+  if (persisted != null && Number.isFinite(persisted) && persisted >= 0) {
+    return persisted
+  }
+
+  const candidates = [other?.group_ratio, other?.user_group_ratio].filter(
+    (ratio): ratio is number =>
+      ratio != null && Number.isFinite(ratio) && ratio >= 0 && ratio !== -1
+  )
+  if (candidates.length === 0) return null
+  return Math.min(...candidates)
+}
+
+/** Return the percentage discount represented by a billing ratio. */
+export function getLogDiscountPercent(
+  other: LogOtherData | null | undefined
+): number | null {
+  const ratio = getEffectiveLogRatio(other)
+  if (ratio == null || ratio < 0 || ratio > 1) return null
+  return Math.round((1 - ratio) * 10000) / 100
+}
+
 const PARAM_OVERRIDE_ACTION_MAP: Record<string, string> = {
   set: 'Set',
   delete: 'Delete',
@@ -164,6 +194,25 @@ export function parseLogOther(other: string): LogOtherData | null {
     // eslint-disable-next-line no-console
     console.error('Failed to parse log other field:', error)
     return null
+  }
+}
+
+export function getReasoningEffortVariant(
+  effort: string | undefined
+): StatusBadgeProps['variant'] {
+  switch (effort?.trim().toLowerCase()) {
+    case 'max':
+    case 'xhigh':
+    case 'high':
+      return 'orange'
+    case 'medium':
+      return 'yellow'
+    case 'low':
+    case 'minimal':
+      return 'green'
+    case 'none':
+    default:
+      return 'grey'
   }
 }
 
@@ -379,6 +428,9 @@ const AUDIT_TEMPLATES: Record<string, string> = {
   'user.quota_add': 'Increased user quota by {{quota}}',
   'user.quota_subtract': 'Decreased user quota by {{quota}}',
   'user.quota_override': 'Overrode user quota from {{from}} to {{to}}',
+  'user.ratio_override': 'Updated pricing ratio override for user {{username}}',
+  'user.ratio_override_tier':
+    'Assigned pricing ratio override tier {{tier}} to user {{username}}',
   'user.binding_clear': 'Cleared {{bindingType}} binding for user {{username}}',
   'user.2fa_disable': 'Force-disabled two-factor authentication for the user',
   'user.passkey_register': 'Registered a passkey',

@@ -23,3 +23,13 @@ func lockForUpdate(tx *gorm.DB) *gorm.DB {
 	}
 	return tx.Clauses(clause.Locking{Strength: "UPDATE"})
 }
+
+// LockUserForUpdate loads a user while holding the row lock for the current
+// transaction. Callers must invoke it from inside a transaction.
+func LockUserForUpdate(tx *gorm.DB, userID int) (*User, error) {
+	var user User
+	if err := lockForUpdate(tx).First(&user, userID).Error; err != nil {
+		return nil, err
+	}
+	return &user, nil
+}

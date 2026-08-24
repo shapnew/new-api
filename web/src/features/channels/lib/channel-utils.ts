@@ -52,8 +52,9 @@ export function getChannelTypeIcon(type: number): string {
     7: 'OpenAI', // OhMyGPT
     8: 'OpenAI', // Custom
     58: 'NewAPI', // Advanced Custom
-    59: 'Sub2API', // Sub2API
-    60: 'NewAPI', // New API
+    60: 'OpenAI', // HappyHorse-compatible API
+    61: 'Sub2API', // Sub2API
+    62: 'NewAPI', // New API
     3: 'Azure', // Azure
 
     // Anthropic

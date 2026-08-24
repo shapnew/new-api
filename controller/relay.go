@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -20,9 +21,11 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relay/helper"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/service/relay_convert"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
@@ -91,7 +94,13 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	defer func() {
 		if newAPIError != nil {
-			logger.LogError(c, fmt.Sprintf("relay error: %s", common.LocalLogPreview(newAPIError.Error())))
+			originalMsg := newAPIError.Error()
+			lang := i18n.GetLangFromContext(c)
+			translatedMsg := service.TranslateUpstreamError(lang, originalMsg)
+			if translatedMsg != originalMsg {
+				newAPIError.SetMessage(translatedMsg)
+			}
+			logger.LogError(c, fmt.Sprintf("relay error: %s", common.LocalLogPreview(originalMsg)))
 			newAPIError.SetMessage(common.MessageWithRequestId(newAPIError.Error(), requestId))
 			switch relayFormat {
 			case types.RelayFormatOpenAIRealtime:
@@ -126,6 +135,23 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		return
 	}
 
+	// 模态兼容性检查（红线②：跨模态只报错，不硬转）
+	// 注意：此处 ChannelMeta 尚未初始化，不能访问 relayInfo.ChannelType，
+	// 改用纯模型名查表（model.GetModelSupportEndpointTypes）避免 nil panic。
+	if relayInfo.OriginModelName != "" {
+		modelModality := common.GetModelModalityFromEndpoints(model.GetModelSupportEndpointTypes(relayInfo.OriginModelName), relayInfo.OriginModelName)
+		formatModality := constant.RelayFormatModality(string(relayFormat))
+		// 只拦截能明确判定为非 text-llm 的模型；默认回退 text-llm 的未登记模型不拦截
+		if modelModality != "" && modelModality != constant.ModalityTextLLM && modelModality != formatModality {
+			suggested := constant.SuggestedEndpoint(modelModality)
+			msg := fmt.Sprintf("模型 %s 属于 %s 类型,不能通过当前端点调用;请使用 %s",
+				relayInfo.OriginModelName, constant.ModalityLabel(modelModality), suggested)
+			newAPIError = types.NewError(errors.New(msg), types.ErrorCodeModelEndpointMismatch,
+				types.ErrOptionWithStatusCode(http.StatusBadRequest))
+			return
+		}
+	}
+
 	needSensitiveCheck := setting.ShouldCheckPromptSensitive()
 	needCountToken := constant.CountToken
 	// Avoid building huge CombineText (strings.Join) when token counting and sensitive check are both disabled.
@@ -140,7 +166,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		contains, words := service.CheckSensitiveText(meta.CombineText)
 		if contains {
 			logger.LogWarn(c, fmt.Sprintf("user sensitive words detected: %s", strings.Join(words, ", ")))
-			newAPIError = types.NewError(err, types.ErrorCodeSensitiveWordsDetected)
+			// P1-9: Use explicit message instead of nil error
+			newAPIError = types.NewError(errors.New("request blocked by content policy"),
+				types.ErrorCodeSensitiveWordsDetected, types.ErrOptionWithStatusCode(http.StatusBadRequest))
 			return
 		}
 	}
@@ -199,8 +227,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			newAPIError = channelErr
 			break
 		}
-
 		addUsedChannel(c, channel.Id)
+		if billingErr := service.PrepareTieredBillingForSelectedGroup(c, relayInfo); billingErr != nil {
+			newAPIError = billingErr
+			break
+		}
+
 		bodyStorage, bodyErr := common.GetBodyStorage(c)
 		if bodyErr != nil {
 			// Ensure consistent 413 for oversized bodies even when error occurs later (e.g., retry path)
@@ -213,7 +245,32 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 		c.Request.Body = io.NopCloser(bodyStorage)
 
-		switch relayFormat {
+		// 文本族同族格式转换（Part C：入站格式 ≠ 渠道首选格式时自动转换）
+		// P1-6: Add isConvertibleTextFormat guard, restore body on failure, use relayModeForFormat
+		currentFormat := relayFormat
+		if relayInfo.OriginModelName != "" && isConvertibleTextFormat(relayFormat) {
+			endpointTypes := common.GetEndpointTypesByChannelType(channel.Type, relayInfo.OriginModelName)
+			if len(endpointTypes) > 0 {
+				preferredFormat := endpointTypeToRelayFormat(endpointTypes[0])
+				if preferredFormat != "" && preferredFormat != currentFormat && isConvertibleTextFormat(preferredFormat) {
+					bodyBytes, readErr := io.ReadAll(c.Request.Body)
+					if readErr == nil {
+						converted, convErr := relay_convert.ConvertRequestFormat(bodyBytes, currentFormat, preferredFormat)
+						if convErr == nil && converted != nil {
+							logger.LogDebug(c, fmt.Sprintf("format converted: %s → %s for model %s", currentFormat, preferredFormat, relayInfo.OriginModelName))
+							c.Request.Body = io.NopCloser(converted)
+							currentFormat = preferredFormat
+							relayInfo.RelayMode = relayModeForFormat(preferredFormat)
+						} else {
+							// P1-6: Restore body on conversion failure
+							c.Request.Body = io.NopCloser(bytes.NewReader(bodyBytes))
+						}
+					}
+				}
+			}
+		}
+
+		switch currentFormat {
 		case types.RelayFormatOpenAIRealtime:
 			newAPIError = relay.WssHelper(c, relayInfo)
 		case types.RelayFormatClaude:
@@ -249,6 +306,31 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			perfmetrics.RecordRelaySample(relayInfo, false, 0)
 		})
 	}
+}
+
+// endpointTypeToRelayFormat 将端点类型映射到 RelayFormat（用于格式转换判定）
+func endpointTypeToRelayFormat(et constant.EndpointType) types.RelayFormat {
+	switch et {
+	case constant.EndpointTypeOpenAI:
+		return types.RelayFormatOpenAI
+	case constant.EndpointTypeOpenAIResponse:
+		return types.RelayFormatOpenAIResponses
+	case constant.EndpointTypeOpenAIResponseCompact:
+		return types.RelayFormatOpenAIResponsesCompaction
+	case constant.EndpointTypeAnthropic:
+		return types.RelayFormatClaude
+	case constant.EndpointTypeGemini:
+		return types.RelayFormatGemini
+	case constant.EndpointTypeImageGeneration:
+		return types.RelayFormatOpenAIImage
+	case constant.EndpointTypeEmbeddings:
+		return types.RelayFormatEmbedding
+	case constant.EndpointTypeJinaRerank:
+		return types.RelayFormatRerank
+	case constant.EndpointTypeOpenAIVideo:
+		return types.RelayFormatTask
+	}
+	return ""
 }
 
 var upgrader = websocket.Upgrader{
@@ -308,15 +390,14 @@ func getChannel(c *gin.Context, info *relaycommon.RelayInfo, retryParam *service
 		}, nil
 	}
 	channel, selectGroup, err := service.CacheGetRandomSatisfiedChannel(retryParam)
-
-	info.PriceData.GroupRatioInfo = helper.HandleGroupRatio(c, info)
-
 	if err != nil {
 		return nil, types.NewError(fmt.Errorf("获取分组 %s 下模型 %s 的可用渠道失败（retry）: %s", selectGroup, info.OriginModelName, err.Error()), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry())
 	}
 	if channel == nil {
 		return nil, types.NewError(fmt.Errorf("分组 %s 下模型 %s 的可用渠道不存在（retry）", selectGroup, info.OriginModelName), types.ErrorCodeGetChannelFailed, types.ErrOptionWithSkipRetry())
 	}
+
+	info.PriceData.GroupRatioInfo = helper.HandleGroupRatio(c, info)
 
 	newAPIError := middleware.SetupContextForSelectedChannel(c, channel, info.OriginModelName)
 	if newAPIError != nil {
@@ -588,18 +669,26 @@ func RelayTask(c *gin.Context) {
 		task.PrivateData.TokenId = relayInfo.TokenId
 		task.PrivateData.NodeName = common.NodeName
 		task.PrivateData.BillingContext = &model.TaskBillingContext{
-			ModelPrice:      relayInfo.PriceData.ModelPrice,
-			GroupRatio:      relayInfo.PriceData.GroupRatioInfo.GroupRatio,
-			ModelRatio:      relayInfo.PriceData.ModelRatio,
-			OtherRatios:     relayInfo.PriceData.OtherRatios(),
-			OriginModelName: relayInfo.OriginModelName,
-			PerCallBilling:  common.StringsContains(constant.TaskPricePatches, relayInfo.OriginModelName) || relayInfo.PriceData.UsePrice,
+			ModelPrice:         relayInfo.PriceData.ModelPrice,
+			GroupRatio:         relayInfo.PriceData.GroupRatioInfo.GroupRatio,
+			OriginalGroupRatio: relayInfo.PriceData.GroupRatioInfo.OriginalGroupRatio,
+			ModelRatio:         relayInfo.PriceData.ModelRatio,
+			OtherRatios:        relayInfo.PriceData.OtherRatios(),
+			OriginModelName:    relayInfo.OriginModelName,
+			PerCallBilling:     common.StringsContains(constant.TaskPricePatches, relayInfo.OriginModelName) || relayInfo.PriceData.UsePrice,
 		}
 		task.Quota = result.Quota
 		task.Data = result.TaskData
 		task.Action = relayInfo.Action
 		if insertErr := task.Insert(); insertErr != nil {
-			common.SysError("insert task error: " + insertErr.Error())
+			// P1-4: Refund money when task insert fails to prevent double-spending
+			common.SysError(fmt.Sprintf("insert task failed, refunding. upstream_task_id=%s user=%d quota=%d err=%v",
+				result.UpstreamTaskID, relayInfo.UserId, result.Quota, insertErr))
+			if relayInfo.Billing != nil {
+				relayInfo.Billing.Refund(c)
+			}
+			respondTaskError(c, service.TaskErrorWrapperLocal(insertErr, "task_persist_failed", http.StatusInternalServerError))
+			return
 		}
 	}
 
@@ -656,4 +745,27 @@ func shouldRetryTaskRelay(c *gin.Context, channelId int, taskErr *taskdto.TaskEr
 		return false
 	}
 	return true
+}
+
+// P1-6: Helper functions for format conversion
+
+// isConvertibleTextFormat returns true if the format belongs to the convertible text family
+// 注意：Responses API 格式不应被转换为 Chat API 格式，否则会导致 "invalid request type" 错误
+func isConvertibleTextFormat(f types.RelayFormat) bool {
+	switch f {
+	case types.RelayFormatOpenAI:
+		return true
+	default:
+		return false
+	}
+}
+
+// relayModeForFormat maps target format to correct RelayMode
+func relayModeForFormat(f types.RelayFormat) int {
+	switch f {
+	case types.RelayFormatOpenAIResponses, types.RelayFormatOpenAIResponsesCompaction:
+		return relayconstant.RelayModeResponses
+	default:
+		return relayconstant.RelayModeChatCompletions
+	}
 }

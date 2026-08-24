@@ -78,6 +78,14 @@ export interface ApiResponse<T = unknown> {
   data?: T
 }
 
+export interface RatioOverrideConfig {
+  tier?: string
+  default?: number
+  models?: Record<string, number>
+}
+
+export type RatioOverrideTierMap = Record<string, RatioOverrideConfig>
+
 export type UserSortBy =
   | 'id'
   | 'username'

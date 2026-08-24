@@ -22,6 +22,35 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(modelUpdateHandler{})
 	service.RegisterSystemTaskHandler(midjourneyPollHandler{})
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
+	service.RegisterSystemTaskHandler(commissionSettlementHandler{})
+}
+
+type commissionSettlementHandler struct{}
+
+func (commissionSettlementHandler) Type() string { return model.SystemTaskTypeCommissionSettlement }
+
+func (commissionSettlementHandler) Enabled() bool { return common.CommissionEnabled }
+
+func (commissionSettlementHandler) Interval() time.Duration {
+	minutes := common.GetEnvOrDefault("COMMISSION_SETTLEMENT_INTERVAL_MINUTES", 60)
+	if minutes < 1 {
+		minutes = 60
+	}
+	return time.Duration(minutes) * time.Minute
+}
+
+func (commissionSettlementHandler) NewPayload() any { return nil }
+
+func (commissionSettlementHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	result, err := service.SettlePendingCommissions(ctx, nil, 0)
+	finishSystemTaskHandler(task, runnerID, taskStatus(err), result, err)
+}
+
+func taskStatus(err error) model.SystemTaskStatus {
+	if err != nil {
+		return model.SystemTaskStatusFailed
+	}
+	return model.SystemTaskStatusSucceeded
 }
 
 // channelTestHandler runs the scheduled "test all channels" job. Enablement and

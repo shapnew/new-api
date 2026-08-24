@@ -53,7 +53,7 @@ func OpenAIResponsesRequestToGeminiChat(c context.Context, req *dto.OpenAIRespon
 	if modelName := convmeta.UpstreamModelName(info); modelName != "" {
 		upstreamModelName = modelName
 	}
-	if opts.Gemini.SupportsImagineModel(upstreamModelName) {
+	if opts.Gemini.SupportsImagineModel(upstreamModelName) || HasImageGenerationTool(req.Tools) {
 		geminiRequest.GenerationConfig.ResponseModalities = []string{"TEXT", "IMAGE"}
 	}
 	if err := applyResponsesTextToGemini(req.Text, geminiRequest); err != nil {
