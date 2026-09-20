@@ -157,7 +157,12 @@ export const Route = createRootRouteWithContext<{
     // 只检查 setup 状态（如果需要）
     if (needsSetupCheck) {
       const [status] = await Promise.all([
-        getSetupStatus().catch((error) => {
+        Promise.race([
+          getSetupStatus(),
+          new Promise<null>((resolve) =>
+            window.setTimeout(() => resolve(null), 2500)
+          ),
+        ]).catch((error) => {
           if (import.meta.env.DEV) {
             // eslint-disable-next-line no-console
             console.warn('[root.beforeLoad] setup status check failed', error)

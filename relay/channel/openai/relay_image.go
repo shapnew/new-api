@@ -26,7 +26,31 @@ func updateOpenAIImageCount(info *relaycommon.RelayInfo, count int64) {
 	if info == nil || !info.PriceData.UsePrice || count <= 0 || count > int64(dto.MaxImageN) {
 		return
 	}
+	// The request's n is the maximum quantity the user authorized. Some
+	// upstream image gateways may return duplicate/extra data entries; never
+	// turn those entries into an additional charge.
+	if requested, ok := requestedOpenAIImageCount(info); ok && count > requested {
+		count = requested
+	}
 	info.PriceData.AddOtherRatio("n", float64(count))
+}
+
+func requestedOpenAIImageCount(info *relaycommon.RelayInfo) (int64, bool) {
+	if info == nil || info.Request == nil {
+		return 0, false
+	}
+	request, ok := info.Request.(*dto.ImageRequest)
+	if !ok {
+		return 0, false
+	}
+	requested := uint(1)
+	if request.N != nil && *request.N != 0 {
+		requested = *request.N
+	}
+	if requested > uint(dto.MaxImageN) {
+		requested = uint(dto.MaxImageN)
+	}
+	return int64(requested), true
 }
 
 // OpenaiImageHandler handles non-streaming OpenAI image responses
@@ -155,8 +179,9 @@ func OpenaiImageStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp 
 	// write) the counter undercounts what upstream actually generated and
 	// charged, so keep the requested n — otherwise a client could pay for one
 	// image by disconnecting right after the first completed event. The abort
-	// guard only blocks lowering the charge: if completed events already
-	// exceed the recorded n, bill the higher actual count regardless.
+	// guard only blocks lowering the charge. Any upstream count used to raise
+	// the charge is capped by the request's authorized n in
+	// updateOpenAIImageCount.
 	if info.StreamStatus != nil {
 		upstreamFinished := info.StreamStatus.EndReason == relaycommon.StreamEndReasonDone ||
 			info.StreamStatus.EndReason == relaycommon.StreamEndReasonEOF

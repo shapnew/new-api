@@ -59,6 +59,7 @@ const (
 	ChannelTypeHappyHorse     = 60
 	ChannelTypeSub2API        = 61
 	ChannelTypeNewAPI         = 62
+	ChannelTypeSiliEvo        = 63
 	ChannelTypeDummy          // this one is only for count, do not add any channel after this
 
 )
@@ -127,6 +128,7 @@ var ChannelBaseURLs = []string{
 	"https://api.silievo.com",                   //60 HappyHorse
 	"",                                          //61 Sub2API
 	"",                                          //62 NewAPI
+	"https://api.numspirit.com",                 //63 SiliEvo
 }
 
 var ChannelTypeNames = map[int]string{
@@ -188,6 +190,7 @@ var ChannelTypeNames = map[int]string{
 	ChannelTypeHappyHorse:     "HappyHorse",
 	ChannelTypeSub2API:        "Sub2API",
 	ChannelTypeNewAPI:         "New API",
+	ChannelTypeSiliEvo:        "SiliEvo",
 }
 
 func GetChannelTypeName(channelType int) string {

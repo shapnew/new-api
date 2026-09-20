@@ -21,6 +21,8 @@ For commercial licensing, please contact support@quantumnous.com
 export const STATIC_I18N_KEYS = [
   // Header navigation
   'Home',
+  'SiliEvo',
+  'SiliEvo API Key',
   'Console',
   'Model Square',
   'Rankings',

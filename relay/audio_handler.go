@@ -4,8 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/relay/channel/silievo"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relay/endpointmap"
 	"github.com/QuantumNous/new-api/relay/helper"
@@ -77,11 +82,72 @@ func AudioHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 		service.ResetStatusCode(newAPIError, statusCodeMappingStr)
 		return newAPIError
 	}
-	if usage.(*dto.Usage).CompletionTokenDetails.AudioTokens > 0 || usage.(*dto.Usage).PromptTokensDetails.AudioTokens > 0 {
-		service.PostAudioConsumeQuota(c, info, usage.(*dto.Usage), "")
+	if info.ApiType == constant.APITypeSiliEvo && silievo.IsAsyncModel(request.Model) {
+		task, err := persistSiliEvoAsyncTask(c, info)
+		if err != nil {
+			return types.NewError(err, types.ErrorCodeUpdateDataError, types.ErrOptionWithStatusCode(http.StatusInternalServerError))
+		}
+		response, err := common.Marshal(map[string]any{
+			"id":      task.TaskID,
+			"object":  "audio.transcription",
+			"created": task.SubmitTime,
+			"model":   info.OriginModelName,
+			"status":  "PENDING",
+		})
+		if err != nil {
+			return types.NewError(err, types.ErrorCodeUpdateDataError, types.ErrOptionWithStatusCode(http.StatusInternalServerError))
+		}
+		c.Data(http.StatusOK, "application/json; charset=utf-8", response)
+		return nil
+	}
+	audioUsage, ok := usage.(*dto.Usage)
+	if !ok || audioUsage == nil {
+		return types.NewError(fmt.Errorf("unexpected audio usage type: %T", usage), types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
+	}
+	if audioUsage.CompletionTokenDetails.AudioTokens > 0 || audioUsage.PromptTokensDetails.AudioTokens > 0 {
+		service.PostAudioConsumeQuota(c, info, audioUsage, "")
 	} else {
-		service.PostTextConsumeQuota(c, info, usage.(*dto.Usage), nil)
+		service.PostTextConsumeQuota(c, info, audioUsage, nil)
 	}
 
 	return nil
+}
+
+func persistSiliEvoAsyncTask(c *gin.Context, info *relaycommon.RelayInfo) (*model.Task, error) {
+	submit, ok := silievo.AsyncSubmitFromContext(c)
+	if !ok || strings.TrimSpace(submit.Response.ID) == "" {
+		return nil, errors.New("SiliEvo async response does not contain task id")
+	}
+	task := model.InitTask(constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSiliEvo)), info)
+	task.Action = "audio_transcription"
+	// Keep the generated public task ID separate from the provider task ID.
+	// The latter is stored privately and is only used for upstream polling.
+	task.Status = model.TaskStatusQueued
+	task.PrivateData.UpstreamTaskID = submit.Response.ID
+	task.PrivateData.BillingSource = info.BillingSource
+	task.PrivateData.SubscriptionId = info.SubscriptionId
+	task.PrivateData.TokenId = info.TokenId
+	task.PrivateData.NodeName = common.NodeName
+	task.PrivateData.BillingContext = &model.TaskBillingContext{
+		ModelPrice:           info.PriceData.ModelPrice,
+		GroupRatio:           info.PriceData.GroupRatioInfo.GroupRatio,
+		OriginalGroupRatio:   info.PriceData.GroupRatioInfo.OriginalGroupRatio,
+		ModelRatio:           info.PriceData.ModelRatio,
+		OtherRatios:          info.PriceData.OtherRatios(),
+		OriginModelName:      info.OriginModelName,
+		PerCallBilling:       false,
+		TieredSnapshot:       info.TieredBillingSnapshot,
+		BillingRequestInput:  info.BillingRequestInput,
+		AudioUnits:           info.GetEstimatePromptTokens(),
+		AudioDurationSeconds: c.GetFloat64("silievo_audio_duration_seconds"),
+	}
+	task.Quota = info.FinalPreConsumedQuota
+	if info.Billing != nil {
+		task.Quota = info.Billing.GetPreConsumedQuota()
+	}
+	task.SetData(submit.Raw)
+	if err := task.Insert(); err != nil {
+		return nil, err
+	}
+	return task, nil
 }

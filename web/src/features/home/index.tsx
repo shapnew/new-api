@@ -27,6 +27,8 @@ import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { CTA, Features, Hero, HowItWorks, Stats } from './components'
+import { HeroSpotlight } from './components/effects/hero-spotlight'
+import { ParticlesBackground } from './components/effects/particles-background'
 import { useHomePageContent } from './hooks'
 
 export function Home() {
@@ -122,7 +124,11 @@ export function Home() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <Hero isAuthenticated={isAuthenticated} />
+      <div className='relative isolate overflow-hidden'>
+        <ParticlesBackground className='opacity-50' />
+        <HeroSpotlight />
+        <Hero isAuthenticated={isAuthenticated} />
+      </div>
       <Stats />
       <Features />
       <HowItWorks />

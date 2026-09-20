@@ -139,6 +139,15 @@ func taskBillingOther(task *model.Task) map[string]interface{} {
 				other[k] = v
 			}
 		}
+		if bc.AudioDurationSeconds > 0 {
+			other["audio_duration_seconds"] = bc.AudioDurationSeconds
+		}
+		if bc.AudioUnits > 0 {
+			other["audio_units"] = bc.AudioUnits
+		}
+		if bc.TextCharacters > 0 {
+			other["text_characters"] = bc.TextCharacters
+		}
 	}
 	props := task.Properties
 	if props.UpstreamModelName != "" && props.UpstreamModelName != props.OriginModelName {

@@ -125,53 +125,53 @@ func TestRealWorldModelModalityClassification(t *testing.T) {
 
 func TestModalityWithCapabilityTable(t *testing.T) {
 	tests := []struct {
-		name           string
-		endpointTypes  []constant.EndpointType
-		modelName      string
-		expectedMod    constant.Modality
-		description    string
+		name          string
+		endpointTypes []constant.EndpointType
+		modelName     string
+		expectedMod   constant.Modality
+		description   string
 	}{
 		{
-			name:           "OpenAI 渠道 + GPT-4o",
-			endpointTypes:  []constant.EndpointType{constant.EndpointTypeOpenAI},
-			modelName:      "gpt-4o",
-			expectedMod:    constant.ModalityTextLLM,
-			description:    "OpenAI 渠道的文本模型",
+			name:          "OpenAI 渠道 + GPT-4o",
+			endpointTypes: []constant.EndpointType{constant.EndpointTypeOpenAI},
+			modelName:     "gpt-4o",
+			expectedMod:   constant.ModalityTextLLM,
+			description:   "OpenAI 渠道的文本模型",
 		},
 		{
-			name:           "Anthropic 渠道 + Claude",
-			endpointTypes:  []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI},
-			modelName:      "claude-sonnet-4-20250514",
-			expectedMod:    constant.ModalityTextLLM,
-			description:    "Anthropic 渠道的 Claude 模型",
+			name:          "Anthropic 渠道 + Claude",
+			endpointTypes: []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI},
+			modelName:     "claude-sonnet-4-20250514",
+			expectedMod:   constant.ModalityTextLLM,
+			description:   "Anthropic 渠道的 Claude 模型",
 		},
 		{
-			name:           "Sora 渠道 + 视频模型",
-			endpointTypes:  []constant.EndpointType{constant.EndpointTypeOpenAIVideo},
-			modelName:      "sora-1",
-			expectedMod:    constant.ModalityVideoAsync,
-			description:    "Sora 渠道的视频模型",
+			name:          "Sora 渠道 + 视频模型",
+			endpointTypes: []constant.EndpointType{constant.EndpointTypeOpenAIVideo},
+			modelName:     "sora-1",
+			expectedMod:   constant.ModalityVideoAsync,
+			description:   "Sora 渠道的视频模型",
 		},
 		{
-			name:           "Jina 渠道 + Rerank",
-			endpointTypes:  []constant.EndpointType{constant.EndpointTypeJinaRerank},
-			modelName:      "jina-rerank-v2",
-			expectedMod:    constant.ModalityRerank,
-			description:    "Jina 渠道的 rerank 模型",
+			name:          "Jina 渠道 + Rerank",
+			endpointTypes: []constant.EndpointType{constant.EndpointTypeJinaRerank},
+			modelName:     "jina-rerank-v2",
+			expectedMod:   constant.ModalityRerank,
+			description:   "Jina 渠道的 rerank 模型",
 		},
 		{
-			name:           "能力表说 image + 特征说 image = image",
-			endpointTypes:  []constant.EndpointType{constant.EndpointTypeImageGeneration},
-			modelName:      "dall-e-3",
-			expectedMod:    constant.ModalityImage,
-			description:    "能力表和特征判定一致",
+			name:          "能力表说 image + 特征说 image = image",
+			endpointTypes: []constant.EndpointType{constant.EndpointTypeImageGeneration},
+			modelName:     "dall-e-3",
+			expectedMod:   constant.ModalityImage,
+			description:   "能力表和特征判定一致",
 		},
 		{
-			name:           "能力表说 openai + 特征说 video = 取能力表优先",
-			endpointTypes:  []constant.EndpointType{constant.EndpointTypeOpenAI},
-			modelName:      "happyhorse-1.1-t2v",
-			expectedMod:    constant.ModalityTextLLM,
-			description:    "能力表有明确结果时，优先于特征判定",
+			name:          "能力表说 openai + 特征说 video = 取能力表优先",
+			endpointTypes: []constant.EndpointType{constant.EndpointTypeOpenAI},
+			modelName:     "happyhorse-1.1-t2v",
+			expectedMod:   constant.ModalityTextLLM,
+			description:   "能力表有明确结果时，优先于特征判定",
 		},
 	}
 
@@ -274,7 +274,7 @@ func TestRealWorldChannelTypeSuggestion(t *testing.T) {
 			name:     "NumSpirit 域名",
 			baseURL:  "https://api.numspirit.com/v1",
 			models:   []string{},
-			expected: constant.ChannelTypeHappyHorse,
+			expected: constant.ChannelTypeSiliEvo,
 			desc:     "NumSpirit 域名识别",
 		},
 		{

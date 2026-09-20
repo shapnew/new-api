@@ -55,6 +55,7 @@ export function getChannelTypeIcon(type: number): string {
     60: 'OpenAI', // HappyHorse-compatible API
     61: 'Sub2API', // Sub2API
     62: 'NewAPI', // New API
+    63: 'OpenAI', // SiliEvo-compatible audio API
     3: 'Azure', // Azure
 
     // Anthropic

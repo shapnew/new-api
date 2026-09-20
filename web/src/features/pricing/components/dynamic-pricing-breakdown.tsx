@@ -70,6 +70,22 @@ type DynamicPricingBreakdownProps = {
   compact?: boolean
 }
 
+function isDurationPricedVariable(variable: (typeof BILLING_PRICING_VARS)[number]) {
+  return variable.key === 'ai' || variable.key === 'ao'
+}
+
+function formatDisplayedVariablePrice(
+  variable: (typeof BILLING_PRICING_VARS)[number],
+  value: number,
+  symbol: string,
+  rate: number
+) {
+  const displayValue = isDurationPricedVariable(variable)
+    ? (value / 1000) * rate
+    : value * rate
+  return `${symbol}${displayValue.toFixed(4)}`
+}
+
 const VAR_LABELS: Record<string, string> = {
   p: 'Input',
   c: 'Output',
@@ -328,6 +344,12 @@ export function DynamicPricingBreakdown({
                         <div key={v.field} className='min-w-0'>
                           <div className='text-muted-foreground truncate text-[10px] font-medium tracking-wider uppercase'>
                             {t(v.shortLabel)}
+                            {isDurationPricedVariable(v) && (
+                              <span className='normal-case'>
+                                {' / '}
+                                {t('Minute')}
+                              </span>
+                            )}
                           </div>
                           <div
                             className={cn(
@@ -336,7 +358,7 @@ export function DynamicPricingBreakdown({
                             )}
                           >
                             {value > 0
-                              ? `${symbol}${(value * rate).toFixed(4)}`
+                              ? formatDisplayedVariablePrice(v, value, symbol, rate)
                               : '-'}
                           </div>
                         </div>
@@ -410,7 +432,9 @@ export function DynamicPricingBreakdown({
               },
               ...visiblePriceFields.map((v, index) => ({
                 id: v.field ?? `price-${index}`,
-                header: t(v.shortLabel),
+                header: isDurationPricedVariable(v)
+                  ? `${t(v.shortLabel)} / ${t('Minute')}`
+                  : t(v.shortLabel),
                 className: cn(
                   'text-muted-foreground py-2 text-right font-medium',
                   compact && 'h-8'
@@ -425,7 +449,7 @@ export function DynamicPricingBreakdown({
                   )
                   return value > 0 ? (
                     <span className={cn(!compact && 'font-semibold')}>
-                      {`${symbol}${(value * rate).toFixed(4)}`}
+                      {formatDisplayedVariablePrice(v, value, symbol, rate)}
                     </span>
                   ) : (
                     '-'

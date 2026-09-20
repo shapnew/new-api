@@ -1,9 +1,13 @@
 package service
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"math"
+	"net/http"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
@@ -178,7 +182,7 @@ func getImageToken(c *gin.Context, fileMeta *types.FileMeta, model string, strea
 
 func EstimateRequestToken(c *gin.Context, meta *types.TokenCountMeta, info *relaycommon.RelayInfo) (int, error) {
 	// 是否统计token
-	if !constant.CountToken {
+	if !constant.CountToken && (info == nil || (info.RelayMode != constant2.RelayModeAudioTranscription && info.RelayMode != constant2.RelayModeAudioTranslation)) {
 		return 0, nil
 	}
 
@@ -197,6 +201,10 @@ func EstimateRequestToken(c *gin.Context, meta *types.TokenCountMeta, info *rela
 		fileHeaders := multiForm.File["file"]
 		totalAudioToken := 0
 		for _, fileHeader := range fileHeaders {
+			maxBytes := maxAudioBytesForModel(info)
+			if fileHeader.Size > maxBytes {
+				return 0, fmt.Errorf("audio file exceeds the %d MB limit", maxBytes>>20)
+			}
 			file, err := fileHeader.Open()
 			if err != nil {
 				return 0, fmt.Errorf("error opening audio file: %v", err)
@@ -214,7 +222,27 @@ func EstimateRequestToken(c *gin.Context, meta *types.TokenCountMeta, info *rela
 				duration = 0
 			}
 			// 一分钟 1000 token，与 $price / minute 对齐。
+			if err := validateAudioDurationForBilling(info, duration); err != nil {
+				return 0, err
+			}
+			c.Set("silievo_audio_duration_seconds", duration)
 			totalAudioToken += common.QuotaRound(math.Ceil(duration) / 60.0 * 1000)
+		}
+		if len(fileHeaders) == 0 {
+			urlValues := multiForm.Value["url"]
+			if len(urlValues) == 0 || strings.TrimSpace(urlValues[0]) == "" {
+				return 0, errors.New("file or url is required")
+			}
+			urlValue := strings.TrimSpace(urlValues[0])
+			duration, err := estimateRemoteAudioDuration(c, urlValue, maxAudioBytesForModel(info))
+			if err != nil {
+				return 0, err
+			}
+			if err := validateAudioDurationForBilling(info, duration); err != nil {
+				return 0, err
+			}
+			c.Set("silievo_audio_duration_seconds", duration)
+			totalAudioToken = common.QuotaRound(math.Ceil(duration) / 60.0 * 1000)
 		}
 		return totalAudioToken, nil
 	}
@@ -298,6 +326,90 @@ func EstimateRequestToken(c *gin.Context, meta *types.TokenCountMeta, info *rela
 
 	common.SetContextKey(c, constant.ContextKeyPromptTokens, tkm)
 	return tkm, nil
+}
+
+const silievoAudioMaxBytes int64 = 200 << 20
+const silievoAudioMaxDurationSeconds = 12 * 60 * 60
+
+func validateAudioDurationForBilling(info *relaycommon.RelayInfo, duration float64) error {
+	if math.IsNaN(duration) || math.IsInf(duration, 0) || duration <= 0 {
+		return errors.New("audio duration could not be determined safely")
+	}
+	maxDuration := float64(silievoAudioMaxDurationSeconds)
+	if info != nil && (strings.Contains(strings.ToLower(info.OriginModelName), "qwen3-asr") || strings.Contains(strings.ToLower(info.OriginModelName), "silievo")) && !strings.Contains(strings.ToLower(info.OriginModelName), "filetrans") {
+		maxDuration = 300
+	}
+	if duration > maxDuration {
+		return fmt.Errorf("audio duration exceeds the %.0f second limit", maxDuration)
+	}
+	return nil
+}
+
+func maxAudioBytesForModel(info *relaycommon.RelayInfo) int64 {
+	if info != nil && (strings.Contains(strings.ToLower(info.OriginModelName), "qwen3-asr") || strings.Contains(strings.ToLower(info.OriginModelName), "silievo")) && !strings.Contains(strings.ToLower(info.OriginModelName), "filetrans") {
+		return 10 << 20
+	}
+	return silievoAudioMaxBytes
+}
+
+func estimateRemoteAudioDuration(c *gin.Context, rawURL string, maxBytes int64) (float64, error) {
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return 0, errors.New("audio url must be a valid public URL")
+	}
+	request, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, parsed.String(), nil)
+	if err != nil {
+		return 0, fmt.Errorf("create audio URL request: %w", err)
+	}
+	response, err := GetSSRFProtectedHTTPClient().Do(request)
+	if err != nil {
+		return 0, fmt.Errorf("download audio URL: %w", err)
+	}
+	defer CloseResponseBodyGracefully(response)
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return 0, fmt.Errorf("download audio URL returned status %d", response.StatusCode)
+	}
+	if response.ContentLength > maxBytes {
+		return 0, fmt.Errorf("audio URL exceeds the %d MB limit", maxBytes>>20)
+	}
+	data, err := io.ReadAll(io.LimitReader(response.Body, maxBytes+1))
+	if err != nil {
+		return 0, fmt.Errorf("read audio URL: %w", err)
+	}
+	if int64(len(data)) > maxBytes {
+		return 0, fmt.Errorf("audio URL exceeds the %d MB limit", maxBytes>>20)
+	}
+	ext := strings.ToLower(filepath.Ext(parsed.Path))
+	if ext == "" {
+		ext = audioExtensionFromContentType(response.Header.Get("Content-Type"))
+	}
+	if ext == "" {
+		return 0, errors.New("audio URL format could not be determined")
+	}
+	duration, err := common.GetAudioDuration(c.Request.Context(), bytes.NewReader(data), ext)
+	if err != nil {
+		return 0, fmt.Errorf("get audio URL duration: %w", err)
+	}
+	return duration, nil
+}
+
+func audioExtensionFromContentType(contentType string) string {
+	switch strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0])) {
+	case "audio/mpeg", "audio/mp3":
+		return ".mp3"
+	case "audio/wav", "audio/x-wav":
+		return ".wav"
+	case "audio/flac":
+		return ".flac"
+	case "audio/ogg", "audio/opus":
+		return ".ogg"
+	case "audio/aac":
+		return ".aac"
+	case "audio/mp4", "audio/x-m4a":
+		return ".m4a"
+	default:
+		return ""
+	}
 }
 
 func CountTokenRealtime(info *relaycommon.RelayInfo, request dto.RealtimeEvent, model string) (int, int, error) {

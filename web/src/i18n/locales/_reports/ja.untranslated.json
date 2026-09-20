@@ -54,6 +54,7 @@
   "Sample request body (optional, for shaping preview)": "Sample request body (optional, for shaping preview)",
   "Select model": "Select model",
   "Shaped request body (preview)": "Shaped request body (preview)",
+  "SiliEvo": "SiliEvo",
   "Simulate a lookup by model name and inspect per-rule matching, endpoint decision and request shaping. No upstream request is sent.": "Simulate a lookup by model name and inspect per-rule matching, endpoint decision and request shaping. No upstream request is sent.",
   "Test match": "Test match",
   "Total {{count}} records": "共 {{count}} 条",

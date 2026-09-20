@@ -46,7 +46,14 @@ export function useHomePageContent(): HomePageContentResult {
       }
 
       try {
-        const response = await getHomePageContent()
+        // The landing page must remain usable when the optional customization
+        // endpoint is unavailable (for example during a first run or preview).
+        const response = await Promise.race([
+          getHomePageContent(),
+          new Promise<never>((_, reject) =>
+            window.setTimeout(() => reject(new Error('home content timeout')), 3500)
+          ),
+        ])
         const { success, data } = response
 
         if (!mounted) return

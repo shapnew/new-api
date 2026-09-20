@@ -78,8 +78,14 @@ func GenerateTextOtherInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, m
 	other["cache_tokens"] = cacheTokens
 	other["cache_ratio"] = cacheRatio
 	other["model_price"] = modelPrice
+	if characters := ctx.GetInt("silievo_tts_characters"); characters > 0 {
+		other["text_characters"] = characters
+	}
 	other["user_group_ratio"] = userGroupRatio
 	other["effective_ratio"] = relayInfo.PriceData.GroupRatioInfo.GroupRatio
+	if otherRatios := relayInfo.PriceData.OtherRatios(); len(otherRatios) > 0 {
+		other["other_ratios"] = otherRatios
+	}
 	other["frt"] = float64(relayInfo.FirstResponseTime.UnixMilli() - relayInfo.StartTime.UnixMilli())
 	if relayInfo.ReasoningEffort != "" {
 		other["reasoning_effort"] = relayInfo.ReasoningEffort
@@ -267,6 +273,10 @@ func GenerateAudioOtherInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, 
 	info["text_output"] = usage.CompletionTokenDetails.TextTokens
 	info["audio_ratio"] = audioRatio
 	info["audio_completion_ratio"] = audioCompletionRatio
+	if duration := ctx.GetFloat64("silievo_audio_duration_seconds"); duration > 0 {
+		info["audio_duration_seconds"] = duration
+		info["audio_units"] = usage.PromptTokensDetails.AudioTokens
+	}
 	return info
 }
 

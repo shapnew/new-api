@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	taskdto "github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
@@ -21,7 +22,6 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relay/helper"
-	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
@@ -138,7 +138,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// 模态兼容性检查（红线②：跨模态只报错，不硬转）
 	// 注意：此处 ChannelMeta 尚未初始化，不能访问 relayInfo.ChannelType，
 	// 改用纯模型名查表（model.GetModelSupportEndpointTypes）避免 nil panic。
-	if relayInfo.OriginModelName != "" {
+	// Audio endpoints have no corresponding EndpointType in the capability
+	// registry (which currently models chat/image/video/embedding/rerank). Do
+	// not classify an audio model as text merely because its capability list is
+	// empty; the audio adaptor performs the provider-specific validation.
+	if relayInfo.OriginModelName != "" && relayFormat != types.RelayFormatOpenAIAudio {
 		modelModality := common.GetModelModalityFromEndpoints(model.GetModelSupportEndpointTypes(relayInfo.OriginModelName), relayInfo.OriginModelName)
 		formatModality := constant.RelayFormatModality(string(relayFormat))
 		// 只拦截能明确判定为非 text-llm 的模型；默认回退 text-llm 的未登记模型不拦截
@@ -669,13 +673,15 @@ func RelayTask(c *gin.Context) {
 		task.PrivateData.TokenId = relayInfo.TokenId
 		task.PrivateData.NodeName = common.NodeName
 		task.PrivateData.BillingContext = &model.TaskBillingContext{
-			ModelPrice:         relayInfo.PriceData.ModelPrice,
-			GroupRatio:         relayInfo.PriceData.GroupRatioInfo.GroupRatio,
-			OriginalGroupRatio: relayInfo.PriceData.GroupRatioInfo.OriginalGroupRatio,
-			ModelRatio:         relayInfo.PriceData.ModelRatio,
-			OtherRatios:        relayInfo.PriceData.OtherRatios(),
-			OriginModelName:    relayInfo.OriginModelName,
-			PerCallBilling:     common.StringsContains(constant.TaskPricePatches, relayInfo.OriginModelName) || relayInfo.PriceData.UsePrice,
+			ModelPrice:          relayInfo.PriceData.ModelPrice,
+			GroupRatio:          relayInfo.PriceData.GroupRatioInfo.GroupRatio,
+			OriginalGroupRatio:  relayInfo.PriceData.GroupRatioInfo.OriginalGroupRatio,
+			ModelRatio:          relayInfo.PriceData.ModelRatio,
+			OtherRatios:         relayInfo.PriceData.OtherRatios(),
+			OriginModelName:     relayInfo.OriginModelName,
+			PerCallBilling:      common.StringsContains(constant.TaskPricePatches, relayInfo.OriginModelName) || relayInfo.PriceData.UsePrice,
+			TieredSnapshot:      relayInfo.TieredBillingSnapshot,
+			BillingRequestInput: relayInfo.BillingRequestInput,
 		}
 		task.Quota = result.Quota
 		task.Data = result.TaskData

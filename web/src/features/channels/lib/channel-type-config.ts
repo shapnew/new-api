@@ -175,6 +175,17 @@ export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
       models: 'Models',
     },
   },
+  63: {
+    id: 63,
+    name: CHANNEL_TYPES[63],
+    icon: 'OpenAI',
+    defaultBaseUrl: 'https://api.numspirit.com',
+    hints: {
+      baseUrl: 'Default: https://api.numspirit.com',
+      key: 'SiliEvo API Key',
+      models: 'cosyvoice-v3-flash,aliyun_asr/qwen3-asr-flash,aliyun_asr/qwen3-asr-flash-filetrans',
+    },
+  },
 }
 
 /**

@@ -101,7 +101,9 @@ import {
 } from '@/features/pricing/lib/tier-expr'
 import { cn } from '@/lib/utils'
 
-const PRICE_SUFFIX = '$/1M tokens'
+const PRICE_SUFFIX_KEY = '$/1M tokens'
+const CHARACTER_PRICE_SUFFIX_KEY = '$/1K characters'
+const CHARACTER_PRICE_SCALE = 1000
 const CACHE_PRICE_VARS = BILLING_EXTRA_VARS.filter(
   (variable) => variable.group === 'cache'
 )
@@ -321,6 +323,11 @@ function priceToUnitCost(price: number | string): number {
   return Number(price) || 0
 }
 
+function isCharacterPricedModel(modelName?: string): boolean {
+  if (!modelName) return false
+  return /cosyvoice|(?:^|[-_/])tts(?:[-_/]|$)|speech/i.test(modelName)
+}
+
 function formatTokenHint(n: number | string | null | undefined): string {
   if (n == null || n === '' || Number.isNaN(Number(n))) return ''
   const v = Number(n)
@@ -516,15 +523,16 @@ type PriceFieldProps = {
   hint?: string
   value: number
   onChange: (next: number) => void
+  step?: number
 }
 
-function PriceField({ label, hint, value, onChange }: PriceFieldProps) {
+function PriceField({ label, hint, value, onChange, step }: PriceFieldProps) {
   return (
     <div className='w-36 space-y-0.5'>
       <Label className='text-muted-foreground text-xs'>{label}</Label>
       <DraftNumberInput
         min={0}
-        step={0.000001}
+        step={step ?? 0.000001}
         value={Number.isFinite(value) ? value : 0}
         onValueChange={onChange}
         className='h-8 w-full'
@@ -542,6 +550,7 @@ type VisualTierCardProps = {
   tier: VisualTier
   index: number
   total: number
+  characterPricedModel: boolean
   onChange: (next: VisualTier) => void
   onRemove: () => void
   onAddCondition: () => void
@@ -551,6 +560,7 @@ function VisualTierCard({
   tier,
   index,
   total,
+  characterPricedModel,
   onChange,
   onRemove,
   onAddCondition,
@@ -587,7 +597,9 @@ function VisualTierCard({
     })
   }
 
-  const inputUnitPrice = unitCostToPrice(tier.input_unit_cost)
+  const inputUnitPrice = characterPricedModel
+    ? unitCostToPrice(tier.input_unit_cost) / CHARACTER_PRICE_SCALE
+    : unitCostToPrice(tier.input_unit_cost)
   const outputUnitPrice = unitCostToPrice(tier.output_unit_cost)
   const hasMediaPricing = MEDIA_PRICE_VARS.some((variable) => {
     const fieldKey = variable.tierField as keyof VisualTier
@@ -612,6 +624,15 @@ function VisualTierCard({
         value={value}
         onChange={(next) => handlePriceChange(fieldKey, priceToUnitCost(next))}
       />
+    )
+  }
+
+  const handleInputPriceChange = (next: number) => {
+    handlePriceChange(
+      'input_unit_cost',
+      priceToUnitCost(
+        characterPricedModel ? next * CHARACTER_PRICE_SCALE : next
+      )
     )
   }
 
@@ -680,18 +701,31 @@ function VisualTierCard({
         <div className='flex items-center justify-between gap-3'>
           <Label className='text-sm font-semibold'>{t('Token prices')}</Label>
           <span className='bg-muted text-muted-foreground rounded-md px-2 py-1 text-xs'>
-            {PRICE_SUFFIX}
+            {characterPricedModel
+              ? `${t('Input')}: ${t(CHARACTER_PRICE_SUFFIX_KEY)} · ${t('Output')}: ${t(PRICE_SUFFIX_KEY)}`
+              : t(PRICE_SUFFIX_KEY)}
           </span>
         </div>
+        <p className='text-muted-foreground text-xs'>
+          {characterPricedModel
+            ? t(
+                'TTS input price is per 1K Unicode characters; the backend stores the equivalent per-million coefficient.'
+              )
+            : t(
+                'TTS billing uses p as Unicode character count; ASR billing uses ai as normalized audio duration units (ceil(seconds) / 60 × 1000).'
+              )}
+        </p>
 
         <div className='space-y-3'>
           <div className='flex flex-wrap gap-x-4 gap-y-2'>
             <PriceField
-              label={t('Input price')}
-              value={inputUnitPrice}
-              onChange={(value) =>
-                handlePriceChange('input_unit_cost', priceToUnitCost(value))
+              label={
+                characterPricedModel
+                  ? t('Input price (per 1K characters)')
+                  : t('Input price')
               }
+              value={inputUnitPrice}
+              onChange={handleInputPriceChange}
             />
             <PriceField
               label={t('Output price')}
@@ -771,10 +805,15 @@ function VisualTierCard({
 
 type VisualEditorProps = {
   visualConfig: VisualConfig | null
+  characterPricedModel: boolean
   onChange: (next: VisualConfig) => void
 }
 
-function VisualEditor({ visualConfig, onChange }: VisualEditorProps) {
+function VisualEditor({
+  visualConfig,
+  characterPricedModel,
+  onChange,
+}: VisualEditorProps) {
   const { t } = useTranslation()
   const config = useMemo(
     () => normalizeVisualConfig(visualConfig),
@@ -853,6 +892,7 @@ function VisualEditor({ visualConfig, onChange }: VisualEditorProps) {
           tier={tier}
           index={index}
           total={config.tiers.length}
+          characterPricedModel={characterPricedModel}
           onChange={(next) => handleTierChange(index, next)}
           onRemove={() => handleRemoveTier(index)}
           onAddCondition={() => handleAddCondition(index)}
@@ -1639,6 +1679,7 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
   onRequestRuleExprChange,
 }: TieredPricingEditorProps) {
   const { t } = useTranslation()
+  const characterPricedModel = isCharacterPricedModel(modelName)
   const [editorMode, setEditorMode] = useState<EditorMode>('visual')
   const [visualConfig, setVisualConfig] = useState<VisualConfig | null>(() =>
     tryParseVisualConfig(currentExpr)
@@ -1806,6 +1847,7 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
         {editorMode === 'visual' ? (
           <VisualEditor
             visualConfig={visualConfig}
+            characterPricedModel={characterPricedModel}
             onChange={handleVisualChange}
           />
         ) : (

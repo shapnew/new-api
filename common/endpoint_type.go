@@ -109,8 +109,11 @@ func SuggestChannelType(baseURL string, models []string) int {
 			return constant.ChannelTypeHappyHorse
 		}
 	}
-	if strings.Contains(host, "silievo.com") || strings.Contains(host, "numspirit.com") {
+	if strings.Contains(host, "silievo.com") {
 		return constant.ChannelTypeHappyHorse
+	}
+	if strings.Contains(host, "numspirit.com") {
+		return constant.ChannelTypeSiliEvo
 	}
 	return 0
 }

@@ -87,6 +87,9 @@ func SetRelayRouter(router *gin.Engine) {
 		})
 	}
 	{
+		relayV1Router.GET("/audio/transcriptions/:task_id", controller.GetSiliEvoTranscriptionTask)
+	}
+	{
 		//http router
 		httpRouter := relayV1Router.Group("")
 		httpRouter.Use(middleware.Distribute())

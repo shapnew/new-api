@@ -278,8 +278,8 @@ func TestOpenaiImageStreamHandlerClientDisconnectKeepsRequestedCount(t *testing.
 }
 
 // TestOpenaiImageStreamHandlerClientDisconnectRaisesCount covers the other
-// direction of the abort guard: when completed events already exceed the
-// recorded n, the higher actual count is billed even though the client aborted.
+// direction of the abort guard: when completed events exceed the recorded n
+// and no request metadata is available, the observed count is retained.
 func TestOpenaiImageStreamHandlerClientDisconnectRaisesCount(t *testing.T) {
 	oldMode := gin.Mode()
 	gin.SetMode(gin.TestMode)
@@ -388,6 +388,23 @@ func TestOpenaiImageHandlerUsesPositiveActualCountForFixedPrice(t *testing.T) {
 			require.Equal(t, tt.body, recorder.Body.String())
 		})
 	}
+}
+
+func TestOpenaiImageHandlerCapsActualCountAtRequestedN(t *testing.T) {
+	oldMode := gin.Mode()
+	gin.SetMode(gin.TestMode)
+	t.Cleanup(func() { gin.SetMode(oldMode) })
+
+	requestedN := uint(1)
+	body := `{"data":[{"b64_json":"first"},{"b64_json":"duplicate"}]}`
+	c, _, resp, info := newImageTestContext(t, body, "application/json", false)
+	info.Request = &dto.ImageRequest{N: &requestedN}
+	info.PriceData.UsePrice = true
+	info.PriceData.AddOtherRatio("n", float64(requestedN))
+
+	_, err := OpenaiImageHandler(c, info, resp)
+	require.Nil(t, err)
+	require.Equal(t, 1.0, info.PriceData.OtherRatios()["n"])
 }
 
 // TestOpenaiImageHandlersReturnJSONError covers JSON error responses for both
