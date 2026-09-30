@@ -2,6 +2,7 @@ package relay
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -175,7 +176,13 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 
 	resp, err := adaptor.DoRequest(c, info, requestBody)
 	if err != nil {
-		return types.NewOpenAIError(err, types.ErrorCodeDoRequestFailed, http.StatusInternalServerError)
+		options := []types.NewAPIErrorOptions(nil)
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			// A disconnected client must not trigger another upstream attempt or
+			// settle the reservation as a successful image response.
+			options = append(options, types.ErrOptionWithSkipRetry())
+		}
+		return types.NewOpenAIError(err, types.ErrorCodeDoRequestFailed, http.StatusInternalServerError, options...)
 	}
 	var httpResp *http.Response
 	if resp != nil {
@@ -215,7 +222,9 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 		}
 		c.Writer.Header().Set("Content-Type", "application/json")
 		c.Writer.WriteHeader(http.StatusOK)
-		_, _ = c.Writer.Write(converted)
+		if _, err = c.Writer.Write(converted); err != nil {
+			return types.NewError(err, types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
+		}
 		usage = &dto.Usage{}
 	} else {
 		usage, newAPIError = adaptor.DoResponse(c, httpResp, info)

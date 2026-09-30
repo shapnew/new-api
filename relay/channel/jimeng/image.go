@@ -83,7 +83,7 @@ func jimengImageHandler(c *gin.Context, resp *http.Response, info *relaycommon.R
 	c.Writer.WriteHeader(resp.StatusCode)
 	_, err = c.Writer.Write(jsonResponse)
 	if err != nil {
-		return nil, types.NewError(err, types.ErrorCodeBadResponseBody)
+		return nil, types.NewError(err, types.ErrorCodeBadResponseBody, types.ErrOptionWithSkipRetry())
 	}
 
 	return &dto.Usage{}, nil

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
 	"github.com/QuantumNous/new-api/constant"
@@ -15,6 +16,7 @@ import (
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -68,7 +70,11 @@ func TestImageExpressionUsesCompletedCountAndProtectsAbortedStreams(t *testing.T
 			info.TieredBillingSnapshot = &billingexpr.BillingSnapshot{EstimatedImageCount: &tc.requested}
 			if tc.stream {
 				_, err := OpenaiImageStreamHandler(c, info, resp)
-				require.Nil(t, err)
+				if tc.abort {
+					require.Error(t, err)
+				} else {
+					require.Nil(t, err)
+				}
 			} else {
 				_, err := OpenaiImageHandler(c, info, resp)
 				require.Nil(t, err)
@@ -295,6 +301,29 @@ type cancelAfterWriter struct {
 	once   sync.Once
 }
 
+type brokenPipeWriter struct {
+	gin.ResponseWriter
+}
+
+func (w *brokenPipeWriter) Write([]byte) (int, error) {
+	return 0, syscall.EPIPE
+}
+
+func (w *brokenPipeWriter) WriteString(string) (int, error) {
+	return 0, syscall.EPIPE
+}
+
+func TestOpenaiImageHandlerBrokenPipeReturnsNonRetryableError(t *testing.T) {
+	c, _, resp, info := newImageTestContext(t, `{"data":[{"b64_json":"image"}]}`, "application/json", false)
+	c.Writer = &brokenPipeWriter{ResponseWriter: c.Writer}
+
+	usage, err := OpenaiImageHandler(c, info, resp)
+
+	require.Nil(t, usage)
+	require.Error(t, err)
+	require.True(t, types.IsSkipRetryError(err))
+}
+
 func (w *cancelAfterWriter) Write(p []byte) (int, error) {
 	n, err := w.ResponseWriter.Write(p)
 	if strings.Contains(string(p), w.needle) {
@@ -346,8 +375,8 @@ func TestOpenaiImageStreamHandlerClientDisconnectKeepsRequestedCount(t *testing.
 
 	usage, err := OpenaiImageStreamHandler(c, info, resp)
 
-	require.Nil(t, err)
-	require.NotNil(t, usage)
+	require.Error(t, err)
+	require.Nil(t, usage)
 	require.NotNil(t, info.StreamStatus)
 	// A client abort surfaces as client_gone (main-loop ctx watch) or
 	// handler_stop (failed client write); both must be treated as untrusted.
@@ -383,8 +412,8 @@ func TestOpenaiImageStreamHandlerClientDisconnectRaisesCount(t *testing.T) {
 
 	usage, err := OpenaiImageStreamHandler(c, info, resp)
 
-	require.Nil(t, err)
-	require.NotNil(t, usage)
+	require.Error(t, err)
+	require.Nil(t, usage)
 	require.NotNil(t, info.StreamStatus)
 	require.Contains(t,
 		[]relaycommon.StreamEndReason{relaycommon.StreamEndReasonClientGone, relaycommon.StreamEndReasonHandlerStop},

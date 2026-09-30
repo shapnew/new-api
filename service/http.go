@@ -41,9 +41,12 @@ func ShouldCopyUpstreamHeader(c *gin.Context, k string, v []string) bool {
 	return true
 }
 
-func IOCopyBytesGracefully(c *gin.Context, src *http.Response, data []byte) {
+// IOCopyBytesGracefully writes an already parsed upstream response to the
+// client. A write failure is returned to the caller so billing code can treat
+// an undelivered response as a failed request and refund any reservation.
+func IOCopyBytesGracefully(c *gin.Context, src *http.Response, data []byte) error {
 	if c.Writer == nil {
-		return
+		return fmt.Errorf("response writer is nil")
 	}
 
 	body := io.NopCloser(bytes.NewBuffer(data))
@@ -76,4 +79,5 @@ func IOCopyBytesGracefully(c *gin.Context, src *http.Response, data []byte) {
 		logger.LogError(c, fmt.Sprintf("failed to copy response body: %s", err.Error()))
 	}
 	c.Writer.Flush()
+	return err
 }
