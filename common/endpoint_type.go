@@ -32,6 +32,8 @@ func GetEndpointTypesByChannelType(channelType int, modelName string) []constant
 		endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI}
 	case constant.ChannelTypeXai:
 		endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeOpenAIResponse}
+	case constant.ChannelTypeVLLM, constant.ChannelTypeSGLang:
+		endpointTypes = GetAdvancedCustomPreset(channelType).SupportedEndpointTypesForModel(modelName)
 	case constant.ChannelTypeSora:
 		endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAIVideo}
 	case constant.ChannelTypeSub2API, constant.ChannelTypeNewAPI:
@@ -100,18 +102,10 @@ func ModelSupportsFormat(endpointTypes []constant.EndpointType, modelName string
 	return GetModelModalityFromEndpoints(endpointTypes, modelName) == f
 }
 
-// SuggestChannelType 根据 base_url 域名 + 模型名前缀，静态建议渠道类型
-// 返回 0 表示无把握（不猜）
-func SuggestChannelType(baseURL string, models []string) int {
+// SuggestChannelType 根据 base_url 域名静态建议渠道类型
+// 返回 0 表示无把握（不猜）。视频类任务已改为插件渠道，不再按模型名猜测。
+func SuggestChannelType(baseURL string, _ []string) int {
 	host := strings.ToLower(baseURL)
-	for _, m := range models {
-		if IsVideoModel(m) {
-			return constant.ChannelTypeHappyHorse
-		}
-	}
-	if strings.Contains(host, "silievo.com") {
-		return constant.ChannelTypeHappyHorse
-	}
 	if strings.Contains(host, "numspirit.com") {
 		return constant.ChannelTypeSiliEvo
 	}

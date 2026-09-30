@@ -37,7 +37,7 @@ func ProbeRouteLayer(c *gin.Context) {
 		ProbeType: "route",
 		CreatedAt: startedAt,
 	}
-	channel, err := model.GetRandomSatisfiedChannel(group, req.Model, 0, "")
+	channel, err := model.GetRandomSatisfiedChannel(group, req.Model, 0, nil)
 	if err != nil {
 		probe.ErrorMsg = "route lookup failed: " + err.Error()
 		probe.StatusCode = http.StatusServiceUnavailable
@@ -105,7 +105,7 @@ func ProbeDeep(c *gin.Context) {
 	}
 
 	// 找可用渠道
-	ch, err := model.GetRandomSatisfiedChannel(group, req.Model, 0, "")
+	ch, err := model.GetRandomSatisfiedChannel(group, req.Model, 0, nil)
 	if err != nil {
 		probe.Success = false
 		probe.ErrorMsg = "no available channel: " + err.Error()

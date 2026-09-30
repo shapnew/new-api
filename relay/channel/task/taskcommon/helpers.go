@@ -81,12 +81,6 @@ const (
 
 type BaseBilling struct{}
 
-// ValidateBillingRequest returns nil for adaptors without billing-specific
-// request validation.
-func (BaseBilling) ValidateBillingRequest(_ *gin.Context, _ *relaycommon.RelayInfo) error {
-	return nil
-}
-
 // EstimateBilling returns nil (no extra ratios; use base model price).
 func (BaseBilling) EstimateBilling(_ *gin.Context, _ *relaycommon.RelayInfo) map[string]float64 {
 	return nil

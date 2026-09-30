@@ -273,10 +273,9 @@ func TestSuggestChannelType(t *testing.T) {
 		models   []string
 		expected int
 	}{
-		{"silievo domain", "https://api.silievo.com/v1", nil, constant.ChannelTypeHappyHorse},
 		{"numspirit domain", "https://api.numspirit.com/v1", nil, constant.ChannelTypeSiliEvo},
-		{"video model in list", "https://api.example.com/v1", []string{"happyhorse-1.1-t2v"}, constant.ChannelTypeHappyHorse},
-		{"wan2.7 t2v model", "https://api.example.com/v1", []string{"wan2.7-t2v"}, constant.ChannelTypeHappyHorse},
+		{"silievo domain → no suggestion", "https://api.silievo.com/v1", nil, 0},
+		{"video model in list → no suggestion", "https://api.example.com/v1", []string{"wan2.7-t2v"}, 0},
 		{"openai model → no suggestion", "https://api.openai.com/v1", []string{"gpt-4o"}, 0},
 		{"empty → no suggestion", "", nil, 0},
 		{"image model → no suggestion", "https://api.example.com/v1", []string{"dall-e-3"}, 0},

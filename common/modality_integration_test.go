@@ -5,7 +5,6 @@ import (
 
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // =============================================================================
@@ -264,11 +263,11 @@ func TestRealWorldChannelTypeSuggestion(t *testing.T) {
 		desc     string
 	}{
 		{
-			name:     "HappyHorse 官方域名",
+			name:     "silievo 域名（原 HappyHorse）",
 			baseURL:  "https://api.silievo.com/v1",
 			models:   []string{},
-			expected: constant.ChannelTypeHappyHorse,
-			desc:     "仅凭域名识别",
+			expected: 0,
+			desc:     "视频渠道已移除，不建议",
 		},
 		{
 			name:     "NumSpirit 域名",
@@ -278,18 +277,11 @@ func TestRealWorldChannelTypeSuggestion(t *testing.T) {
 			desc:     "NumSpirit 域名识别",
 		},
 		{
-			name:     "自建 HappyHorse + 视频模型",
+			name:     "自建渠道 + 视频模型",
 			baseURL:  "https://my-proxy.example.com/v1",
-			models:   []string{"happyhorse-1.1-t2v", "gpt-4o"},
-			expected: constant.ChannelTypeHappyHorse,
-			desc:     "模型列表中有视频模型",
-		},
-		{
-			name:     "自建 HappyHorse + wan2.7",
-			baseURL:  "https://my-proxy.example.com/v1",
-			models:   []string{"wan2.7-t2v", "wan2.7-i2v"},
-			expected: constant.ChannelTypeHappyHorse,
-			desc:     "wan2.7 视频模型",
+			models:   []string{"wan2.7-t2v", "gpt-4o"},
+			expected: 0,
+			desc:     "视频模型走插件渠道，不建议",
 		},
 		{
 			name:     "纯 OpenAI 渠道",
@@ -417,24 +409,3 @@ func TestGatekeeperModalityCheck(t *testing.T) {
 // =============================================================================
 // Part E: channel-test 黑名单验证
 // =============================================================================
-
-func TestUnsupportedTestChannelTypesContainsHappyHorse(t *testing.T) {
-	// 验证 HappyHorse 在黑名单中
-	unsupportedTestChannelTypes := []int{
-		constant.ChannelTypeMidjourney,
-		constant.ChannelTypeMidjourneyPlus,
-		constant.ChannelTypeSunoAPI,
-		constant.ChannelTypeKling,
-		constant.ChannelTypeJimeng,
-		constant.ChannelTypeDoubaoVideo,
-		constant.ChannelTypeVidu,
-		constant.ChannelTypeHappyHorse,
-	}
-
-	require.Contains(t, unsupportedTestChannelTypes, constant.ChannelTypeHappyHorse,
-		"HappyHorse 必须在测试黑名单中（异步计费生成，测试会真扣费）")
-
-	// 验证黑名单数量
-	assert.GreaterOrEqual(t, len(unsupportedTestChannelTypes), 8,
-		"黑名单至少应有8个渠道类型")
-}

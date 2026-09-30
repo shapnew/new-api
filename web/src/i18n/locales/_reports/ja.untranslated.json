@@ -21,7 +21,6 @@
   "Endpoint-only": "Endpoint-only",
   "File too large": "File too large",
   "First frame": "First frame",
-  "Generate": "Generate",
   "Generate video": "Generate video",
   "Generating": "Generating",
   "History": "History",
@@ -52,12 +51,13 @@
   "Response converter": "Response converter",
   "Rule test tool": "Rule test tool",
   "Sample request body (optional, for shaping preview)": "Sample request body (optional, for shaping preview)",
-  "Select model": "Select model",
   "Shaped request body (preview)": "Shaped request body (preview)",
+  "SGLang": "SGLang",
   "SiliEvo": "SiliEvo",
   "Simulate a lookup by model name and inspect per-rule matching, endpoint decision and request shaping. No upstream request is sent.": "Simulate a lookup by model name and inspect per-rule matching, endpoint decision and request shaping. No upstream request is sent.",
   "Test match": "Test match",
-  "Total {{count}} records": "共 {{count}} 条",
   "Unsupported file type": "Unsupported file type",
-  "When enabled, matching models will use the configured endpoint and converters instead of the default path": "When enabled, matching models will use the configured endpoint and converters instead of the default path"
+  "When enabled, matching models will use the configured endpoint and converters instead of the default path": "When enabled, matching models will use the configured endpoint and converters instead of the default path",
+  "Zhipu GLM": "Zhipu GLM",
+  "Responses WebSocket": "Responses WebSocket"
 }
