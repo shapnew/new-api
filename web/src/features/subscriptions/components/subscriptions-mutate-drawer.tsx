@@ -62,7 +62,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
-import { getBillingCurrencyLabel, getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
+import { getBillingCurrencyLabel } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import {

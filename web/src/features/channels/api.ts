@@ -73,6 +73,7 @@ export type TaskPluginOption = {
   baseUrl?: string
   models: string[]
   channelTypes?: number[] | null
+  upstreams?: string[] | null
 }
 
 export async function getTaskPluginOptions(): Promise<TaskPluginOption[]> {
@@ -146,10 +147,13 @@ export async function getChannel(id: number): Promise<GetChannelResponse> {
 export async function getChannelOps(
   autoBan?: boolean
 ): Promise<ChannelOpsResponse> {
-  const res = await api.get('/api/channel/ops', {
+  const res = await api.get<ChannelOpsResponse, any, any, Record<string, any>>(
+    '/api/channel/ops',
+    {
     ...channelActionConfig(),
     params: autoBan === undefined ? undefined : { auto_ban: autoBan },
-  })
+    }
+  )
   return res.data
 }
 

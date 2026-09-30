@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import {
   CHANNEL_TYPES,
+  CHANNEL_TYPE_SILIEVO,
   CHANNEL_TYPE_VLLM,
   CHANNEL_TYPE_SGLANG,
 } from '../constants'
@@ -30,6 +31,7 @@ export interface ChannelTypeConfig {
   id: number
   name: string
   icon: string
+  defaultBaseUrl?: string
   requiresOrganization?: boolean
   requiresRegion?: boolean
   supportedModels?: string[]
@@ -160,20 +162,9 @@ export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
       models: 'Models exposed by this channel',
     },
   },
-  60: {
-    id: 60,
-    name: CHANNEL_TYPES[60],
-    icon: 'OpenAI',
-    defaultBaseUrl: 'https://api.silievo.com',
-    hints: {
-      baseUrl: 'HappyHorse-compatible API base URL; do not add /v1',
-      key: 'HappyHorse API Key',
-      models: 'happyhorse-1.1-t2v,happyhorse-1.1-i2v,happyhorse-1.1-r2v',
-    },
-  },
-  61: {
-    id: 61,
-    name: CHANNEL_TYPES[61],
+  59: {
+    id: 59,
+    name: CHANNEL_TYPES[59],
     icon: 'Sub2API',
     hints: {
       baseUrl: 'Sub2API gateway base URL',
@@ -181,9 +172,9 @@ export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
       models: 'Models fetched from upstream /v1/models',
     },
   },
-  62: {
-    id: 62,
-    name: CHANNEL_TYPES[62],
+  60: {
+    id: 60,
+    name: CHANNEL_TYPES[60],
     icon: 'NewAPI',
     hints: {
       baseUrl: 'Base URL is required for this channel type',
@@ -191,15 +182,16 @@ export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
       models: 'Models',
     },
   },
-  63: {
-    id: 63,
-    name: CHANNEL_TYPES[63],
+  [CHANNEL_TYPE_SILIEVO]: {
+    id: CHANNEL_TYPE_SILIEVO,
+    name: CHANNEL_TYPES[CHANNEL_TYPE_SILIEVO],
     icon: 'OpenAI',
     defaultBaseUrl: 'https://api.numspirit.com',
     hints: {
       baseUrl: 'Default: https://api.numspirit.com',
       key: 'SiliEvo API Key',
-      models: 'cosyvoice-v3-flash,aliyun_asr/qwen3-asr-flash,aliyun_asr/qwen3-asr-flash-filetrans',
+      models:
+        'cosyvoice-v3-flash,aliyun_asr/qwen3-asr-flash,aliyun_asr/qwen3-asr-flash-filetrans',
     },
   },
 }

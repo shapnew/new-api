@@ -26,8 +26,22 @@ func flushLoop() {
 // Flush persists every pending bucket, including the active bucket. Draining
 // makes repeated flushes additive without counting a sample twice.
 func Flush() {
+	flushBuckets(true)
+}
+
+// flushCompletedBuckets keeps the original test and maintenance entry point
+// while the periodic loop uses Flush to include the active bucket.
+func flushCompletedBuckets() {
+	flushBuckets(false)
+}
+
+func flushBuckets(includeCurrent bool) {
+	currentBucket := bucketStart(time.Now().Unix())
 	hotBuckets.Range(func(key, value any) bool {
 		k := key.(bucketKey)
+		if !includeCurrent && k.bucketTs >= currentBucket {
+			return true
+		}
 
 		bucket := value.(*atomicBucket)
 		drained := bucket.drain()
