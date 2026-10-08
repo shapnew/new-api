@@ -23,6 +23,7 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(midjourneyPollHandler{})
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
 	service.RegisterSystemTaskHandler(commissionSettlementHandler{})
+	service.RegisterSystemTaskHandler(commissionProcessHandler{})
 }
 
 type commissionSettlementHandler struct{}
@@ -179,6 +180,34 @@ func (asyncTaskPollHandler) NewPayload() any { return nil }
 func (asyncTaskPollHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	summary := service.RunTaskPollingOnce(ctx, service.NewSystemTaskProgressReporter(task, runnerID))
 	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
+}
+
+// commissionProcessHandler processes individual commission tasks created on each consume log
+type commissionProcessHandler struct{}
+
+func (commissionProcessHandler) Type() string { return model.SystemTaskTypeCommissionProcess }
+
+func (commissionProcessHandler) Enabled() bool { return common.CommissionEnabled }
+
+func (commissionProcessHandler) Interval() time.Duration { return 0 } // On-demand task, no periodic scheduling
+
+func (commissionProcessHandler) NewPayload() any { return &service.CommissionRequest{} }
+
+func (commissionProcessHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	var req service.CommissionRequest
+	if err := common.UnmarshalJsonStr(task.Payload, &req); err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, fmt.Errorf("解析任务参数失败: %w", err))
+		return
+	}
+
+	commissionSvc := service.GetCommissionService()
+	result, err := commissionSvc.ProcessCommission(req)
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, fmt.Errorf("返佣处理失败: %w", err))
+		return
+	}
+
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, result, nil)
 }
 
 func finishSystemTaskHandler(task *model.SystemTask, runnerID string, status model.SystemTaskStatus, result any, runErr error) {

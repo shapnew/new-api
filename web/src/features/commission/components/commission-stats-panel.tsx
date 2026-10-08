@@ -17,14 +17,24 @@ export function CommissionStatsPanel({ maxLevel = 3 }: CommissionStatsPanelProps
   const [stats, setStats] = useState<CommissionStatsResponse | null>(null)
   const [period, setPeriod] = useState<CommissionPeriod>('all')
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const fetchStats = useCallback(async () => {
     setLoading(true)
+    setError(null)
     try {
       const res = await getCommissionStats(period)
-      if (res.success && res.data) setStats(res.data)
-    } catch { /* handled */ } finally { setLoading(false) }
-  }, [period])
+      if (res.success && res.data) {
+        setStats(res.data)
+      } else {
+        setError(res.message || t('Failed to load statistics'))
+      }
+    } catch (err) {
+      setError(t('Failed to load statistics'))
+    } finally {
+      setLoading(false)
+    }
+  }, [period, t])
 
   useEffect(() => { fetchStats() }, [fetchStats])
 
@@ -51,6 +61,10 @@ export function CommissionStatsPanel({ maxLevel = 3 }: CommissionStatsPanelProps
       <CardContent className='p-4 pt-0 sm:p-5 sm:pt-0'>
         {loading ? (
           <div className='space-y-3'>{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className='h-16 rounded-lg' />)}</div>
+        ) : error ? (
+          <div className='bg-destructive/10 border-destructive/30 flex items-center justify-center rounded-lg border p-4'>
+            <span className='text-destructive text-xs'>{error}</span>
+          </div>
         ) : (
           <div className='space-y-2'>
             {levelEntries.map(({ key, level }) => {

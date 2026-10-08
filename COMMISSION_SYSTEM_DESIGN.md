@@ -343,12 +343,12 @@ func (s *CommissionService) RefundCommission(logID int64) error {
         }
 
         for _, log := range logs {
-            // 2. 扣除返佣金额
+            // 2. 扣除返佣金额（使用CASE WHEN保证跨数据库兼容）
             if err := tx.Model(&model.User{}).
                 Where("id = ?", log.InviterID).
                 Updates(map[string]interface{}{
-                    "quota":     gorm.Expr("GREATEST(0, quota - ?)", log.CommissionQuota),
-                    "aff_quota": gorm.Expr("GREATEST(0, aff_quota - ?)", log.CommissionQuota),
+                    "quota":     gorm.Expr("CASE WHEN quota > ? THEN quota - ? ELSE 0 END", log.CommissionQuota, log.CommissionQuota),
+                    "aff_quota": gorm.Expr("CASE WHEN aff_quota > ? THEN aff_quota - ? ELSE 0 END", log.CommissionQuota, log.CommissionQuota),
                 }).Error; err != nil {
                 return err
             }

@@ -5,8 +5,6 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
-
-	"github.com/bytedance/gopkg/util/gopool"
 )
 
 // 全局唯一实例（guard 的内存态依赖单例）
@@ -23,14 +21,21 @@ func InitCommission() {
 		if !common.CommissionEnabled || quota <= 0 {
 			return
 		}
-		gopool.Go(func() { // 带 recover,panic 不会杀进程
-			req := CommissionRequest{
-				UserID: userId, LogID: logId,
-				ModelName: modelName, QuotaUsed: quota,
+
+		// ✅ 使用SystemTask代替goroutine，持久化任务
+		payload := map[string]interface{}{
+			"user_id":    userId,
+			"log_id":     logId,
+			"model_name": modelName,
+			"quota_used": quota,
+		}
+
+		// 创建任务（幂等：TaskID唯一索引，由CreateSystemTask自动生成）
+		if _, err := model.CreateSystemTask(model.SystemTaskTypeCommissionProcess, payload, nil); err != nil {
+			// 已存在的任务会因为唯一索引冲突而报错，这是正常的
+			if !common.IsUniqueConstraintError(err) {
+				common.SysError(fmt.Sprintf("创建返佣任务失败: log=%d err=%v", logId, err))
 			}
-			if _, err := commissionSvc.ProcessCommission(req); err != nil {
-				common.SysLog(fmt.Sprintf("返佣处理失败: log=%d user=%d err=%v", logId, userId, err))
-			}
-		})
+		}
 	}
 }

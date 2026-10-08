@@ -349,3 +349,18 @@ func BuildURL(base string, endpoint string) string {
 	}
 	return u.ResolveReference(ref).String()
 }
+
+// IsUniqueConstraintError checks if the error is a unique constraint violation
+// Works with SQLite, MySQL, and PostgreSQL
+func IsUniqueConstraintError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errStr := strings.ToLower(err.Error())
+	// SQLite: "UNIQUE constraint failed"
+	// MySQL: "Duplicate entry" or "Error 1062"
+	// PostgreSQL: "duplicate key value violates unique constraint"
+	return strings.Contains(errStr, "unique constraint") ||
+		strings.Contains(errStr, "duplicate entry") ||
+		strings.Contains(errStr, "duplicate key")
+}

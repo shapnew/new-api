@@ -461,7 +461,10 @@ func (s *CommissionService) getInviterChain(userID int, maxLevel int) ([]int, er
 
 		var user model.User
 		if err := model.DB.Select("inviter_id").First(&user, currentID).Error; err != nil {
-			break
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				break // ✅ 用户不存在，正常结束
+			}
+			return nil, fmt.Errorf("查询用户 %d 邀请人失败: %w", currentID, err) // ✅ 数据库错误向上传播
 		}
 
 		if user.InviterId == 0 {
@@ -471,8 +474,11 @@ func (s *CommissionService) getInviterChain(userID int, maxLevel int) ([]int, er
 		// 检查邀请人是否存在且有效
 		var inviter model.User
 		if err := model.DB.Select("id, status").First(&inviter, user.InviterId).Error; err != nil {
-			currentID = user.InviterId // 邀请人不存在，但继续上溯
-			continue
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				currentID = user.InviterId // ✅ 邀请人不存在，继续上溯
+				continue
+			}
+			return nil, fmt.Errorf("查询邀请人 %d 失败: %w", user.InviterId, err) // ✅ 数据库错误向上传播
 		}
 
 		if inviter.Status != common.UserStatusEnabled {
