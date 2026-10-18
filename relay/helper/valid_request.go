@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/logger"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
@@ -44,6 +45,8 @@ func GetAndValidateRequest(c *gin.Context, format types.RelayFormat) (request dt
 
 	case types.RelayFormatOpenAIImage:
 		request, err = GetAndValidOpenAIImageRequest(c, relayMode)
+	case types.RelayFormatNovelAIImage:
+		request, err = GetAndValidateNovelAIImageRequest(c)
 	case types.RelayFormatEmbedding:
 		request, err = GetAndValidateEmbeddingRequest(c, relayMode)
 	case types.RelayFormatRerank:
@@ -293,6 +296,36 @@ func GetAndValidOpenAIImageRequest(c *gin.Context, relayMode int) (*dto.ImageReq
 		return nil, err
 	}
 	return imageRequest, nil
+}
+
+// GetAndValidateNovelAIImageRequest parses a NovelAI native
+// POST /ai/generate-image body.
+//
+// The parsed payload is stashed on the context for the native relay handler,
+// which forwards the original bytes upstream. The returned value is the
+// OpenAI-format projection so the shared billing chain — pre-consume, image
+// quantity reservation, settlement and refund — runs unchanged.
+//
+// Out-of-range steps, dimensions and n_samples are rejected here with a 400
+// rather than clamped: the forwarded body is the client's own JSON, so a value
+// clamped only in the billing projection would still reach NovelAI unclamped.
+func GetAndValidateNovelAIImageRequest(c *gin.Context) (*dto.ImageRequest, error) {
+	storage, err := common.GetBodyStorage(c)
+	if err != nil {
+		return nil, err
+	}
+	body, err := storage.Bytes()
+	if err != nil {
+		return nil, err
+	}
+
+	payload, err := dto.ParseNovelAIImagePayload(body)
+	if err != nil {
+		return nil, err
+	}
+	common.SetContextKey(c, constant.ContextKeyNovelAIImagePayload, payload)
+
+	return payload.ToImageRequest(), nil
 }
 
 func GetAndValidateClaudeRequest(c *gin.Context) (textRequest *dto.ClaudeRequest, err error) {

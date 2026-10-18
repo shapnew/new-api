@@ -23,6 +23,10 @@ import { Wallet } from '@/features/wallet'
 
 const walletSearchSchema = z.object({
   show_history: z.boolean().optional(),
+  // Quick top-up from the console overview: preselect an amount and method,
+  // then open the usual confirmation. Invalid values are simply ignored.
+  topup_amount: z.coerce.number().positive().optional().catch(undefined),
+  topup_method: z.string().max(64).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_authenticated/wallet/')({
@@ -31,6 +35,15 @@ export const Route = createFileRoute('/_authenticated/wallet/')({
 })
 
 function RouteComponent() {
-  const { show_history } = Route.useSearch()
-  return <Wallet initialShowHistory={show_history} />
+  const { show_history, topup_amount, topup_method } = Route.useSearch()
+  return (
+    <Wallet
+      initialShowHistory={show_history}
+      initialTopup={
+        topup_amount
+          ? { amount: topup_amount, method: topup_method }
+          : undefined
+      }
+    />
+  )
 }

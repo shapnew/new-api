@@ -101,6 +101,7 @@ const createChannelHealthSchema = (
             t('Channel test concurrency must be between 1 and 32')
           ),
         channel_test_mode: z.enum(channelTestModes),
+        use_lightweight_test: z.boolean(),
       }),
     })
     .superRefine((values, ctx) => {
@@ -140,6 +141,7 @@ type NormalizedChannelHealthValues = {
   'monitor_setting.auto_test_channel_minutes': number
   'monitor_setting.channel_test_concurrency': number
   'monitor_setting.channel_test_mode': ChannelTestMode
+  'monitor_setting.use_lightweight_test': boolean
 }
 
 function normalizeChannelTestMode(value?: string): ChannelTestMode {
@@ -169,6 +171,8 @@ const buildFormDefaults = (
     channel_test_mode: normalizeChannelTestMode(
       defaults['monitor_setting.channel_test_mode']
     ),
+    use_lightweight_test:
+      defaults['monitor_setting.use_lightweight_test'] ?? false,
   },
 })
 
@@ -193,6 +197,8 @@ const normalizeDefaults = (
   'monitor_setting.channel_test_mode': normalizeChannelTestMode(
     defaults['monitor_setting.channel_test_mode']
   ),
+  'monitor_setting.use_lightweight_test':
+    defaults['monitor_setting.use_lightweight_test'] ?? false,
 })
 
 const normalizeFormValues = (
@@ -214,6 +220,8 @@ const normalizeFormValues = (
   'monitor_setting.channel_test_concurrency':
     values.monitor_setting.channel_test_concurrency,
   'monitor_setting.channel_test_mode': values.monitor_setting.channel_test_mode,
+  'monitor_setting.use_lightweight_test':
+    values.monitor_setting.use_lightweight_test,
 })
 
 export function ChannelHealthSection({
@@ -348,6 +356,30 @@ export function ChannelHealthSection({
                   )}
                 />
 
+                <FormField
+                  control={form.control}
+                  name='monitor_setting.use_lightweight_test'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Use lightweight test (zero token cost)')}</FormLabel>
+                        <FormDescription>
+                          {t(
+                            'Test channels using /v1/models endpoint instead of real API calls. Zero token consumption but cannot detect quota/rate limit issues.'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          disabled={!form.watch('monitor_setting.auto_test_channel_enabled')}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
                 <SettingsControlChildren
                   role='group'
                   aria-label={t('Scheduled test options')}
@@ -427,6 +459,10 @@ export function ChannelHealthSection({
                             ? t(
                                 'How frequently the system checks auto-disabled channels for recovery'
                               )
+                            : form.watch('monitor_setting.use_lightweight_test')
+                            ? t(
+                                'Lightweight test has zero cost, you can set a shorter interval (e.g., 2-5 minutes)'
+                              )
                             : t('Time between scheduled channel checks')}
                         </FormDescription>
                         <FormMessage />
@@ -483,6 +519,37 @@ export function ChannelHealthSection({
                   </SettingsSwitchItem>
                 )}
               />
+
+              {form.watch('monitor_setting.use_lightweight_test') && (
+                <div className='rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950'>
+                  <div className='flex items-start gap-3'>
+                    <svg
+                      className='mt-0.5 h-5 w-5 flex-shrink-0 text-blue-600 dark:text-blue-400'
+                      fill='none'
+                      viewBox='0 0 24 24'
+                      stroke='currentColor'
+                    >
+                      <path
+                        strokeLinecap='round'
+                        strokeLinejoin='round'
+                        strokeWidth={2}
+                        d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+                      />
+                    </svg>
+                    <div className='flex-1 space-y-2'>
+                      <h4 className='text-sm font-medium text-blue-900 dark:text-blue-100'>
+                        {t('Lightweight Test Mode')}
+                      </h4>
+                      <div className='text-sm text-blue-800 dark:text-blue-200 space-y-1'>
+                        <p>✓ {t('Zero token consumption')}</p>
+                        <p>✓ {t('Fast response (typically <100ms)')}</p>
+                        <p>✓ {t('Detects: connectivity, API key validity, response time')}</p>
+                        <p className='pt-1'>✗ {t('Cannot detect: quota exhausted, rate limits, actual inference capability')}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </SettingsFormGrid>
           </div>
 

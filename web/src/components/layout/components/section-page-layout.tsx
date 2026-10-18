@@ -24,6 +24,9 @@ import {
   type ReactNode,
 } from 'react'
 
+import { usePageFooterOffset } from '@/components/fox/lib/use-page-footer-offset'
+import { cn } from '@/lib/utils'
+
 import { Main } from './main'
 import { PageFooterProvider } from './page-footer'
 
@@ -49,10 +52,28 @@ function SectionPageLayoutBreadcrumb(_props: SlotProps) {
 }
 SectionPageLayoutBreadcrumb.displayName = 'SectionPageLayout.Breadcrumb'
 
+function SectionPageLayoutDescription(_props: SlotProps) {
+  return null
+}
+SectionPageLayoutDescription.displayName = 'SectionPageLayout.Description'
+
 export type SectionPageLayoutProps = {
   children: ReactNode
   fixedContent?: boolean
   stackActionsOnMobile?: boolean
+  /**
+   * FoxAPI display header: a serif page title like the console overview,
+   * with the optional Description slot underneath. Used by the primary
+   * console pages (API keys, wallet, usage logs, model square).
+   */
+  display?: boolean
+}
+
+function fixedContentClass(props: SectionPageLayoutProps) {
+  if (!props.fixedContent) return 'overflow-auto'
+  // Display pages keep their own inner scroll on desktop, but phones have
+  // too little height for a pinned header: there the whole page scrolls.
+  return props.display ? 'overflow-auto md:overflow-hidden' : 'overflow-hidden'
 }
 
 export function SectionPageLayout(props: SectionPageLayoutProps) {
@@ -64,6 +85,10 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
   let actions: ReactNode = null
   let content: ReactNode = null
   let breadcrumb: ReactNode = null
+  let description: ReactNode = null
+
+  // Floating buttons (QQ support) read the footer height to stay clear of pagination.
+  usePageFooterOffset(footerContainer)
 
   Children.forEach(props.children, (node) => {
     if (!isValidElement(node)) return
@@ -75,27 +100,55 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
       content = child.props.children
     } else if (child.type === SectionPageLayoutBreadcrumb) {
       breadcrumb = child.props.children
+    } else if (child.type === SectionPageLayoutDescription) {
+      description = child.props.children
     }
   })
+
+  const gutter = props.display ? 'px-3 sm:px-6' : 'px-3 sm:px-4'
 
   return (
     <PageFooterProvider container={footerContainer}>
       <Main>
-        <div className='shrink-0 px-3 pt-3 pb-2.5 sm:px-4 sm:pt-5 sm:pb-3'>
+        <div
+          className={cn(
+            'shrink-0',
+            gutter,
+            props.display
+              ? 'pt-4 pb-3 sm:pt-6 sm:pb-4'
+              : 'pt-3 pb-2.5 sm:pt-5 sm:pb-3'
+          )}
+        >
           {breadcrumb != null && (
             <div className='mb-2 sm:mb-3'>{breadcrumb}</div>
           )}
-          <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-4'>
+          <div
+            className={cn(
+              'flex flex-wrap justify-between gap-x-3 gap-y-2 sm:gap-x-4',
+              props.display ? 'items-end' : 'items-center'
+            )}
+          >
             <div
               className={
-                props.stackActionsOnMobile
+                props.stackActionsOnMobile || props.display
                   ? 'min-w-0 flex-1 max-sm:basis-full'
                   : 'min-w-0 flex-1'
               }
             >
-              <h2 className='truncate text-base font-bold tracking-tight sm:text-lg'>
-                {title}
-              </h2>
+              {props.display ? (
+                <h1 className='font-fox-serif text-foreground text-[clamp(1.6rem,2.6vw,2.2rem)] leading-tight font-semibold text-balance'>
+                  {title}
+                </h1>
+              ) : (
+                <h2 className='truncate text-base font-bold tracking-tight sm:text-lg'>
+                  {title}
+                </h2>
+              )}
+              {description != null && (
+                <p className='text-muted-foreground mt-1 max-w-3xl text-[13.5px] leading-relaxed sm:text-sm'>
+                  {description}
+                </p>
+              )}
             </div>
             {actions != null && (
               <div className='flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-x-4'>
@@ -106,18 +159,25 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
         </div>
 
         <div
-          className={
-            props.fixedContent
-              ? 'min-h-0 flex-1 overflow-hidden px-3 pt-1 pb-3 sm:px-4 sm:pt-1.5 sm:pb-4'
-              : 'min-h-0 flex-1 overflow-auto px-3 pt-1 pb-3 sm:px-4 sm:pt-1.5 sm:pb-4'
-          }
+          className={cn(
+            'min-h-0 flex-1 pt-1 sm:pt-1.5',
+            gutter,
+            fixedContentClass(props),
+            // Display pages scroll as one column: leave room to lift the
+            // last row above floating buttons (QQ support group).
+            props.display && !props.fixedContent ? 'pb-20' : 'pb-3 sm:pb-4'
+          )}
         >
           {content}
         </div>
 
         <div
           ref={setFooterContainer}
-          className='bg-background shrink-0 border-t px-3 py-2.5 empty:hidden sm:px-4 sm:py-3'
+          data-page-footer=''
+          className={cn(
+            'bg-background shrink-0 border-t py-2.5 empty:hidden sm:py-3',
+            gutter
+          )}
         />
       </Main>
     </PageFooterProvider>
@@ -128,3 +188,4 @@ SectionPageLayout.Title = SectionPageLayoutTitle
 SectionPageLayout.Actions = SectionPageLayoutActions
 SectionPageLayout.Content = SectionPageLayoutContent
 SectionPageLayout.Breadcrumb = SectionPageLayoutBreadcrumb
+SectionPageLayout.Description = SectionPageLayoutDescription

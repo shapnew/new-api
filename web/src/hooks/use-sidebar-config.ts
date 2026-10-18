@@ -196,6 +196,21 @@ function isModuleEnabled(
 }
 
 /**
+ * Sub-items honour `configUrls` just like top-level links, so an entry keeps
+ * the same visibility rule when it is folded into a collapsible group.
+ */
+function isSubItemVisible(
+  subItem: { url: unknown; configUrls?: unknown[] },
+  adminConfig: SidebarModulesAdminConfig,
+  userConfig: SidebarModulesUserConfig
+): boolean {
+  const urls = subItem.configUrls ?? [subItem.url]
+  return urls.some((url) =>
+    isModuleEnabled(url as string, adminConfig, userConfig)
+  )
+}
+
+/**
  * Check if a navigation item should be visible
  */
 function isNavItemVisible(
@@ -227,7 +242,7 @@ function isNavItemVisible(
   if ('items' in item && item.items) {
     // If has sub-items, show this collapsible item if at least one sub-item is visible
     return item.items.some((subItem) =>
-      isModuleEnabled(subItem.url as string, adminConfig, userConfig)
+      isSubItemVisible(subItem, adminConfig, userConfig)
     )
   }
 
@@ -247,7 +262,7 @@ function filterNavItems(
       // If collapsible item, also filter its sub-items
       if ('items' in item && item.items) {
         const filteredSubItems = item.items.filter((subItem) =>
-          isModuleEnabled(subItem.url as string, adminConfig, userConfig)
+          isSubItemVisible(subItem, adminConfig, userConfig)
         )
 
         return {

@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PlaygroundChat } from './components/chat/playground-chat'
@@ -42,6 +42,14 @@ import {
   usePlaygroundPricing,
 } from './hooks/use-playground-pricing'
 import { appendUserMessagePair } from './lib'
+import {
+  clearModeHint,
+  isChatNativeImageModel,
+  isImageGenerationModel,
+  isVideoGenerationModel,
+  preferredPanelModel,
+  readModeHint,
+} from './lib/model-mode'
 import type { ContentPart } from './types'
 
 function buildAttachmentContent(
@@ -95,12 +103,27 @@ export function Playground() {
     () => byModel[config.model],
     [byModel, config.model]
   )
-  const autoMode = CATEGORY_TO_MODE[modelCategory(currentModelPricing)]
+  // A chat model that can also draw (Banana) keeps the chat tab.
+  const autoMode = isChatNativeImageModel(config.model)
+    ? 'chat'
+    : CATEGORY_TO_MODE[modelCategory(currentModelPricing)]
   const enabledModes = useMemo<PlaygroundMode[]>(
     () => ['chat', 'image', 'video'],
     []
   )
-  const [manualMode, setManualMode] = useState<PlaygroundMode | null>(null)
+  // "Try it" in the model square picks the tab once (read here, cleared below).
+  const [manualMode, setManualMode] = useState<PlaygroundMode | null>(
+    readModeHint
+  )
+  // ...and the model, for that tab only. After that each panel keeps the
+  // visitor's own choice, also across tab switches.
+  const [triedModel] = useState(() => ({
+    mode: readModeHint(),
+    model: config.model,
+  }))
+  useEffect(() => {
+    clearModeHint()
+  }, [])
   const activeMode = manualMode ?? autoMode
   const [imageSelectedModel, setImageSelectedModel] = useState('')
   const [videoSelectedModel, setVideoSelectedModel] = useState('')
@@ -160,32 +183,18 @@ export function Playground() {
   }
 
   const imageModels = useMemo(() => {
-    const filtered = models.filter((model) => {
-      const pricing = byModel[model.value]
-      const category = modelCategory(pricing)
-      const name = model.value.toLowerCase()
-      return (
-        category === 'image' ||
-        pricing?.output_modalities?.includes('image') ||
-        /image|flux|dall|kolors|cogview|jimeng|seedream/.test(name)
-      )
-    })
+    const filtered = models.filter((model) =>
+      isImageGenerationModel(model.value, byModel[model.value])
+    )
     return (filtered.length > 0 ? filtered : models).sort((a, b) =>
       a.value.localeCompare(b.value)
     )
   }, [byModel, models])
 
   const videoModels = useMemo(() => {
-    const filtered = models.filter((model) => {
-      const pricing = byModel[model.value]
-      const category = modelCategory(pricing)
-      const name = model.value.toLowerCase()
-      return (
-        category === 'video' ||
-        (/wan/.test(name) && /t2v|i2v|r2v/.test(name)) ||
-        /seedance|happyhorse/.test(name)
-      )
-    })
+    const filtered = models.filter((model) =>
+      isVideoGenerationModel(model.value, byModel[model.value])
+    )
     return (filtered.length > 0 ? filtered : models).sort((a, b) =>
       a.value.localeCompare(b.value)
     )
@@ -282,9 +291,16 @@ export function Playground() {
                   models={imageModels}
                   priceBadge={priceBadge}
                   discountBadge={discountBadge}
-                  onRecord={imageHistory.addRecord}
                   records={imageHistory.records}
                   onRemoveRecord={imageHistory.removeRecord}
+                  preferredModel={preferredPanelModel(
+                    imageSelectedModel,
+                    triedModel,
+                    'image'
+                  )}
+                  group={config.group}
+                  groups={groups}
+                  onGroupChange={(value) => updateConfig('group', value)}
                   onModelSelect={setImageSelectedModel}
                 />
               </div>
@@ -300,6 +316,14 @@ export function Playground() {
                   models={videoModels}
                   priceBadge={priceBadge}
                   discountBadge={discountBadge}
+                  preferredModel={preferredPanelModel(
+                    videoSelectedModel,
+                    triedModel,
+                    'video'
+                  )}
+                  group={config.group}
+                  groups={groups}
+                  onGroupChange={(value) => updateConfig('group', value)}
                   onModelSelect={setVideoSelectedModel}
                 />
               </div>

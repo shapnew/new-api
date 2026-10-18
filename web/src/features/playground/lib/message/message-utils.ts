@@ -25,6 +25,7 @@ import type {
   ChatCompletionMessage,
   ContentPart,
 } from '../../types'
+import { stripChatImagesForModel } from './chat-images'
 
 /**
  * Create a new message version
@@ -156,9 +157,14 @@ export function getTextContent(content: string | ContentPart[]): string {
  */
 export function formatMessageForAPI(message: Message): ChatCompletionMessage {
   const currentVersion = getCurrentVersion(message)
+  // Earlier images go back as a short marker, not as megabytes of base64.
+  const content =
+    typeof currentVersion.content === 'string'
+      ? stripChatImagesForModel(currentVersion.content)
+      : currentVersion.content
   return {
     role: message.from,
-    content: currentVersion.content,
+    content,
   }
 }
 

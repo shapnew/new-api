@@ -47,8 +47,13 @@ import {
   isErrorMessage,
   type MessageAlignment,
 } from '../../lib'
+import {
+  hasChatImages,
+  shortenChatImagesForSource,
+} from '../../lib/message/chat-images'
 import { getMessageContentStyles } from '../../lib/message/message-styles'
 import type { Message } from '../../types'
+import { ChatImageContent } from './chat-image-content'
 import { MessageError } from './message-error'
 import { MessageMetadata } from './message-metadata'
 
@@ -138,7 +143,7 @@ export function PlaygroundMessageContent({
         <>
           {isSourceVisible ? (
             <CodeBlock
-              code={versionContent}
+              code={shortenChatImagesForSource(versionContent)}
               className='my-0 group-[.is-assistant]:w-full group-[.is-assistant]:max-w-[78ch]'
               collapsedLines={24}
               defaultCollapsed={false}
@@ -155,7 +160,14 @@ export function PlaygroundMessageContent({
               variant='flat'
               className={cn(getMessageContentStyles())}
             >
-              <Response final={isMessageFinal}>{displayContent}</Response>
+              {hasChatImages(displayContent) ? (
+                <ChatImageContent
+                  content={displayContent}
+                  final={isMessageFinal}
+                />
+              ) : (
+                <Response final={isMessageFinal}>{displayContent}</Response>
+              )}
             </MessageContent>
           )}
           <MessageMetadata alignment={alignment} message={message} />

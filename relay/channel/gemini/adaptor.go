@@ -64,8 +64,16 @@ func (a *Adaptor) ConvertAudioRequest(c *gin.Context, info *relaycommon.RelayInf
 }
 
 func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.ImageRequest) (any, error) {
+	if IsNativeImageModel(info.UpstreamModelName) {
+		if info.RelayMode != constant.RelayModeImagesGenerations {
+			return nil, types.NewErrorWithStatusCode(
+				fmt.Errorf("model %s supports /v1/images/generations only; use chat completions to edit images", info.UpstreamModelName),
+				types.ErrorCodeInvalidRequest, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
+		}
+		return convertNativeImageRequest(info, request)
+	}
 	if !strings.HasPrefix(info.UpstreamModelName, "imagen") {
-		return nil, errors.New("not supported model for image generation, only imagen models are supported")
+		return nil, errors.New("not supported model for image generation, only imagen and Gemini image models are supported")
 	}
 
 	// convert size to aspect ratio but allow user to specify aspect ratio
@@ -264,6 +272,10 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 
 	if strings.HasPrefix(info.UpstreamModelName, "imagen") {
 		return GeminiImageHandler(c, info, resp)
+	}
+
+	if info.RelayMode == constant.RelayModeImagesGenerations && IsNativeImageModel(info.UpstreamModelName) {
+		return GeminiNativeImageHandler(c, info, resp)
 	}
 
 	// check if the model is an embedding model

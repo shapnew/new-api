@@ -78,8 +78,8 @@ func Distribute() func(c *gin.Context) {
 					abortWithOpenAiMessage(c, http.StatusBadRequest, i18n.T(c, i18n.MsgDistributorModelNameRequired))
 					return
 				}
-				// check path is /pg/chat/completions
-				if strings.HasPrefix(c.Request.URL.Path, "/pg/chat/completions") {
+				// Playground chat, image and video requests may pick a group the user can use.
+				if playgroundRequestSelectsGroup(c.Request.Method, c.Request.URL.Path) {
 					usingGroup := common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
 					playgroundRequest := &dto.PlayGroundRequest{}
 					err = common.UnmarshalBodyReusable(c, playgroundRequest)
@@ -128,6 +128,21 @@ func Distribute() func(c *gin.Context) {
 			service.RecordChannelAffinity(c, channel.Id)
 		}
 	}
+}
+
+// playgroundRequestSelectsGroup reports whether a playground request carries
+// the group chosen in the playground ("group" in its JSON body): chat, image
+// generation and video submission. Video status polling has no body.
+func playgroundRequestSelectsGroup(method string, path string) bool {
+	switch {
+	case strings.HasPrefix(path, "/pg/chat/completions"):
+		return true
+	case strings.HasPrefix(path, "/pg/images/generations"):
+		return true
+	case method == http.MethodPost && strings.TrimSuffix(path, "/") == "/pg/videos":
+		return true
+	}
+	return false
 }
 
 // noAvailableChannelMessage explains a 503 for a task-plugin-claimed model.

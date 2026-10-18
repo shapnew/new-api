@@ -19,6 +19,12 @@ const MaxImageN = 128
 type ImageBillingParameters struct {
 	N            *uint `json:"n,omitempty"`
 	PromptExtend *bool `json:"prompt_extend,omitempty"`
+	// NovelAI native scalars. They are carried here so billing expressions can
+	// price on parameters.steps / parameters.width / parameters.height without
+	// the native entry re-implementing the pre-consume chain.
+	Steps  *int `json:"steps,omitempty"`
+	Width  *int `json:"width,omitempty"`
+	Height *int `json:"height,omitempty"`
 }
 
 type ImageRequest struct {

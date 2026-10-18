@@ -59,5 +59,6 @@
   "Unsupported file type": "Unsupported file type",
   "When enabled, matching models will use the configured endpoint and converters instead of the default path": "When enabled, matching models will use the configured endpoint and converters instead of the default path",
   "Zhipu GLM": "Zhipu GLM",
-  "Responses WebSocket": "Responses WebSocket"
+  "Responses WebSocket": "Responses WebSocket",
+  "Doubao": "Doubao"
 }

@@ -57,6 +57,11 @@ const (
 
 	ContextKeyLocalCountTokens ContextKey = "local_count_tokens"
 
+	// ContextKeyNovelAIImagePayload carries the parsed NovelAI native
+	// /ai/generate-image body from request validation to the native relay
+	// handler, which forwards it upstream byte-for-byte.
+	ContextKeyNovelAIImagePayload ContextKey = "novelai_image_payload"
+
 	ContextKeySystemPromptOverride ContextKey = "system_prompt_override"
 
 	// ContextKeyFileSourcesToCleanup stores file sources that need cleanup when request ends

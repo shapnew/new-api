@@ -518,6 +518,17 @@ func GenRelayInfoImage(c *gin.Context, request dto.Request) *RelayInfo {
 	return info
 }
 
+// GenRelayInfoNovelAIImage builds relay info for the NovelAI native
+// /ai/generate-image contract. It relays through the image path — the body is
+// forwarded byte-for-byte and the upstream ZIP is streamed back unchanged —
+// while billing reuses the request's image quantity.
+func GenRelayInfoNovelAIImage(c *gin.Context, request dto.Request) *RelayInfo {
+	info := genBaseRelayInfo(c, request)
+	info.RelayFormat = types.RelayFormatNovelAIImage
+	info.RelayMode = relayconstant.RelayModeImagesGenerations
+	return info
+}
+
 func GenRelayInfoOpenAI(c *gin.Context, request dto.Request) *RelayInfo {
 	info := genBaseRelayInfo(c, request)
 	info.RelayFormat = types.RelayFormatOpenAI
@@ -678,6 +689,8 @@ func GenRelayInfo(c *gin.Context, relayFormat types.RelayFormat, request dto.Req
 		info = GenRelayInfoOpenAIAudio(c, request)
 	case types.RelayFormatOpenAIImage:
 		info = GenRelayInfoImage(c, request)
+	case types.RelayFormatNovelAIImage:
+		info = GenRelayInfoNovelAIImage(c, request)
 	case types.RelayFormatOpenAIRealtime:
 		info = GenRelayInfoWs(c, ws)
 	case types.RelayFormatClaude:

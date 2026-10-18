@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
+	modelhealth "github.com/QuantumNous/new-api/pkg/model_health"
 	"github.com/QuantumNous/new-api/relay"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
@@ -916,14 +917,46 @@ type channelTestSummary struct {
 	Skipped   int `json:"skipped"` // P1-5: Channels that were skipped (e.g., blacklisted)
 	Disabled  int `json:"disabled"`
 	Enabled   int `json:"enabled"`
+	// ProbeMs is one channel's test duration, for the model status bar.
+	ProbeMs int64 `json:"-"`
 }
 
 func testChannelForHealthCheck(ctx context.Context, channel *model.Channel, testUserID int, allowDisable bool, disableThreshold int64) channelTestSummary {
 	summary := channelTestSummary{}
 	isChannelEnabled := channel.Status == common.ChannelStatusEnabled
 	tik := time.Now()
-	result := testChannel(ctx, channel, testUserID, "", "", shouldUseStreamForAutomaticChannelTest(channel))
-	milliseconds := time.Since(tik).Milliseconds()
+
+	// 检查是否使用轻量级测试
+	var result testResult
+	var milliseconds int64
+	var testErr error
+
+	useLightweight := operation_setting.GetMonitorSetting().UseLightweightTest
+	if useLightweight && !lightweightTestSupported(channel) {
+		// 该渠道不支持 /v1/models 轻量检测（非 OpenAI 兼容或多密钥），
+		// 本轮跳过，不改状态也不改响应时间，避免误禁用。
+		summary.Tested++
+		summary.Skipped++
+		return summary
+	}
+
+	if useLightweight && lightweightHealthOnly(channel) {
+		// 多密钥、Claude、Gemini 渠道：只记录到模型状态条，不启用也不禁用渠道。
+		return lightweightHealthOnlyCheck(ctx, channel)
+	}
+
+	if useLightweight {
+		// 使用轻量级测试（零token消耗）
+		milliseconds, testErr = TestChannelLightweight(ctx, channel)
+		if testErr != nil {
+			result.localErr = testErr
+		}
+	} else {
+		// 使用真实调用测试（原有逻辑）
+		result = testChannel(ctx, channel, testUserID, "", "", shouldUseStreamForAutomaticChannelTest(channel))
+		milliseconds = time.Since(tik).Milliseconds()
+	}
+
 	if ctx.Err() != nil {
 		return summary
 	}
@@ -932,8 +965,15 @@ func testChannelForHealthCheck(ctx context.Context, channel *model.Channel, test
 
 	shouldBanChannel := false
 	newAPIError := result.newAPIError
+
+	// 对于轻量级测试，如果有错误则转换为 NewAPIError
+	if useLightweight && testErr != nil {
+		// 轻量级测试失败，转换为 API 错误
+		newAPIError = lightweightTestError(testErr)
+	}
+
 	if newAPIError != nil {
-		shouldBanChannel = service.ShouldDisableChannel(result.newAPIError)
+		shouldBanChannel = service.ShouldDisableChannel(newAPIError)
 	}
 
 	if common.AutomaticDisableChannelEnabled && !shouldBanChannel {
@@ -947,24 +987,55 @@ func testChannelForHealthCheck(ctx context.Context, channel *model.Channel, test
 	// P1-5: Count blacklisted channels as Skipped, not Succeeded
 	if result.localErr != nil && newAPIError == nil {
 		summary.Skipped++
-	} else if newAPIError == nil {
+	} else if newAPIError == nil && testErr == nil {
 		summary.Succeeded++
 	} else {
 		summary.Failed++
 	}
 
 	if allowDisable && isChannelEnabled && shouldBanChannel && channel.GetAutoBan() {
-		processChannelError(result.context, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(result.context, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, nil)
+		channelError := *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, healthCheckUsingKey(result.context), channel.GetAutoBan())
+		if result.context == nil {
+			// 轻量级测试没有请求上下文：直接禁用，不经过依赖 gin.Context 的错误日志流程。
+			service.DisableChannel(channelError, newAPIError.MaskSensitiveErrorWithStatusCode())
+		} else {
+			processChannelError(result.context, channelError, newAPIError, nil)
+		}
 		summary.Disabled++
 	}
 
-	if result.localErr == nil && !isChannelEnabled && service.ShouldEnableChannel(newAPIError, channel.Status) {
-		service.EnableChannel(channel.Id, common.GetContextKeyString(result.context, constant.ContextKeyChannelKey), channel.Name)
+	// 轻量级测试只说明 /v1/models 能访问，不说明渠道真的能用（例如余额耗尽被
+	// 自动禁用的渠道，/v1/models 往往照样返回 200）。所以轻量级测试不自动启用
+	// 渠道，避免"启用→真实调用失败→禁用"反复横跳；恢复交给真实测试或管理员。
+	shouldEnableChannel := !useLightweight && result.localErr == nil
+
+	if shouldEnableChannel && !isChannelEnabled && service.ShouldEnableChannel(newAPIError, channel.Status) {
+		service.EnableChannel(channel.Id, healthCheckUsingKey(result.context), channel.Name)
 		summary.Enabled++
 	}
 
 	channel.UpdateResponseTime(milliseconds)
+	summary.ProbeMs = milliseconds
 	return summary
+}
+
+// lightweightTestError keeps the upstream status code of a failed lightweight
+// probe; transport errors keep the previous 400 classification.
+func lightweightTestError(testErr error) *types.NewAPIError {
+	var statusErr *lightweightStatusError
+	if errors.As(testErr, &statusErr) {
+		return types.NewOpenAIError(testErr, types.ErrorCodeBadResponseStatusCode, statusErr.StatusCode)
+	}
+	return types.NewOpenAIError(testErr, types.ErrorCodeInvalidRequest, http.StatusBadRequest)
+}
+
+// healthCheckUsingKey returns the key a real channel test used, or "" when the
+// check ran without a request context (lightweight test).
+func healthCheckUsingKey(c *gin.Context) string {
+	if c == nil {
+		return ""
+	}
+	return common.GetContextKeyString(c, constant.ContextKeyChannelKey)
 }
 
 // runChannelTestWorkers executes independent channel tests with bounded
@@ -1064,7 +1135,7 @@ func runChannelTestWorkers(
 // performChannelTests runs channel health checks with the configured bounded
 // concurrency and honors cancellation when a system-task runner loses its
 // lease.
-func performChannelTests(ctx context.Context, channels []*model.Channel, testUserID int, allowDisable bool, concurrency int, report func(processed, total int)) channelTestSummary {
+func performChannelTests(ctx context.Context, channels []*model.Channel, testUserID int, allowDisable bool, concurrency int, round *modelhealth.Round, report func(processed, total int)) channelTestSummary {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -1077,7 +1148,12 @@ func performChannelTests(ctx context.Context, channels []*model.Channel, testUse
 		channels,
 		concurrency,
 		func(ctx context.Context, channel *model.Channel) channelTestSummary {
-			return testChannelForHealthCheck(ctx, channel, testUserID, allowDisable, disableThreshold)
+			wasEnabled := channel.Status == common.ChannelStatusEnabled
+			summary := testChannelForHealthCheck(ctx, channel, testUserID, allowDisable, disableThreshold)
+			if wasEnabled {
+				addHealthRoundResult(round, channel, summary)
+			}
+			return summary
 		},
 		report,
 	)
@@ -1106,11 +1182,38 @@ func runChannelTestTask(ctx context.Context, mode string, notify bool, report fu
 	selected := selectChannelsForAutomaticTest(channels, mode)
 	allowDisable := mode != operation_setting.ChannelTestModePassiveRecovery
 	concurrency := operation_setting.GetMonitorSetting().ChannelTestConcurrency
-	summary := performChannelTests(ctx, selected, testUserID, allowDisable, concurrency, report)
+	// Passive recovery only tests auto-disabled channels, which customers
+	// cannot reach, so it says nothing about model availability.
+	var round *modelhealth.Round
+	if allowDisable {
+		round = modelhealth.NewRound()
+	}
+	summary := performChannelTests(ctx, selected, testUserID, allowDisable, concurrency, round, report)
+	if round != nil && (ctx == nil || ctx.Err() == nil) {
+		if err := round.Flush(time.Now()); err != nil {
+			common.SysError("failed to save model health round: " + err.Error())
+		}
+	}
 	if notify && (ctx == nil || ctx.Err() == nil) {
 		service.NotifyRootUser(dto.NotifyTypeChannelTest, "通道测试完成", "所有通道测试已完成")
 	}
 	return summary, nil
+}
+
+// addHealthRoundResult feeds one enabled channel's scheduled test into the
+// model status bar. Skipped channels (lightweight test unsupported, or
+// blacklisted) add nothing. NovelAI channels add nothing either: the real
+// test sends a chat request NovelAI cannot answer, so it would always fail.
+func addHealthRoundResult(round *modelhealth.Round, channel *model.Channel, summary channelTestSummary) {
+	if round == nil || summary.Skipped > 0 || channel.Type == constant.ChannelTypeNovelAI {
+		return
+	}
+	switch {
+	case summary.Succeeded > 0:
+		round.AddChannel(channel.GetModels(), true, summary.ProbeMs)
+	case summary.Failed > 0:
+		round.AddChannel(channel.GetModels(), false, summary.ProbeMs)
+	}
 }
 
 func selectChannelsForAutomaticTest(channels []*model.Channel, mode string) []*model.Channel {

@@ -24,9 +24,11 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
+  DATA_TABLE_VIEW_MODES,
   DISABLED_ROW_DESKTOP,
   DISABLED_ROW_MOBILE,
   DataTablePage,
+  useDataTableViewMode,
   useDebouncedColumnFilter,
   useDataTable,
 } from '@/components/data-table'
@@ -38,19 +40,25 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { KeyBatchStrip } from '@/features/fox-keys/components/key-batch-strip'
+import { KeyTicket } from '@/features/fox-keys/components/key-ticket'
+import {
+  KEY_STATUS_ALL,
+  KeysToolbar,
+} from '@/features/fox-keys/components/keys-toolbar'
+import { useKeyTicketContext } from '@/features/fox-keys/hooks/use-group-ratios'
+import {
+  keySearchValue,
+  routeKeySearch,
+} from '@/features/fox-keys/lib/key-ticket'
+import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { createServerError } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import { getApiKeys, searchApiKeys } from '../api'
-import {
-  API_KEY_STATUS,
-  API_KEY_STATUS_OPTIONS,
-  API_KEY_STATUSES,
-  ERROR_MESSAGES,
-} from '../constants'
+import { API_KEY_STATUS, API_KEY_STATUSES, ERROR_MESSAGES } from '../constants'
 import type { ApiKey } from '../types'
 import { ApiKeyQuotaCell } from './api-key-quota-cell'
 import { ApiKeyActivityCell } from './api-key-timestamp-cell'
@@ -248,15 +256,19 @@ export function ApiKeysTable() {
     ],
   })
 
-  const {
-    value: tokenFilter,
-    inputValue: tokenFilterInput,
-    setInputValue: setTokenFilterInput,
-  } = useDebouncedColumnFilter({
+  const { value: tokenFilter } = useDebouncedColumnFilter({
     columnFilters,
     columnId: '_tokenSearch',
     onColumnFiltersChange,
   })
+  // FoxAPI: tickets (default) or the table; one toolbar serves both.
+  const [view, setView] = useDataTableViewMode({
+    storageKey: 'api-keys:view-mode',
+    defaultMode: DATA_TABLE_VIEW_MODES.CARD,
+  })
+  const [selecting, setSelecting] = useState(false)
+  const isPhone = useMediaQuery('(max-width: 767px)')
+  const ticketContext = useKeyTicketContext()
   const shouldSearch = Boolean(globalFilter?.trim() || tokenFilter.trim())
 
   // Fetch data with React Query
@@ -338,6 +350,45 @@ export function ApiKeysTable() {
     }
   }, [columnVisibility, table])
 
+  const statusFilter = columnFilters.find((filter) => filter.id === 'status')
+  const statusValue =
+    Array.isArray(statusFilter?.value) && statusFilter.value.length > 0
+      ? String(statusFilter.value[0])
+      : KEY_STATUS_ALL
+  const toolbar = (
+    <KeysToolbar
+      table={table}
+      total={data?.total || 0}
+      status={statusValue}
+      onStatusChange={(status) => {
+        onColumnFiltersChange((previous) => {
+          const rest = previous.filter((filter) => filter.id !== 'status')
+          return status === KEY_STATUS_ALL
+            ? rest
+            : [...rest, { id: 'status', value: [status] }]
+        })
+      }}
+      search={keySearchValue(globalFilter, tokenFilter)}
+      onSearchChange={(value) => {
+        // "sk-..." searches by key, anything else by name (see routeKeySearch).
+        const target = routeKeySearch(value)
+        onGlobalFilterChange?.(target.name)
+        onColumnFiltersChange((previous) => {
+          const rest = previous.filter((filter) => filter.id !== '_tokenSearch')
+          return target.token
+            ? [...rest, { id: '_tokenSearch', value: target.token }]
+            : rest
+        })
+      }}
+      view={view}
+      onViewChange={setView}
+      selecting={selecting}
+      onSelectingChange={setSelecting}
+    />
+  )
+
+  const tickets = view === DATA_TABLE_VIEW_MODES.CARD
+
   return (
     <DataTablePage
       table={table}
@@ -350,34 +401,41 @@ export function ApiKeysTable() {
       )}
       skeletonKeyPrefix='api-keys-skeleton'
       applyHeaderSize
-      toolbarProps={{
-        searchPlaceholder: t('Filter by name...'),
-        searchDebounceMs: 500,
-        additionalSearch: (
-          <Input
-            placeholder={t('Filter by API key...')}
-            aria-label={t('Filter by API key...')}
-            value={tokenFilterInput}
-            onChange={(e) => setTokenFilterInput(e.target.value)}
-            className='w-full sm:w-50 lg:w-60'
-          />
-        ),
-        filters: [
-          {
-            columnId: 'status',
-            title: t('Status'),
-            options: API_KEY_STATUS_OPTIONS,
-            singleSelect: true,
-          },
-        ],
-      }}
+      // Phones scroll the whole page (see SectionPageLayout display mode).
+      fixedHeight={!isPhone}
+      toolbar={
+        <>
+          {toolbar}
+          {tickets && selecting && <KeyBatchStrip table={table} />}
+        </>
+      }
+      enableCardView
+      viewMode={view}
+      onViewModeChange={setView}
+      renderCard={(row) => (
+        <KeyTicket
+          row={row}
+          now={now}
+          siteName={ticketContext.siteName}
+          userGroup={ticketContext.userGroup}
+          ratios={ticketContext.ratios}
+          selecting={selecting}
+        />
+      )}
+      // Tickets carry their own paper shape; room below for the drop shadow.
+      cardGridClassName='grid grid-cols-1 gap-4 px-1 pt-1 pb-20'
       mobile={
-        <ApiKeysMobileList table={table} isLoading={isLoading} now={now} />
+        tickets ? undefined : (
+          <ApiKeysMobileList table={table} isLoading={isLoading} now={now} />
+        )
       }
-      getRowClassName={(row) =>
-        isDisabledApiKeyRow(row.original) ? DISABLED_ROW_DESKTOP : undefined
-      }
-      bulkActions={<DataTableBulkActions table={table} />}
+      getRowClassName={(row) => {
+        if (tickets) return 'rounded-none border-0 bg-transparent p-0'
+        return isDisabledApiKeyRow(row.original)
+          ? DISABLED_ROW_DESKTOP
+          : undefined
+      }}
+      bulkActions={tickets ? undefined : <DataTableBulkActions table={table} />}
     />
   )
 }

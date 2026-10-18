@@ -25,9 +25,10 @@ For commercial licensing, please contact support@quantumnous.com
 
 export const THEME_PRESETS = [
   {
+    // FoxAPI warm ivory canvas with clay accent (see styles/fox/theme.css).
     value: 'default',
     name: 'Default',
-    swatches: ['oklch(0.72 0.18 250)', 'oklch(0.7 0.12 280)'],
+    swatches: ['#f7f4ee', '#c4613f'],
   },
   {
     // Inspired by Anthropic's official brand language: warm cream canvas

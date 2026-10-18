@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/dto"
@@ -17,6 +18,18 @@ func abortWithOpenAiMessage(c *gin.Context, statusCode int, message string, code
 		codeStr = string(code[0])
 	}
 	userId := c.GetInt("id")
+	if isNovelAINativePath(c.Request.URL.Path) {
+		// NovelAI clients parse a flat {"status", "message"} body, not the
+		// OpenAI error envelope, so auth/selection failures on the native
+		// routes answer in their own shape.
+		c.JSON(statusCode, gin.H{
+			"status":  statusCode,
+			"message": common.MessageWithRequestId(message, c.GetString(common.RequestIdKey)),
+		})
+		c.Abort()
+		logger.LogError(c.Request.Context(), fmt.Sprintf("user %d | %s", userId, message))
+		return
+	}
 	_, preparedPluginRoute := c.Get(pluginruntime.ContextKeyRouteRequest)
 	if !preparedPluginRoute || !RespondTaskPluginError(c, &dto.TaskError{
 		Code:       codeStr,
@@ -33,6 +46,12 @@ func abortWithOpenAiMessage(c *gin.Context, statusCode int, message string, code
 	}
 	c.Abort()
 	logger.LogError(c.Request.Context(), fmt.Sprintf("user %d | %s", userId, message))
+}
+
+// isNovelAINativePath reports whether the request path belongs to the NovelAI
+// native protocol, which answers errors in NovelAI's own envelope.
+func isNovelAINativePath(path string) bool {
+	return strings.HasPrefix(path, "/ai/") || strings.HasPrefix(path, "/v1/ai/")
 }
 
 func abortWithMidjourneyMessage(c *gin.Context, statusCode int, code int, description string) {

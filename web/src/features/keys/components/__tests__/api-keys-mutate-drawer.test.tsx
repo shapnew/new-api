@@ -132,10 +132,40 @@ async function renderCreateDrawer(): Promise<void> {
   )
   await waitFor(
     () => {
-      const saveButton = findButton('Save changes', false)
+      // FoxAPI: the create drawer's submit button reads "Create".
+      const saveButton = findButton('Create', false)
       expect(saveButton).toBeEnabled()
     },
     { timeout: 1500 }
+  )
+}
+
+// FoxAPI: with a few groups the drawer shows radio cards instead of the
+// upstream combobox. A card is found by its title (the group name, or the
+// cross-group card for auto).
+function groupCard(title: string): HTMLLabelElement {
+  const card = [...document.querySelectorAll<HTMLLabelElement>('label')].find(
+    (candidate) =>
+      candidate.querySelector('[role="radio"]') &&
+      candidate.textContent?.includes(title)
+  )
+  if (!card) {
+    throw new Error(`Expected group card "${title}"`)
+  }
+  return card
+}
+
+function chooseGroup(title: string): void {
+  const radio = groupCard(title).querySelector<HTMLElement>('[role="radio"]')
+  if (!radio) throw new Error(`Expected radio in group card "${title}"`)
+  fireEvent.click(radio)
+}
+
+function isGroupChosen(title: string): boolean {
+  return (
+    groupCard(title)
+      .querySelector('[role="radio"]')
+      ?.getAttribute('aria-checked') === 'true'
   )
 }
 
@@ -152,7 +182,6 @@ function findButton(text: string, required = true): HTMLButtonElement | null {
 }
 
 function getControlByLabel(labelText: 'Name' | 'Quantity'): HTMLInputElement
-function getControlByLabel(labelText: 'Group'): HTMLButtonElement
 function getControlByLabel(labelText: 'Auto group order'): HTMLElement
 function getControlByLabel(labelText: string): HTMLElement {
   const label = [...document.querySelectorAll<HTMLLabelElement>('label')].find(
@@ -209,8 +238,7 @@ describe('API keys mutate drawer Auto group integration', () => {
     installApiFixtures(createdPayloads)
     await renderCreateDrawer()
 
-    const groupTrigger = getControlByLabel('Group')
-    expect(groupTrigger.textContent?.includes('auto')).toBe(true)
+    expect(isGroupChosen('Cross-group (auto)')).toBe(true)
     expect(
       document.body.textContent?.includes(
         'Using the complete global Auto order (2 groups)'
@@ -225,7 +253,7 @@ describe('API keys mutate drawer Auto group integration', () => {
 
     changeInput(getControlByLabel('Name'), 'batch')
     changeInput(getControlByLabel('Quantity'), '2')
-    fireEvent.click(findButton('Save changes', true))
+    fireEvent.click(findButton('Create', true))
     await waitFor(() => expect(createdPayloads).toHaveLength(2))
 
     expect(createdPayloads.length).toBe(2)
@@ -259,10 +287,9 @@ describe('API keys mutate drawer Auto group integration', () => {
     )
     expect(findButton('Restore global Auto', true).disabled).toBe(false)
 
-    const groupTrigger = getControlByLabel('Group')
-    selectComboboxOption(groupTrigger, 'Standard access')
+    chooseGroup('default')
     expect(document.querySelector('button[aria-label="Remove vip"]')).toBe(null)
-    selectComboboxOption(groupTrigger, 'Automatic routing')
+    chooseGroup('Cross-group (auto)')
 
     expect(
       document.querySelector('button[aria-label="Remove vip"]')
@@ -273,7 +300,7 @@ describe('API keys mutate drawer Auto group integration', () => {
     expect(findButton('Restore global Auto', true).disabled).toBe(false)
 
     changeInput(getControlByLabel('Name'), 'custom')
-    fireEvent.click(findButton('Save changes', true))
+    fireEvent.click(findButton('Create', true))
     await waitFor(() => expect(createdPayloads).toHaveLength(1))
     expect(createdPayloads[0]?.auto_groups).toEqual(['vip'])
   })

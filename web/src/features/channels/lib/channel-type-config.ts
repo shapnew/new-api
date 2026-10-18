@@ -21,6 +21,7 @@ import {
   CHANNEL_TYPE_SILIEVO,
   CHANNEL_TYPE_VLLM,
   CHANNEL_TYPE_SGLANG,
+  CHANNEL_TYPE_NOVELAI,
 } from '../constants'
 
 // ============================================================================
@@ -192,6 +193,17 @@ export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
       key: 'SiliEvo API Key',
       models:
         'cosyvoice-v3-flash,aliyun_asr/qwen3-asr-flash,aliyun_asr/qwen3-asr-flash-filetrans',
+    },
+  },
+  [CHANNEL_TYPE_NOVELAI]: {
+    id: CHANNEL_TYPE_NOVELAI,
+    name: CHANNEL_TYPES[CHANNEL_TYPE_NOVELAI],
+    icon: 'OpenAI',
+    defaultBaseUrl: 'https://image.novelai.net',
+    hints: {
+      baseUrl: 'Default: https://image.novelai.net',
+      key: 'NovelAI Access Token (persistent API token from account settings)',
+      models: 'nai-diffusion-3,nai-diffusion-4-curated,nai-diffusion-furry-3',
     },
   },
 }

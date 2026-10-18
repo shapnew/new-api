@@ -105,7 +105,8 @@ if (!rootElement.innerHTML) {
   root.render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
+        {/* FoxAPI: first-time visitors start on the warm light theme. */}
+        <ThemeProvider defaultTheme='light'>
           <FontProvider>
             <DirectionProvider>
               <RouterProvider router={router} />

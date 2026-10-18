@@ -36,6 +36,9 @@ var (
 		"prefix:imagen-",
 		"flux-",
 		"flux.1-",
+		// NovelAI image models. They share no keyword with the entries above, so
+		// the prefix is what keeps them classified as image generation.
+		"prefix:nai-diffusion-",
 	}
 	OpenAITextModels = []string{
 		"gpt-",

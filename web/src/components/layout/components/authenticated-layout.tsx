@@ -16,6 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { FoxAppHeader } from '@/components/fox/fox-app-header'
+import { FoxAppSidebar } from '@/components/fox/fox-app-sidebar'
+import { MobileTabBar } from '@/components/fox/mobile-tab-bar'
 import { AnimatedOutlet } from '@/components/page-transition'
 import { QQSupportGroup } from '@/components/qq-support-group'
 import { SkipToMain } from '@/components/skip-to-main'
@@ -25,35 +28,45 @@ import { SearchProvider } from '@/context/search-provider'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
 
-import { AppHeader } from './app-header'
-import { AppSidebar } from './app-sidebar'
-
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
 }
 
+/**
+ * FoxAPI console shell (console scheme B): a full-height sidebar carrying
+ * the brand, and a content column with its own top bar above the page.
+ */
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
 
   return (
     <LayoutProvider>
       <SearchProvider>
-        <SidebarProvider defaultOpen={defaultOpen} className='flex-col'>
+        <SidebarProvider
+          defaultOpen={defaultOpen}
+          style={{ '--sidebar-width': '15rem' } as React.CSSProperties}
+          // Keep floating buttons above the page footer (pagination, height
+          // published by SectionPageLayout) and, on phones, the bottom tab bar.
+          className={cn(
+            '[--floating-bottom-offset:var(--fox-page-footer-height,0px)]',
+            'max-md:[--floating-bottom-offset:calc(3.5rem+env(safe-area-inset-bottom)+var(--fox-page-footer-height,0px))]'
+          )}
+        >
           <SkipToMain />
-          <AppHeader />
-          <div className='flex min-h-0 w-full flex-1'>
-            <AppSidebar />
-            <SidebarInset
-              className={cn(
-                '@container/content',
-                'h-[calc(100svh-var(--app-header-height,0px))]',
-                'min-h-0 overflow-hidden',
-                'peer-data-[variant=inset]:h-[calc(100svh-var(--app-header-height,0px)-(var(--spacing)*4))]'
-              )}
-            >
-              {props.children ?? <AnimatedOutlet />}
-            </SidebarInset>
-          </div>
+          <FoxAppSidebar />
+          <SidebarInset
+            className={cn(
+              '@container/content [--app-header-height:3.5rem]',
+              'h-svh min-h-0 overflow-hidden',
+              'peer-data-[variant=inset]:h-[calc(100svh-(var(--spacing)*4))]',
+              // Room for the FoxAPI bottom tab bar on phones.
+              'max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))]'
+            )}
+          >
+            <FoxAppHeader />
+            {props.children ?? <AnimatedOutlet />}
+          </SidebarInset>
+          <MobileTabBar />
           <QQSupportGroup />
         </SidebarProvider>
       </SearchProvider>

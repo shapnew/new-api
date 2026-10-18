@@ -154,7 +154,9 @@ export function QQSupportGroup() {
     <div
       ref={containerRef}
       className={cn(
-        'fixed right-4 bottom-4 z-60 touch-none select-none sm:right-6 sm:bottom-6',
+        // --floating-bottom-offset lets a layout lift the button above its own bottom bar.
+        // z-40 keeps it under drawers and dialogs (z-50) so it never covers their buttons.
+        'fixed right-4 bottom-[calc(1rem+var(--floating-bottom-offset,0px))] z-40 touch-none select-none sm:right-6 sm:bottom-[calc(1.5rem+var(--floating-bottom-offset,0px))]',
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       )}
       style={position ?? undefined}

@@ -1,0 +1,40 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/*
+ * Chinese display faces for the FoxAPI home page and console overview.
+ * Both are subsets of Noto CJK (SIL Open Font License 1.1) that contain only
+ * the characters of our own copy (zh / zh-TW), so they stay small. Fonts are
+ * self-hosted: Google Fonts is unreliable in mainland China.
+ * Regenerate with web/scripts/fox/subset-fonts.py after changing that copy.
+ */
+@font-face {
+  font-family: 'Fox Serif SC';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500 800;
+  src: url('../../assets/fox/fonts/fox-serif-sc-bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fox Sans SC';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800 900;
+  src: url('../../assets/fox/fonts/fox-sans-sc-black.woff2') format('woff2');
+}

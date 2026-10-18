@@ -55,7 +55,7 @@ func RelayFormatModality(f string) Modality {
 	case "openai", "openai_responses", "openai_responses_compaction",
 		"claude", "gemini":
 		return ModalityTextLLM
-	case "openai_image":
+	case "openai_image", "novelai_image":
 		return ModalityImage
 	case "openai_audio":
 		return ModalityAudio

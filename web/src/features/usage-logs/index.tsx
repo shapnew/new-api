@@ -20,6 +20,7 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FoxSegmented } from '@/components/fox/fox-segmented'
 import { SectionPageLayout } from '@/components/layout'
 import type { NavGroup } from '@/components/layout/types'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -121,21 +122,36 @@ function UsageLogsContent() {
     activeCategory === 'common' ? SECTION_META.common : SECTION_META.task
   const showTaskSwitcher =
     activeCategory !== 'common' && visibleSections.length > 1
+  const isCommon = activeCategory === 'common'
 
   return (
     <>
-      <SectionPageLayout fixedContent>
+      <SectionPageLayout fixedContent display>
         <SectionPageLayout.Title>
-          {t(pageMeta.titleKey)}
+          {/* FoxAPI: the call logs page carries the sidebar's name. */}
+          {isCommon ? t('Usage Logs') : t(pageMeta.titleKey)}
         </SectionPageLayout.Title>
+        <SectionPageLayout.Description>
+          {isCommon
+            ? t(
+                'The model, tokens, time and cost of every call. Open any row to see how it was billed.'
+              )
+            : t(
+                'Asynchronous jobs such as images and video: they run in the background after you submit them, and their progress and results show up here.'
+              )}
+        </SectionPageLayout.Description>
         <SectionPageLayout.Actions>
           {canManageScope && (
-            <Tabs value={viewScope} onValueChange={handleViewScopeChange}>
-              <TabsList>
-                <TabsTrigger value='all'>{t('All')}</TabsTrigger>
-                <TabsTrigger value='self'>{t('Only Mine')}</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <FoxSegmented
+              aria-label={t('Whose logs to show')}
+              size='sm'
+              value={viewScope}
+              options={[
+                { value: 'all', label: t('All users') },
+                { value: 'self', label: t('Only Mine') },
+              ]}
+              onValueChange={handleViewScopeChange}
+            />
           )}
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>

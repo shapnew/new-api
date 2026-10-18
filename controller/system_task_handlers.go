@@ -23,6 +23,9 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(midjourneyPollHandler{})
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
 	service.RegisterSystemTaskHandler(commissionSettlementHandler{})
+	// Note: commissionProcessHandler is NOT registered here because it's an on-demand handler
+	// triggered by commission_init.go when consume logs are recorded. Registering it would
+	// cause the scheduler to create spurious empty-payload tasks every ~20 seconds.
 	service.RegisterSystemTaskHandler(commissionProcessHandler{})
 }
 

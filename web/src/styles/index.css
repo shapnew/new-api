@@ -29,6 +29,9 @@ For commercial licensing, please contact support@quantumnous.com
 
 @import './theme.css';
 @import './theme-presets.css';
+/* FoxAPI warm theme and its self-hosted CJK display fonts. */
+@import './fox/theme.css';
+@import './fox/fonts.css';
 
 @layer base {
   :root {

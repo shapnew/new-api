@@ -31,7 +31,11 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 		middleware.Cache(),
 		static.Serve("/", frontendFS),
 		func(c *gin.Context) {
-			if strings.HasPrefix(c.Request.RequestURI, "/v1") || strings.HasPrefix(c.Request.RequestURI, "/api") || strings.HasPrefix(c.Request.RequestURI, "/assets") {
+			// /ai/... belongs to the NovelAI native protocol. Answering it with
+			// the SPA's index.html would make a third-party NovelAI client
+			// report a protocol error instead of a missing route, so unmatched
+			// native paths get the same JSON 404 as the other relay prefixes.
+			if strings.HasPrefix(c.Request.RequestURI, "/v1") || strings.HasPrefix(c.Request.RequestURI, "/api") || strings.HasPrefix(c.Request.RequestURI, "/assets") || strings.HasPrefix(c.Request.RequestURI, "/ai/") {
 				controller.RelayNotFound(c)
 				return
 			}

@@ -206,8 +206,8 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 	}
 
 	// 映射表命中且配置了响应转换器：字节级转换后写回客户端。
-	// image 计费基于 PriceData（尺寸/质量/数量）而非 usage，转换响应缺 usage
-	// 不影响扣费，下方原有的 1-token 兜底逻辑继续生效。
+	// 按次计费的图片基于 PriceData（尺寸/质量/数量）扣费；按量计费时使用
+	// 转换器契约里的 OpenAI usage，缺 usage 时下方原有的 1-token 兜底继续生效。
 	var usage any
 	if shouldApplyImageResponseConverter(resolved, httpResp) {
 		responseBody, err := io.ReadAll(httpResp.Body)
@@ -225,7 +225,7 @@ func ImageHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 		if _, err = c.Writer.Write(converted); err != nil {
 			return types.NewError(err, types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
 		}
-		usage = &dto.Usage{}
+		usage = convertedImageUsage(converted)
 	} else {
 		usage, newAPIError = adaptor.DoResponse(c, httpResp, info)
 		if newAPIError != nil {
@@ -277,4 +277,16 @@ func shouldApplyImageResponseConverter(resolved *endpointmap.Resolved, resp *htt
 	}
 	contentType := strings.ToLower(resp.Header.Get("Content-Type"))
 	return !strings.Contains(contentType, "text/event-stream")
+}
+
+// convertedImageUsage reads the OpenAI usage a response converter wrote into
+// its output (the converter contract), or returns an empty usage.
+func convertedImageUsage(converted []byte) *dto.Usage {
+	var body struct {
+		Usage *dto.Usage `json:"usage"`
+	}
+	if err := common.Unmarshal(converted, &body); err != nil || body.Usage == nil {
+		return &dto.Usage{}
+	}
+	return body.Usage
 }

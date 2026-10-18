@@ -82,6 +82,16 @@ func TestRequestPolicyDatabaseMatrix(t *testing.T) {
 			assert.Equal(t, "429,500-503", CurrentRequestPolicy().Options["AutomaticRetryStatusCodes"])
 			assert.Equal(t, "429,500-503", operation_setting.AutomaticRetryStatusCodesToString())
 			assert.Error(t, UpdateRequestPolicyOptions(map[string]string{"request_policy_setting.mode": "off"}), "the removed mode switch is not a policy option")
+			// The channel-health form saves the lightweight-test switch through
+			// the request policy endpoint, so it must be a policy option, read
+			// back with the policy, and applied to the monitor setting.
+			assert.Equal(t, "false", CurrentRequestPolicy().Options["monitor_setting.use_lightweight_test"])
+			require.NoError(t, UpdateRequestPolicyOptions(map[string]string{"monitor_setting.use_lightweight_test": "true"}))
+			assert.Equal(t, "true", CurrentRequestPolicy().Options["monitor_setting.use_lightweight_test"])
+			assert.True(t, operation_setting.GetMonitorSetting().UseLightweightTest)
+			assert.Error(t, UpdateRequestPolicyOptions(map[string]string{"monitor_setting.use_lightweight_test": "maybe"}))
+			require.NoError(t, UpdateRequestPolicyOptions(map[string]string{"monitor_setting.use_lightweight_test": "false"}))
+			assert.False(t, operation_setting.GetMonitorSetting().UseLightweightTest)
 			assert.False(t, CurrentRequestPolicy().Affinity.Rules[0].SkipRetryOnFailure)
 			assert.Equal(t, rules, CurrentRequestPolicy().Options["channel_affinity_setting.rules"])
 			loadOptionsFromDatabase()

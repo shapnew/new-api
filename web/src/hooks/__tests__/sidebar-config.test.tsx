@@ -22,14 +22,17 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { checkIsActive } from '@/components/layout/lib/url-utils'
+import type { NavItem } from '@/components/layout/types'
 import {
   parseSidebarModulesAdmin,
   serializeSidebarModulesAdmin,
 } from '@/features/system-settings/maintenance/config'
+import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useSidebarConfig } from '../use-sidebar-config'
 import { useSidebarData } from '../use-sidebar-data'
+import { filterRootNavGroups } from '../use-sidebar-view'
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', {
@@ -44,6 +47,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
   useAuthStore.getState().auth.reset()
 })
+
+type SidebarGroups = ReturnType<typeof useSidebarConfig>
+type SidebarEntry = NavItem | NonNullable<NavItem['items']>[number]
+
+/** Every visible entry, including those folded inside collapsible items. */
+function allItems(groups: SidebarGroups): SidebarEntry[] {
+  return groups.flatMap((group) =>
+    group.items.flatMap((item): SidebarEntry[] =>
+      item.items ? [item, ...item.items] : [item]
+    )
+  )
+}
 
 function sidebarFor(admin?: object, user?: object, canConfigure = true) {
   const client = new QueryClient({
@@ -79,15 +94,18 @@ describe('security sidebar visibility', () => {
       { personal: { enabled: true, personal: true, topup: true } },
       { personal: { enabled: true, personal: true } }
     )
+    const general =
+      result.current.find((group) => group.id === 'general')?.items ?? []
+    expect(general.map((item) => item.title)).toContain('Wallet')
+    const more = result.current
+      .find((group) => group.id === 'more')
+      ?.items.find((item) => item.title === 'More features')
+    const moreTitles = more?.items?.map((item) => item.title) ?? []
+    const profileIndex = moreTitles.indexOf('Profile')
+    expect(profileIndex).toBeGreaterThanOrEqual(0)
+    expect(moreTitles[profileIndex + 1]).toBe('Security & Access')
     expect(
-      result.current
-        .find((group) => group.id === 'personal')
-        ?.items.map((item) => item.title)
-    ).toEqual(['Wallet', 'Profile', 'Security & Access'])
-    expect(
-      result.current
-        .flatMap((group) => group.items)
-        .some((item) => item.title === 'API Keys')
+      allItems(result.current).some((item) => item.title === 'API Keys')
     ).toBe(true)
   })
   it.each([
@@ -100,9 +118,9 @@ describe('security sidebar visibility', () => {
     (admin, user) => {
       const { result } = sidebarFor(admin, user)
       expect(
-        result.current
-          .flatMap((group) => group.items)
-          .some((item) => item.title === 'Security & Access')
+        allItems(result.current).some(
+          (item) => item.title === 'Security & Access'
+        )
       ).toBe(false)
     }
   )
@@ -113,9 +131,9 @@ describe('security sidebar visibility', () => {
       false
     )
     expect(
-      result.current
-        .flatMap((group) => group.items)
-        .some((item) => item.title === 'Security & Access')
+      allItems(result.current).some(
+        (item) => item.title === 'Security & Access'
+      )
     ).toBe(true)
   })
 })
@@ -129,27 +147,25 @@ describe('audit log sidebar entry', () => {
     config.console.audit = false
     const saved = parseSidebarModulesAdmin(serializeSidebarModulesAdmin(config))
     const { result } = sidebarFor(saved)
-    const titles = result.current
-      .flatMap((group) => group.items)
-      .map((item) => item.title)
+    const titles = allItems(result.current).map((item) => item.title)
     expect(titles).not.toContain('Audit Logs')
     expect(titles).toContain('Usage Logs')
   })
 
-  it('legacy configurations show a separate Audit Logs link immediately after Usage Logs', () => {
+  it('legacy configurations keep a separate Audit Logs link next to the other logs', () => {
     const { result } = sidebarFor(
       { console: { enabled: true, log: true } },
       { console: { enabled: true, log: true } }
     )
-    const items =
-      result.current.find((group) => group.id === 'general')?.items ?? []
-    const usageIndex = items.findIndex((item) => item.title === 'Usage Logs')
-    expect(items[usageIndex + 1]).toMatchObject({
+    const items = allItems(result.current)
+    expect(items.find((item) => item.title === 'Audit Logs')).toMatchObject({
       title: 'Audit Logs',
       url: '/usage-logs/audit',
     })
-    const selected = items.filter((item) =>
-      checkIsActive('/usage-logs/audit', item)
+    const selected = items.filter(
+      (item) =>
+        !('items' in item && item.items) &&
+        checkIsActive('/usage-logs/audit', item)
     )
     expect(selected.map((item) => item.title)).toEqual(['Audit Logs'])
   })
@@ -164,19 +180,55 @@ describe('audit log sidebar entry', () => {
     (admin, user) => {
       const { result } = sidebarFor(admin, user)
       expect(
-        result.current
-          .flatMap((group) => group.items)
-          .some((item) => item.title === 'Audit Logs')
+        allItems(result.current).some((item) => item.title === 'Audit Logs')
       ).toBe(false)
     }
   )
 
   it('hiding Usage Logs does not hide the independently configured Audit Logs entry', () => {
     const { result } = sidebarFor({ console: { enabled: true, log: false } })
-    const titles = result.current
-      .flatMap((group) => group.items)
-      .map((item) => item.title)
+    const titles = allItems(result.current).map((item) => item.title)
     expect(titles).not.toContain('Usage Logs')
     expect(titles).toContain('Audit Logs')
+  })
+})
+
+describe('folded navigation', () => {
+  it('Task Logs inside More features stays visible when only drawing logs are enabled', () => {
+    const { result } = sidebarFor({
+      console: { enabled: true, task: false, midjourney: true },
+    })
+    expect(allItems(result.current).map((item) => item.title)).toContain(
+      'Task Logs'
+    )
+  })
+
+  it('admins below super admin do not see super-admin entries folded in Admin console', () => {
+    const { result } = sidebarFor()
+    const groups = filterRootNavGroups(result.current, ROLE.ADMIN)
+    const titles = allItems(groups).map((item) => item.title)
+    expect(titles).toContain('Channels')
+    expect(titles).not.toContain('System Info')
+    expect(titles).not.toContain('Task Plugins')
+    expect(titles).not.toContain('Model Endpoint Mapping')
+  })
+
+  it('super admins see every folded admin entry', () => {
+    const { result } = sidebarFor()
+    const groups = filterRootNavGroups(result.current, ROLE.SUPER_ADMIN)
+    const titles = allItems(groups).map((item) => item.title)
+    expect(titles).toEqual(
+      expect.arrayContaining([
+        'System Info',
+        'Task Plugins',
+        'Model Endpoint Mapping',
+      ])
+    )
+  })
+
+  it('regular users get no Admin group at all', () => {
+    const { result } = sidebarFor()
+    const groups = filterRootNavGroups(result.current, ROLE.USER)
+    expect(groups.some((group) => group.id === 'admin')).toBe(false)
   })
 })

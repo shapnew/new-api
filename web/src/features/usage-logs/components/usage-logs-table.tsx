@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -27,6 +27,9 @@ import {
   DataTableRow,
   useDataTable,
 } from '@/components/data-table'
+import { LogReceiptSheet } from '@/features/fox-logs/components/log-receipt-sheet'
+import { FoxCommonLogsFilterBar } from '@/features/fox-logs/components/logs-filter-bar'
+import { FoxLogsMobileList } from '@/features/fox-logs/components/logs-mobile-list'
 import {
   getAdminPlans,
   getSelfSubscriptionFull,
@@ -42,26 +45,36 @@ import {
   LOG_TYPE_ALL_VALUE,
   LOG_TYPE_ENUM,
 } from '../constants'
+import type { UsageLog } from '../data/schema'
 import { shouldShowBillingSource } from '../lib/billing-source'
 import { useColumnsByCategory } from '../lib/columns'
 import { parseLogOther } from '../lib/format'
 import { fetchLogsByCategory } from '../lib/utils'
 import type { LogCategory } from '../types'
-import { CommonLogsFilterBar } from './common-logs-filter-bar'
 import { TaskLogsFilterBar } from './task-logs-filter-bar'
 import { UsageLogsMobileList } from './usage-logs-mobile-card'
 import { useLogsViewScope, type LogsViewAccess } from './usage-logs-provider'
 
 const route = getRouteApi('/_authenticated/usage-logs/$section')
 
+// FoxAPI warm tints: failed calls get a red edge, refunds a kraft wash.
 const logTypeRowTint: Record<number, string> = {
-  [LOG_TYPE_ENUM.ERROR]: 'bg-rose-50/40 dark:bg-rose-950/20',
-  [LOG_TYPE_ENUM.REFUND]: 'bg-blue-50/30 dark:bg-blue-950/15',
+  [LOG_TYPE_ENUM.ERROR]:
+    'bg-destructive/[0.035] [&>td:first-child]:shadow-[inset_3px_0_0_var(--destructive)]',
+  [LOG_TYPE_ENUM.REFUND]: 'bg-fox-kraft-soft/40',
 }
 
 // Warning tint for logs where a quota conversion saturated (admin-only marker).
 // Takes precedence over the per-type tint since it flags a billing anomaly.
-const quotaSaturationRowTint = 'bg-amber-50/60 dark:bg-amber-950/25'
+const quotaSaturationRowTint = 'bg-fox-clay-soft/60'
+
+/** Row clicks open the receipt, except on controls, popups and text selections. */
+function isRowOpenClick(event: React.MouseEvent<HTMLTableRowElement>) {
+  const target = event.target as HTMLElement
+  if (!event.currentTarget.contains(target)) return false
+  if (target.closest('button, a, input, label, [role="button"]')) return false
+  return !window.getSelection()?.toString()
+}
 
 function getColumnVisibilityStorageKey(
   logCategory: LogCategory,
@@ -87,8 +100,16 @@ interface UsageLogsTableProps {
 export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
   const { t } = useTranslation()
   const getColumnClassName = useCallback(
-    () => (logCategory === 'common' ? 'py-2' : 'py-3.5'),
+    () => (logCategory === 'common' ? 'py-2.5 align-top' : 'py-3.5'),
     [logCategory]
+  )
+  const [receipt, setReceipt] = useState<{
+    log: UsageLog | null
+    open: boolean
+  }>({ log: null, open: false })
+  const openLog = useCallback(
+    (log: UsageLog) => setReceipt({ log, open: true }),
+    []
   )
   const {
     isAdminView: isAdmin,
@@ -96,6 +117,8 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
     viewAccess,
   } = useLogsViewScope()
   const isMobile = useMediaQuery('(max-width: 640px)')
+  // Below md the FoxAPI display page scrolls as one, so the table flows.
+  const flowLayout = useMediaQuery('(max-width: 767px)')
   const searchParams = route.useSearch()
   const userId = useAuthStore((state) => state.auth.user?.id)
   const { data: showBillingSource = false } = useQuery({
@@ -203,7 +226,8 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
     logCategory,
     isAdmin,
     isRoot,
-    showBillingSource
+    showBillingSource,
+    openLog
   )
   const isLoadingData = isLoading || (isFetching && !data)
 
@@ -226,62 +250,106 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
   })
 
   const isCommon = logCategory === 'common'
+  const emptyTitle = isCommon
+    ? t('No records in this period')
+    : t('No Logs Found')
+  const emptyDescription = isCommon
+    ? t('Try a longer time range or other filters.')
+    : t(
+        'No usage logs available. Logs will appear here once API calls are made.'
+      )
 
   return (
-    <DataTablePage
-      table={table}
-      compactPagination={isMobile && isCommon}
-      columns={columns as ColumnDef<Record<string, unknown>>[]}
-      isLoading={isLoadingData}
-      isFetching={isFetching}
-      emptyTitle={t('No Logs Found')}
-      emptyDescription={t(
-        'No usage logs available. Logs will appear here once API calls are made.'
-      )}
-      skeletonKeyPrefix='usage-log-skeleton'
-      applyHeaderSize
-      tableClassName={cn(
-        '[&_[data-slot=table]]:text-[13px] [&_[data-slot=table]_td]:text-[13px] [&_[data-slot=table]_td_*]:text-[13px] [&_[data-slot=table]_th]:text-[13px] [&_[data-slot=table]_th_*]:text-[13px]'
-      )}
-      mobile={
-        <UsageLogsMobileList
-          table={table}
-          isLoading={isLoadingData}
-          logCategory={logCategory}
-        />
-      }
-      toolbar={
-        isCommon ? (
-          <CommonLogsFilterBar table={table} />
-        ) : (
-          <TaskLogsFilterBar table={table} logCategory={logCategory} />
-        )
-      }
-      renderRow={(row) => {
-        const logType = (row.original as Record<string, unknown>).type as
-          | number
-          | undefined
-        let tintClass =
-          isCommon && logType != null ? (logTypeRowTint[logType] ?? '') : ''
-        if (isCommon && isAdmin) {
-          const other = parseLogOther(
-            ((row.original as Record<string, unknown>).other as string) ?? ''
+    <>
+      <DataTablePage
+        table={table}
+        compactPagination={isMobile && isCommon}
+        fixedHeight={!flowLayout}
+        columns={columns as ColumnDef<Record<string, unknown>>[]}
+        isLoading={isLoadingData}
+        isFetching={isFetching}
+        emptyTitle={emptyTitle}
+        emptyDescription={emptyDescription}
+        skeletonKeyPrefix='usage-log-skeleton'
+        applyHeaderSize
+        tableClassName={cn(
+          '[&_[data-slot=table]]:text-[13px] [&_[data-slot=table]_td]:text-[13px] [&_[data-slot=table]_td_*]:text-[13px] [&_[data-slot=table]_th]:text-[13px] [&_[data-slot=table]_th_*]:text-[13px]'
+        )}
+        mobile={
+          isCommon ? (
+            <FoxLogsMobileList
+              table={table}
+              isLoading={isLoadingData}
+              isAdmin={isAdmin}
+              emptyTitle={emptyTitle}
+              emptyDescription={emptyDescription}
+              onOpen={openLog}
+            />
+          ) : (
+            <UsageLogsMobileList
+              table={table}
+              isLoading={isLoadingData}
+              logCategory={logCategory}
+            />
           )
-          if (other?.admin_info?.quota_saturation) {
-            tintClass = quotaSaturationRowTint
-          }
         }
+        toolbar={
+          isCommon ? (
+            <FoxCommonLogsFilterBar table={table} />
+          ) : (
+            <TaskLogsFilterBar table={table} logCategory={logCategory} />
+          )
+        }
+        renderRow={(row) => {
+          const logType = (row.original as Record<string, unknown>).type as
+            | number
+            | undefined
+          let tintClass =
+            isCommon && logType != null ? (logTypeRowTint[logType] ?? '') : ''
+          if (isCommon && isAdmin) {
+            const other = parseLogOther(
+              ((row.original as Record<string, unknown>).other as string) ?? ''
+            )
+            if (other?.admin_info?.quota_saturation) {
+              tintClass = quotaSaturationRowTint
+            }
+          }
 
-        return (
-          <DataTableRow
-            key={row.id}
-            row={row}
-            className={cn('transition-colors', tintClass)}
-            getColumnClassName={getColumnClassName}
-            cellRenderColumns={table.options.columns}
-          />
-        )
-      }}
-    />
+          return (
+            <DataTableRow
+              key={row.id}
+              row={row}
+              className={cn(
+                'transition-colors',
+                isCommon && 'hover:bg-fox-paper/70 cursor-pointer',
+                tintClass
+              )}
+              getColumnClassName={getColumnClassName}
+              cellRenderColumns={table.options.columns}
+              onClick={
+                isCommon
+                  ? (event) => {
+                      if (isRowOpenClick(event)) {
+                        openLog(row.original as UsageLog)
+                      }
+                    }
+                  : undefined
+              }
+            />
+          )
+        }}
+      />
+      {isCommon && (
+        <LogReceiptSheet
+          log={receipt.log}
+          open={receipt.open}
+          onOpenChange={(open) =>
+            setReceipt((current) => ({ ...current, open }))
+          }
+          isAdmin={isAdmin}
+          isRoot={isRoot}
+        />
+      )}
+    </>
   )
 }

@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { STORAGE_KEYS } from '../../constants'
 import type { PlaygroundVideoTask } from '../../types'
-import { loadVideoTasks, saveVideoTasks } from '../storage/storage'
+import {
+  freshVideoTasks,
+  loadVideoTasks,
+  saveVideoTasks,
+  VIDEO_TASK_TTL_MS,
+} from '../storage/storage'
 
 const task: PlaygroundVideoTask = {
   taskId: 'task_video_1',
@@ -10,7 +15,7 @@ const task: PlaygroundVideoTask = {
   prompt: 'A test video',
   status: 'succeeded',
   videoUrl: 'https://signed.example/video.mp4?token=secret',
-  startMs: 100,
+  startMs: Date.now(),
   elapsedMs: 500,
   params: { duration: '5', ratio: '16:9', resolution: '720P' },
 }
@@ -51,5 +56,19 @@ describe('video task storage', () => {
 
     expect(localStorage.getItem(STORAGE_KEYS.VIDEO_TASKS)).toBeNull()
     expect(loadVideoTasks()).toEqual([])
+  })
+
+  it('drops tasks submitted more than 24 hours ago', () => {
+    const old = {
+      ...task,
+      taskId: 'old',
+      startMs: Date.now() - VIDEO_TASK_TTL_MS - 1000,
+    }
+    saveVideoTasks([task, old])
+
+    expect(loadVideoTasks().map((item) => item.taskId)).toEqual([task.taskId])
+    expect(freshVideoTasks([old, task]).map((item) => item.taskId)).toEqual([
+      task.taskId,
+    ])
   })
 })

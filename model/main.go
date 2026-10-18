@@ -365,6 +365,7 @@ func migrateDB() error {
 		&CustomOAuthProvider{},
 		&UserOAuthBinding{},
 		&PerfMetric{},
+		&ModelHealthSlot{},
 		&SystemInstance{},
 		&SystemTask{},
 		&SystemTaskLock{},

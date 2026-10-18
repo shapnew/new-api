@@ -110,6 +110,7 @@ func Record(sample Sample) {
 	if sample.LatencyMs < 0 {
 		sample.LatencyMs = 0
 	}
+	recordRecent(sample.Model, sample.Success, time.Now())
 
 	key := bucketKey{
 		model:    sample.Model,

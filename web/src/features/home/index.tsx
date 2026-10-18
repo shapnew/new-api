@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useCallback, useEffect, useRef } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
@@ -24,19 +24,19 @@ import { Footer } from '@/components/layout/components/footer'
 import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
-import { useAuthStore } from '@/stores/auth-store'
 
-import { CTA, Features, Hero, HowItWorks, Stats } from './components'
-import { HeroSpotlight } from './components/effects/hero-spotlight'
-import { ParticlesBackground } from './components/effects/particles-background'
 import { useHomePageContent } from './hooks'
+
+// FoxAPI landing page (light field + turntable). Loaded on demand so the
+// custom-content branches below never download its WebGL and audio code.
+const FoxHome = lazy(() =>
+  import('@/features/fox-home').then((module) => ({ default: module.FoxHome }))
+)
 
 export function Home() {
   const { i18n, t } = useTranslation()
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const { resolvedTheme } = useTheme()
-  const { auth } = useAuthStore()
-  const isAuthenticated = !!auth.user
   const { content, isLoaded, isUrl } = useHomePageContent()
 
   const syncIframePreferences = useCallback(() => {
@@ -124,15 +124,9 @@ export function Home() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <div className='relative isolate overflow-hidden'>
-        <ParticlesBackground className='opacity-50' />
-        <HeroSpotlight />
-        <Hero isAuthenticated={isAuthenticated} />
-      </div>
-      <Stats />
-      <Features />
-      <HowItWorks />
-      <CTA isAuthenticated={isAuthenticated} />
+      <Suspense fallback={<div className='bg-background min-h-svh' />}>
+        <FoxHome />
+      </Suspense>
       <Footer />
     </PublicLayout>
   )

@@ -26,13 +26,16 @@ import {
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-import { loadVideoTasks, saveVideoTasks } from '../lib'
+import { freshVideoTasks, loadVideoTasks, saveVideoTasks } from '../lib'
+import { pickModel } from '../lib/model-mode'
 import { isMissingVideoTaskError } from '../lib/video-task-error'
 import type {
+  GroupOption,
   ModelOption,
   PlaygroundVideoTask,
   VideoTaskStatus,
 } from '../types'
+import { PanelGroupSelect } from './panel-group-select'
 
 const CAMERA_CHIPS = [
   'Push close',
@@ -58,6 +61,12 @@ type Props = {
   priceBadge: string
   discountBadge?: string
   onModelSelect?: (model: string) => void
+  /** Selected first when the list offers it (e.g. "Try it" in the model square). */
+  preferredModel?: string
+  /** Playground group (shared with the chat tab); sent with every request. */
+  group?: string
+  groups?: GroupOption[]
+  onGroupChange?: (group: string) => void
 }
 
 function getTaskStatus(rawStatus: string): VideoTaskStatus {
@@ -183,9 +192,15 @@ export function VideoGenPanel({
   priceBadge,
   discountBadge,
   onModelSelect,
+  preferredModel,
+  group,
+  groups,
+  onGroupChange,
 }: Props) {
   const { t } = useTranslation()
-  const [selectedModel, setSelectedModel] = useState(models[0]?.value ?? '')
+  const [selectedModel, setSelectedModel] = useState(() =>
+    pickModel(models, preferredModel)
+  )
   const [prompt, setPrompt] = useState('')
   const [duration, setDuration] = useState('5')
   const [ratio, setRatio] = useState('16:9')
@@ -218,6 +233,27 @@ export function VideoGenPanel({
     saveVideoTasks(tasks)
   }, [tasks])
 
+  // Records are kept for 24 hours; drop older ones while the panel is open.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTasks((current) => {
+        const fresh = freshVideoTasks(current)
+        return fresh.length === current.length ? current : fresh
+      })
+    }, 60_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  // A submission may finish after the visitor switched tabs; it is then
+  // written straight to storage so the task is not lost.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   const handleRemoveTask = useCallback((taskId: string) => {
     setTasks((current) => current.filter((task) => task.taskId !== taskId))
   }, [])
@@ -234,9 +270,9 @@ export function VideoGenPanel({
 
   useEffect(() => {
     if (!models.some((model) => model.value === selectedModel)) {
-      setSelectedModel(models[0]?.value ?? '')
+      setSelectedModel(pickModel(models, preferredModel))
     }
-  }, [models, selectedModel])
+  }, [models, selectedModel, preferredModel])
 
   // 模型切换时自动设置分辨率
   useEffect(() => {
@@ -321,23 +357,27 @@ export function VideoGenPanel({
         ...(images.length > 0 ? { images } : {}),
         metadata,
       }
+      // Without a group the server uses the account's own group.
+      if (group) body.group = group
       const res = await api.post('/pg/videos', body)
       const taskId = extractTaskId(res.data)
       if (!taskId.trim()) {
         throw new Error(t('Invalid response'))
       }
-      setTasks((prev) => [
-        {
-          taskId,
-          model: selectedModel,
-          prompt: taskPrompt,
-          status: 'pending',
-          startMs,
-          elapsedMs: 0,
-          params: { duration, ratio, resolution },
-        },
-        ...prev,
-      ])
+      const submitted: PlaygroundVideoTask = {
+        taskId,
+        model: selectedModel,
+        prompt: taskPrompt,
+        status: 'pending',
+        startMs,
+        elapsedMs: 0,
+        params: { duration, ratio, resolution },
+      }
+      if (!mounted.current) {
+        saveVideoTasks([submitted, ...loadVideoTasks()])
+        return
+      }
+      setTasks((prev) => [submitted, ...prev])
       setPrompt('')
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -356,6 +396,7 @@ export function VideoGenPanel({
     lastFrame,
     referenceImages,
     t,
+    group,
   ])
 
   useEffect(() => {
@@ -450,6 +491,13 @@ export function VideoGenPanel({
             ))}
           </SelectContent>
         </Select>
+        {groups && onGroupChange && (
+          <PanelGroupSelect
+            groups={groups}
+            value={group ?? ''}
+            onChange={onGroupChange}
+          />
+        )}
         {priceBadge && (
           <span className='bg-muted text-muted-foreground rounded-md px-2.5 py-1 text-xs'>
             {priceBadge}

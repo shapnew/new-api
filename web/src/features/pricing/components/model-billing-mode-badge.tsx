@@ -18,40 +18,40 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
-import { StatusBadge, type StatusVariant } from '@/components/status-badge'
+import { FoxPill, type FoxPillTone } from '@/components/fox/fox-pill'
 import { cn } from '@/lib/utils'
 
-import { getBillingModeLabelKey } from '../lib/billing-mode'
-import { isDynamicPricingModel } from '../lib/dynamic-price'
+import {
+  getBillingModeLabelKey,
+  type BillingModeLabelKey,
+} from '../lib/billing-mode'
 import type { PricingModel } from '../types'
 
 interface ModelBillingModeBadgeProps {
   model: PricingModel
+  /** Kept for callers; both appearances render the same warm pill. */
   appearance?: 'default' | 'caption'
   className?: string
+}
+
+// FoxAPI warm palette: one tone per billing mode instead of upstream blue/purple.
+const BILLING_MODE_TONE: Record<BillingModeLabelKey, FoxPillTone> = {
+  'Token-based': 'clay',
+  'Per Request': 'fig',
+  'Dynamic Pricing': 'kraft',
+  'Task billing': 'sky',
 }
 
 export function ModelBillingModeBadge(props: ModelBillingModeBadgeProps) {
   const { t } = useTranslation()
   const labelKey = getBillingModeLabelKey(props.model)
-  const label = t(labelKey)
-  const isCaption = props.appearance === 'caption'
-  let variant: StatusVariant = 'purple'
-
-  if (isDynamicPricingModel(props.model)) {
-    variant = 'warning'
-  } else if (labelKey === 'Token-based') {
-    variant = 'info'
-  }
 
   return (
-    <StatusBadge
-      label={label}
-      variant={variant}
-      type={isCaption ? 'text' : undefined}
-      copyable={false}
-      size='sm'
-      className={cn(isCaption && 'text-xs font-normal', props.className)}
-    />
+    <FoxPill
+      tone={BILLING_MODE_TONE[labelKey]}
+      className={cn('w-fit', props.className)}
+    >
+      {t(labelKey)}
+    </FoxPill>
   )
 }

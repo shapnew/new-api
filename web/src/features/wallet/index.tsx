@@ -20,6 +20,12 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { getSelf } from '@/lib/api'
@@ -28,12 +34,6 @@ import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
@@ -53,6 +53,10 @@ import {
   getMinTopupAmount,
   dispatchSelectedPayment,
 } from './lib'
+import {
+  resolveTopupHandoff,
+  type TopupHandoffRequest,
+} from './lib/topup-handoff'
 import type {
   UserWalletData,
   PaymentMethod,
@@ -63,6 +67,8 @@ import type {
 
 interface WalletProps {
   initialShowHistory?: boolean
+  /** Quick top-up picked on the console overview. */
+  initialTopup?: TopupHandoffRequest
 }
 
 export function Wallet(props: WalletProps) {
@@ -149,6 +155,35 @@ export function Wallet(props: WalletProps) {
   useEffect(() => {
     if (topupInfo && !topupAmountInitializedRef.current) {
       topupAmountInitializedRef.current = true
+
+      // Quick top-up from the overview: preselect it and open the usual
+      // confirmation dialog (nothing is paid until the user confirms).
+      const handoff = resolveTopupHandoff(
+        topupInfo,
+        presetAmounts,
+        props.initialTopup
+      )
+      if (props.initialTopup) {
+        window.history.replaceState({}, '', window.location.pathname)
+      }
+      if (handoff) {
+        setTopupAmount(handoff.amount)
+        setSelectedPreset(handoff.preset)
+        const method = handoff.method
+        if (method) {
+          setSelectedPaymentMethod(method)
+          void calculatePaymentAmount(handoff.amount, method.type).then(() =>
+            setConfirmDialogOpen(true)
+          )
+        } else {
+          void calculatePaymentAmount(
+            handoff.amount,
+            getDefaultPaymentType(topupInfo)
+          )
+        }
+        return
+      }
+
       const minTopup = getMinTopupAmount(topupInfo)
       setTopupAmount(minTopup)
 
@@ -156,7 +191,7 @@ export function Wallet(props: WalletProps) {
       const defaultPaymentType = getDefaultPaymentType(topupInfo)
       calculatePaymentAmount(minTopup, defaultPaymentType)
     }
-  }, [topupInfo, calculatePaymentAmount])
+  }, [topupInfo, presetAmounts, props.initialTopup, calculatePaymentAmount])
 
   // Get current payment type (selected or default)
   const getCurrentPaymentType = useCallback(() => {
@@ -292,7 +327,7 @@ export function Wallet(props: WalletProps) {
 
   return (
     <>
-      <SectionPageLayout>
+      <SectionPageLayout display>
         <SectionPageLayout.Title>{t('Wallet')}</SectionPageLayout.Title>
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>

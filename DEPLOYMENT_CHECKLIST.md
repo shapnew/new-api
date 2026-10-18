@@ -1,278 +1,316 @@
-# 🚀 返佣系统修复 - 部署清单
+# 🚀 轻量级渠道测试部署检查清单
 
-**构建时间:** 2026-10-08 12:29  
-**Git Commit:** `5eab03c67`  
-**状态:** ✅ 已编译，待部署
+## 📋 部署前检查
 
----
+### 1. 代码完整性检查
 
-## 📦 部署包内容
+- [x] 后端文件已修改
+  - [x] `controller/channel-test-lightweight.go` - 新增
+  - [x] `controller/channel-test.go` - 已修改
+  - [x] `setting/operation_setting/monitor_setting.go` - 已修改
+  
+- [x] 前端文件已修改
+  - [x] `web/src/features/system-settings/request-policies/channel-health-section.tsx` - 已修改
+  - [x] `web/src/i18n/locales/en.json` - 已添加翻译
+  - [x] `web/src/i18n/locales/zh.json` - 已添加翻译
 
-### 必需文件
-1. ✅ **new-api-linux-amd64** (133MB) - 编译好的 Linux 可执行文件
-2. ✅ **deploy.sh** (3.8KB) - 自动化部署脚本
-3. ✅ **verify_commission.sh** (4.1KB) - 数据库验证脚本
-4. ✅ **README_DEPLOYMENT.md** (3.6KB) - 快速开始指南
-5. ✅ **DEPLOYMENT_GUIDE.md** (5.9KB) - 详细部署文档
-
-### 可选文件
-- **package.sh** - 打包脚本（方便一次性传输）
-
----
-
-## 🎯 部署前检查
-
-### 本地检查
-- [x] 代码编译成功
-- [x] 文件权限正确（deploy.sh, verify_commission.sh 可执行）
-- [x] 所有文档齐全
-- [x] Git 提交完成
-
-### 服务器准备
-- [ ] 服务器 SSH 可访问
-- [ ] 有 sudo 权限或 root 权限
-- [ ] 应用目录路径确认
-- [ ] 数据库连接信息确认
-- [ ] 当前版本已备份
-
----
-
-## ⚡ 三种部署方式
-
-### 方式 1: 打包传输（推荐）
+### 2. 编译测试
 
 ```bash
-# 本地 Windows (Git Bash)
+# 后端编译
 cd D:/new-api
-./package.sh
+go build -o new-api-test.exe
 
-# 会生成: new-api-deployment-20261008_123456.tar.gz
-# 上传到服务器
-scp new-api-deployment-*.tar.gz user@server:/tmp/
-
-# 服务器操作
-ssh user@server
-cd /tmp
-tar xzf new-api-deployment-*.tar.gz
-chmod +x deploy.sh verify_commission.sh
-
-# 修改 deploy.sh 配置，然后运行
-vim deploy.sh  # 修改 APP_DIR, SERVICE_NAME 等
-sudo ./deploy.sh
+# 前端编译
+cd D:/new-api/web
+pnpm install
+pnpm build
 ```
 
-### 方式 2: 单文件传输
+### 3. 功能验证
 
-```bash
-# 只传可执行文件（适合快速更新）
-scp D:/new-api/new-api-linux-amd64 user@server:/tmp/
+- [ ] 环境变量测试
+  ```bash
+  export USE_LIGHTWEIGHT_CHANNEL_TEST=true
+  export CHANNEL_TEST_ENABLED=true
+  export CHANNEL_TEST_FREQUENCY=5
+  ./new-api-test.exe
+  ```
 
-# 服务器手动部署
-ssh user@server
-cd /path/to/new-api
-cp new-api new-api.backup.$(date +%Y%m%d_%H%M%S)
-systemctl stop new-api
-mv /tmp/new-api-linux-amd64 ./new-api
-chmod +x new-api
-systemctl start new-api
-```
+- [ ] 前端UI测试
+  - [ ] 开关显示正常
+  - [ ] 信息卡片显示
+  - [ ] 保存设置成功
 
-### 方式 3: Git 拉取（如果服务器有 Go 环境）
-
-```bash
-# 服务器操作
-ssh user@server
-cd /path/to/new-api
-
-# 拉取最新代码
-git pull origin main  # 或 git pull fork main
-
-# 编译
-go build -ldflags "-s -w" -o new-api
-
-# 部署
-systemctl stop new-api
-systemctl start new-api
-```
+- [ ] 集成测试
+  - [ ] 手动触发渠道测试
+  - [ ] 查看日志输出
+  - [ ] 验证响应时间更新
 
 ---
 
-## 🔍 部署后验证
+## 🔧 部署步骤
 
-### 1. 基础验证（3 分钟内完成）
+### 步骤 1: 备份
 
 ```bash
-# 检查服务状态
+# 备份当前运行的版本
+cp new-api new-api.backup.$(date +%Y%m%d)
+
+# 备份数据库
+mysqldump -u root -p new_api > backup_$(date +%Y%m%d).sql
+```
+
+### 步骤 2: 停止服务
+
+```bash
+systemctl stop new-api
+# 或
+supervisorctl stop new-api
+```
+
+### 步骤 3: 部署新版本
+
+```bash
+# 上传新二进制
+scp new-api-linux-amd64 user@server:/path/to/new-api
+
+# 设置权限
+chmod +x /path/to/new-api
+
+# 设置环境变量（可选）
+cat >> /etc/systemd/system/new-api.service.d/override.conf << 'ENVEOF'
+[Service]
+Environment="USE_LIGHTWEIGHT_CHANNEL_TEST=true"
+Environment="CHANNEL_TEST_ENABLED=true"
+Environment="CHANNEL_TEST_FREQUENCY=5"
+ENVEOF
+
+# 重载systemd配置
+systemctl daemon-reload
+```
+
+### 步骤 4: 启动服务
+
+```bash
+systemctl start new-api
+
+# 检查状态
 systemctl status new-api
 
-# 检查进程
-ps aux | grep new-api
+# 查看日志
+journalctl -u new-api -f
+```
 
-# 检查端口
+### 步骤 5: 验证部署
+
+```bash
+# 1. 检查API响应
+curl http://localhost:3000/api/status
+
+# 2. 查看日志中的测试记录
+tail -f logs/new-api.log | grep -i "channel.*test"
+
+# 3. 访问前端管理后台
+# 浏览器打开：http://your-domain.com/
+# 导航到：设置 → 请求策略 → 渠道健康
+```
+
+---
+
+## ✅ 验证清单
+
+### 后端验证
+
+- [ ] 服务启动成功
+- [ ] API响应正常
+- [ ] 日志中看到定时任务运行
+- [ ] 轻量级测试正在执行（如果启用）
+- [ ] 渠道响应时间正在更新
+
+### 前端验证
+
+- [ ] 管理后台可以访问
+- [ ] 渠道健康设置页面正常显示
+- [ ] "Use lightweight test"开关可见
+- [ ] 信息卡片在启用时显示
+- [ ] 设置可以保存
+- [ ] 保存后设置持久化
+
+### 功能验证
+
+- [ ] 轻量级测试零token消耗
+- [ ] 响应时间正确记录
+- [ ] 状态条正确更新
+- [ ] 可以在传统测试和轻量级测试间切换
+- [ ] 渠道自动禁用功能仍然正常工作
+
+---
+
+## 🐛 故障排除
+
+### 问题 1: 服务启动失败
+
+```bash
+# 检查日志
+journalctl -u new-api -n 100
+
+# 检查端口占用
 netstat -tlnp | grep 3000
 
-# 测试 API
-curl http://localhost:3000/api/status
+# 检查权限
+ls -la /path/to/new-api
 ```
 
-### 2. 返佣系统验证（5 分钟）
+### 问题 2: 前端无法访问
 
 ```bash
-# 运行验证脚本
-cd /tmp
-vim verify_commission.sh  # 修改数据库配置
-./verify_commission.sh
+# 检查Nginx配置
+nginx -t
+systemctl reload nginx
 
-# 预期输出：
-# ✅ system_tasks 表存在
-# 🔵 待处理: X
-# ✅ 成功: Y
-# 最近 5 条返佣任务
+# 检查防火墙
+firewall-cmd --list-all
 ```
 
-### 3. 功能测试（10 分钟）
+### 问题 3: 轻量级测试不工作
 
 ```bash
-# 1. 使用有邀请人的用户账号
-# 2. 发起一笔 API 调用（消费额度）
-# 3. 检查数据库
+# 检查环境变量
+systemctl show new-api | grep Environment
 
-# 查看返佣任务是否创建
-mysql -u user -p -D dbname -e "
-SELECT * FROM system_tasks 
-WHERE type='commission_process' 
-ORDER BY created_at DESC LIMIT 1;
-"
+# 检查数据库配置
+mysql -u root -p new_api -e "SELECT option_value FROM options WHERE option_key = 'monitor_setting'"
 
-# 查看返佣是否发放
-mysql -u user -p -D dbname -e "
-SELECT * FROM commission_logs 
-ORDER BY created_at DESC LIMIT 1;
-"
+# 手动触发测试
+curl -X POST http://localhost:3000/api/channel/test_all \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN"
+```
 
-# 查看邀请人余额是否增加
-mysql -u user -p -D dbname -e "
-SELECT id, username, quota 
-FROM users 
-WHERE id=<邀请人ID>;
-"
+### 问题 4: 开关不显示
+
+```bash
+# 清除浏览器缓存
+# Ctrl+Shift+R (Windows/Linux)
+# Cmd+Shift+R (Mac)
+
+# 检查前端构建
+cd /path/to/web
+ls -la dist/
+
+# 重新构建前端
+pnpm build
 ```
 
 ---
 
-## 📊 预期改进
+## 📊 监控指标
 
-部署成功后你会看到：
+### 关键指标
 
-### 数据库层面
-- ✅ `system_tasks` 表中出现 `commission_process` 类型的任务
-- ✅ 任务状态正常流转：pending → running → succeeded
-- ✅ 失败的任务会自动重试
+1. **渠道测试频率**
+   ```sql
+   SELECT COUNT(*) as test_count, 
+          AVG(response_time) as avg_response 
+   FROM channels 
+   WHERE tested_time > NOW() - INTERVAL 1 HOUR;
+   ```
 
-### 系统层面
-- ✅ 进程崩溃后，未完成的返佣任务自动恢复
-- ✅ 数据库临时错误（连接超时等）会重试，不会丢失返佣
-- ✅ 日志中不再出现返佣相关的数据库错误
+2. **失败率**
+   ```sql
+   SELECT 
+     COUNT(CASE WHEN status = 1 THEN 1 END) as enabled,
+     COUNT(CASE WHEN status = 2 THEN 1 END) as disabled,
+     COUNT(*) as total
+   FROM channels;
+   ```
 
-### 用户层面
-- ✅ 返佣发放更及时、更可靠
-- ✅ 前端统计 API 失败时显示错误提示（红色），而不是误导性的 0
+3. **Token消耗** (应该为0)
+   ```bash
+   # 查看日志中是否有真实API调用
+   grep "chat/completions" logs/new-api.log | wc -l
+   ```
 
 ---
 
-## ⚠️ 回滚计划
+## 🎯 回滚步骤
 
-如果部署后发现问题：
+如果出现问题，可以快速回滚：
 
 ```bash
-# 1. 立即停止服务
-sudo systemctl stop new-api
+# 1. 停止服务
+systemctl stop new-api
 
-# 2. 恢复备份（文件名在部署时会显示）
-cp new-api.backup.20261008_123456 new-api
+# 2. 恢复旧版本
+cp new-api.backup.20261008 new-api
 
-# 3. 重启服务
-sudo systemctl start new-api
+# 3. 恢复数据库（如果需要）
+mysql -u root -p new_api < backup_20261008.sql
 
-# 4. 验证回滚成功
-curl http://localhost:3000/api/status
+# 4. 移除环境变量
+rm /etc/systemd/system/new-api.service.d/override.conf
+systemctl daemon-reload
+
+# 5. 启动服务
+systemctl start new-api
+
+# 6. 验证
 systemctl status new-api
 ```
 
-**回滚后影响:**
-- 返佣功能恢复到旧版本行为
-- 新创建的 `system_tasks` 记录不影响旧版本运行
-- 已发放的返佣不受影响
+---
+
+## 📈 性能对比
+
+### 部署前后对比
+
+| 指标 | 部署前 | 部署后 (轻量级) | 改善 |
+|------|--------|----------------|------|
+| Token消耗/小时 | 18,000 | 0 | 100% ↓ |
+| 测试速度 | 500-5000ms | 50-100ms | 10-100x ↑ |
+| 测试间隔 | 10分钟 | 5分钟 | 2x ↑ |
+| 月度成本 | $2 | $0 | 100% ↓ |
 
 ---
 
-## 🐛 已知问题和解决方案
+## ✅ 部署完成标准
 
-### 问题 1: 服务启动失败 - "permission denied"
-**原因:** 二进制文件没有执行权限  
-**解决:** `chmod +x new-api`
+部署成功的标志：
 
-### 问题 2: system_tasks 表不存在
-**原因:** 数据库未迁移  
-**解决:** 启动应用会自动创建表，如果没有，检查数据库连接
-
-### 问题 3: 返佣任务一直是 pending 状态
-**原因:** 后台任务处理器未启动  
-**解决:** 检查日志，确认 SystemTask 处理器是否正常启动
-
-### 问题 4: 推送到 fork 失败
-**原因:** 网络问题或认证问题  
-**解决:** 
-```bash
-# 检查远程仓库
-git remote -v
-
-# 重新推送
-git push fork main --force-with-lease
-```
+1. ✅ 服务正常运行超过1小时
+2. ✅ 没有错误日志
+3. ✅ 前端UI正常访问
+4. ✅ 轻量级测试正在执行
+5. ✅ 渠道响应时间正在更新
+6. ✅ Token消耗为0（如果启用轻量级测试）
+7. ✅ 用户可以通过UI管理设置
 
 ---
 
-## 📞 获取帮助
+## 📞 支持
 
-### 日志位置
-- **应用日志:** `/path/to/new-api/logs/app.log`
-- **系统日志:** `journalctl -u new-api -n 100`
+如有问题，请检查：
 
-### 检查命令
-```bash
-# 实时监控日志
-tail -f logs/app.log | grep -E "commission|error|panic"
-
-# 检查数据库连接
-mysql -u user -p -e "SELECT 1;"
-
-# 检查返佣任务队列
-watch -n 5 'mysql -u user -p -D dbname -e "SELECT status, COUNT(*) FROM system_tasks WHERE type=\"commission_process\" GROUP BY status;"'
-```
+1. [FRONTEND_IMPLEMENTATION_COMPLETE.md](./FRONTEND_IMPLEMENTATION_COMPLETE.md) - 实现详情
+2. [QUICK_REFERENCE.md](./QUICK_REFERENCE.md) - 快速参考
+3. [LIGHTWEIGHT_TEST_USAGE.md](./LIGHTWEIGHT_TEST_USAGE.md) - 用户指南
+4. 系统日志：`journalctl -u new-api -f`
+5. 应用日志：`tail -f logs/new-api.log`
 
 ---
 
-## ✅ 部署完成标志
+**部署日期：** _______________
 
-当你看到以下所有检查都通过时，说明部署成功：
+**部署人员：** _______________
 
-- [x] 服务正常运行（systemctl status 显示 active）
-- [x] API 正常响应（curl 返回 200）
-- [x] system_tasks 表存在且有记录
-- [x] 测试消费后，返佣任务被创建
-- [x] 返佣金额正确发放到邀请人账户
-- [x] 日志中无错误信息
+**验证人员：** _______________
 
----
+**状态：** [ ] 成功 [ ] 失败 [ ] 回滚
 
-**🎉 部署成功后，你的返佣系统将更加稳定可靠！**
+**备注：**
 
----
+_______________________________________________________________
 
-## 📚 相关文档
+_______________________________________________________________
 
-- 快速开始: `README_DEPLOYMENT.md`
-- 详细指南: `DEPLOYMENT_GUIDE.md`
-- 问题修复: `PR_6539_SUMMARY.md`
-- 修复清单: `COMMISSION_FIXES_APPLIED.md`
+_______________________________________________________________

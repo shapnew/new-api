@@ -303,7 +303,14 @@ function KeysPage() {
   )
 }
 
-async function renderKeysPage(status = 1, overrides: Partial<ApiKey> = {}) {
+async function renderKeysPage(
+  status = 1,
+  overrides: Partial<ApiKey> = {},
+  // FoxAPI opens the keys page on tickets; the upstream cases below cover the
+  // table view, so they pick it the way a user would (it is remembered).
+  view: 'table' | 'card' = 'table'
+) {
+  localStorage.setItem('api-keys:view-mode', view)
   let currentKey = { ...key, status, ...overrides }
   vi.mocked(api.get).mockImplementation(async (url) => {
     if (url.startsWith('/api/token/')) {
@@ -405,7 +412,8 @@ it.each([
         status: nextStatus,
       })
     )
-    await screen.findByText(nextLabel)
+    // The FoxAPI toolbar also names every status in its tabs; read the row.
+    await within(screen.getByRole('table')).findByText(nextLabel)
     expect(post).not.toHaveBeenCalled()
   }
 )
@@ -415,8 +423,9 @@ it('keeps expired status when the server refuses reactivation', async () => {
   put.mockResolvedValue({ data: { success: false, message: 'Token expired' } })
   await userEvent.click(screen.getByRole('button', { name: 'Enable' }))
   await screen.findByText('Token expired')
-  expect(screen.getByText('Expired')).toBeInTheDocument()
-  expect(screen.queryByText('Enabled')).not.toBeInTheDocument()
+  const table = within(screen.getByRole('table'))
+  expect(table.getByText('Expired')).toBeInTheDocument()
+  expect(table.queryByText('Enabled')).not.toBeInTheDocument()
   expect(post).not.toHaveBeenCalled()
 })
 
@@ -524,4 +533,28 @@ it('keeps mobile quota readable and opens complete model and IP restrictions by 
   details = await screen.findByRole('dialog')
   expect(within(details).getByText('192.0.2.1')).toBeVisible()
   expect(within(details).getByText('2001:db8::1')).toBeVisible()
+})
+
+it('opens on key tickets that toggle status and copy the key like the table rows', async () => {
+  const { post, put } = await renderKeysPage(1, {}, 'card')
+  const ticket = screen.getByRole('article')
+  expect(within(ticket).getByText('production')).toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+  const user = userEvent.setup()
+  await user.click(within(ticket).getByRole('button', { name: 'Disable' }))
+  await waitFor(() =>
+    expect(put).toHaveBeenCalledWith('/api/token/?status_only=true', {
+      id: 7,
+      status: 2,
+    })
+  )
+
+  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  await user.click(within(ticket).getByRole('button', { name: 'Open menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Copy Key' }))
+  await waitFor(() => expect(post).toHaveBeenCalledWith('/api/token/7/key'))
+  await waitFor(() =>
+    expect(copy).toHaveBeenCalledWith('sk-fake-key-for-test-only')
+  )
 })

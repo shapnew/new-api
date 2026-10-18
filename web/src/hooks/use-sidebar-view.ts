@@ -21,7 +21,12 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { resolveSidebarView } from '@/components/layout/lib/sidebar-view-registry'
-import type { NavGroup, ResolvedSidebarView } from '@/components/layout/types'
+import type {
+  NavCollapsible,
+  NavGroup,
+  NavItem,
+  ResolvedSidebarView,
+} from '@/components/layout/types'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -30,6 +35,54 @@ import { useSidebarData } from './use-sidebar-data'
 
 /** Sentinel key used for the root navigation in animation `key=` props */
 const ROOT_VIEW_KEY = '__root'
+
+/**
+ * Apply role gates to the root navigation: the admin group needs an admin,
+ * and `requiredRole` hides entries — including ones folded inside a
+ * collapsible — for users below that role. Route guards still enforce access.
+ */
+export function filterRootNavGroups(
+  groups: NavGroup[],
+  role: number
+): NavGroup[] {
+  const isAdmin = role >= ROLE.ADMIN
+  const allowed = (item: { requiredRole?: number }) =>
+    item.requiredRole === undefined || role >= item.requiredRole
+  const filterItem = (item: NavItem): NavItem[] => {
+    if (!allowed(item)) return []
+    if (!('items' in item) || !item.items) return [item]
+    const subItems = item.items.filter(allowed)
+    if (subItems.length === 0) return []
+    if (subItems.length === item.items.length) return [item]
+    const narrowed: NavCollapsible = { ...item, items: subItems }
+    return [narrowed]
+  }
+  return groups
+    .filter((group) => (group.id === 'admin' ? isAdmin : true))
+    .map((group) => {
+      const items = group.items.flatMap(filterItem)
+      const unchanged =
+        items.length === group.items.length &&
+        items.every((item, index) => item === group.items[index])
+      return unchanged ? group : { ...group, items }
+    })
+}
+
+/**
+ * Root navigation as the current user sees it: role gates plus the
+ * admin × user `sidebar_modules` overlay. Shared by the sidebar and the
+ * console top bar so both agree on which entries exist.
+ */
+export function useRootNavGroups(): NavGroup[] {
+  const userRole = useAuthStore((s) => s.auth.user?.role)
+  const rootSidebarData = useSidebarData()
+  const configFilteredRoot = useSidebarConfig(rootSidebarData.navGroups)
+
+  return useMemo<NavGroup[]>(
+    () => filterRootNavGroups(configFilteredRoot, userRole ?? ROLE.GUEST),
+    [configFilteredRoot, userRole]
+  )
+}
 
 /**
  * Resolve the active sidebar view for the current location.
@@ -47,22 +100,7 @@ const ROOT_VIEW_KEY = '__root'
 export function useSidebarView(): ResolvedSidebarView {
   const { t } = useTranslation()
   const pathname = useLocation({ select: (l) => l.pathname })
-  const userRole = useAuthStore((s) => s.auth.user?.role)
-  const rootSidebarData = useSidebarData()
-  const configFilteredRoot = useSidebarConfig(rootSidebarData.navGroups)
-
-  const rootNavGroups = useMemo<NavGroup[]>(() => {
-    const role = userRole ?? ROLE.GUEST
-    const isAdmin = role >= ROLE.ADMIN
-    return configFilteredRoot
-      .filter((group) => (group.id === 'admin' ? isAdmin : true))
-      .map((group) => {
-        const items = group.items.filter(
-          (item) => item.requiredRole === undefined || role >= item.requiredRole
-        )
-        return items.length === group.items.length ? group : { ...group, items }
-      })
-  }, [configFilteredRoot, userRole])
+  const rootNavGroups = useRootNavGroups()
 
   const view = resolveSidebarView(pathname)
 

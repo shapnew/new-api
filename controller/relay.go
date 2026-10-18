@@ -37,6 +37,10 @@ func relayHandler(c *gin.Context, info *relaycommon.RelayInfo) *types.NewAPIErro
 	var err *types.NewAPIError
 	switch info.RelayMode {
 	case relayconstant.RelayModeImagesGenerations, relayconstant.RelayModeImagesEdits:
+		if info.RelayFormat == types.RelayFormatNovelAIImage {
+			err = relay.NovelAIImageHelper(c, info)
+			break
+		}
 		err = relay.ImageHelper(c, info)
 	case relayconstant.RelayModeAudioSpeech:
 		fallthrough
@@ -108,6 +112,15 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 					"type":  "error",
 					"error": newAPIError.ToClaudeError(),
 				})
+			case types.RelayFormatNovelAIImage:
+				// NovelAI clients parse a flat {"status", "message"} body, not
+				// the OpenAI error envelope.
+				// The message already carries the request id (set above) and is
+				// masked the same way as the OpenAI envelope.
+				c.JSON(newAPIError.StatusCode, gin.H{
+					"status":  newAPIError.StatusCode,
+					"message": newAPIError.ToOpenAIError().Message,
+				})
 			default:
 				c.JSON(newAPIError.StatusCode, gin.H{
 					"error": newAPIError.ToOpenAIError(),
@@ -142,9 +155,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	// empty; the audio adaptor performs the provider-specific validation.
 	if relayInfo.OriginModelName != "" && relayFormat != types.RelayFormatOpenAIAudio {
 		modelModality := common.GetModelModalityFromEndpoints(model.GetModelSupportEndpointTypes(relayInfo.OriginModelName), relayInfo.OriginModelName)
-		formatModality := constant.RelayFormatModality(string(relayFormat))
-		// 只拦截能明确判定为非 text-llm 的模型；默认回退 text-llm 的未登记模型不拦截
-		if modelModality != "" && modelModality != constant.ModalityTextLLM && modelModality != formatModality {
+		// 只拦截能明确判定为非 text-llm 的模型；默认回退 text-llm 的未登记模型不拦截。
+		// 通过聊天原生出图的模型（Banana）也接受聊天与 Gemini 原生格式。
+		if !common.ModelAcceptsRelayFormat(modelModality, string(relayFormat), relayInfo.OriginModelName) {
 			suggested := constant.SuggestedEndpoint(modelModality)
 			msg := fmt.Sprintf("模型 %s 属于 %s 类型,不能通过当前端点调用;请使用 %s",
 				relayInfo.OriginModelName, constant.ModalityLabel(modelModality), suggested)

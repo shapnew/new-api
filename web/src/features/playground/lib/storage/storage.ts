@@ -23,6 +23,8 @@ import type {
   Message,
   PlaygroundVideoTask,
 } from '../../types'
+import { saveChatImage } from '../chat-image-db'
+import { extractChatImages, hasChatImages } from '../message/chat-images'
 import {
   finalizeMessage,
   isAssistantMessagePending,
@@ -378,11 +380,35 @@ export function loadMessages(): Message[] | null {
 }
 
 /**
+ * Inline base64 images in replies go to IndexedDB; the stored reply keeps a
+ * short reference (localStorage holds a few MB at most).
+ */
+function moveChatImagesOut(message: Message): Message {
+  let changed = false
+  const versions = message.versions.map((version) => {
+    if (
+      typeof version.content !== 'string' ||
+      !hasChatImages(version.content)
+    ) {
+      return version
+    }
+    const { content, images } = extractChatImages(version.content)
+    if (images.length === 0) return version
+    for (const image of images) {
+      void saveChatImage(image.id, image.dataUrl)
+    }
+    changed = true
+    return { ...version, content }
+  })
+  return changed ? { ...message, versions } : message
+}
+
+/**
  * Save messages to localStorage
  */
 export function saveMessages(messages: Message[]): void {
   try {
-    const trimmed = trimMessages(messages)
+    const trimmed = trimMessages(messages).map(moveChatImagesOut)
     const parsed = messagesSchema.parse(trimmed) as Message[]
     writeStoredValue(STORAGE_KEYS.MESSAGES, parsed)
   } catch (error) {
@@ -391,16 +417,30 @@ export function saveMessages(messages: Message[]): void {
   }
 }
 
+/** Video task records are kept for 24 hours after submission. */
+export const VIDEO_TASK_TTL_MS = 24 * 60 * 60 * 1000
+
+/** Tasks submitted less than 24 hours ago. */
+export function freshVideoTasks<T extends { startMs: number }>(
+  tasks: readonly T[],
+  now: number = Date.now()
+): T[] {
+  return tasks.filter((task) => now - task.startMs < VIDEO_TASK_TTL_MS)
+}
+
 /**
  * Load video task metadata. Completed tasks are polled once after a reload so
  * the result URL is always read from the server instead of localStorage.
+ * Tasks older than 24 hours are dropped.
  */
 export function loadVideoTasks(): PlaygroundVideoTask[] {
   try {
     const saved = readStoredValue(STORAGE_KEYS.VIDEO_TASKS)
     if (!saved) return []
 
-    const parsed = videoTasksSchema.parse(unwrapStoredValue(saved))
+    const parsed = freshVideoTasks(
+      videoTasksSchema.parse(unwrapStoredValue(saved))
+    )
     return parsed.slice(0, MAX_STORED_VIDEO_TASKS).map((task) => ({
       ...task,
       status: task.status === 'succeeded' ? 'pending' : task.status,

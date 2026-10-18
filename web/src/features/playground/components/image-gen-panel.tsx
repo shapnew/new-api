@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 import {
@@ -22,10 +21,25 @@ import {
   type StructuredTemplate,
 } from '../hooks/use-image-history'
 import {
-  normalizeImageOutputs,
-  type ImageOutputItem,
-} from '../lib/image-output'
-import type { ModelOption } from '../types'
+  NOVELAI_IMAGE_SIZES,
+  imageModelFamily,
+  imageSizeTiers,
+  maxImagesPerRequest,
+  resolveImageSize,
+  type ImageSizeOption,
+} from '../lib/image-model-capabilities'
+import { orderTasksForDisplay } from '../lib/image-task-queue'
+import { pickModel } from '../lib/model-mode'
+import {
+  INTERRUPTED_TASK_MESSAGE,
+  MAX_CONCURRENT_IMAGE_TASKS,
+  NOT_SENT_TASK_MESSAGE,
+  NO_IMAGES_MESSAGE,
+  useImageGenerationStore,
+  type ImageTask,
+} from '../stores/image-generation-store'
+import type { GroupOption, ModelOption } from '../types'
+import { PanelGroupSelect } from './panel-group-select'
 
 function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -65,8 +79,7 @@ function stageLabel(elapsedMs: number, t: (k: string) => string): string {
 }
 
 // ─── 尺寸选项（借鉴 foxapi SIZE_MAP，按分辨率分三档） ───
-type SizeOption = { value: string; label: string; tier: string }
-const IMAGE_SIZES: SizeOption[] = [
+const IMAGE_SIZES: ImageSizeOption[] = [
   // 1K tier
   { value: '1024x1024', label: '1024×1024 (1:1)', tier: '1K' },
   { value: '1536x1024', label: '1536×1024 (3:2)', tier: '1K' },
@@ -100,27 +113,15 @@ type Props = {
   models: ModelOption[]
   priceBadge: string
   discountBadge?: string
-  onRecord?: (
-    record: Omit<ImageGenRecord, 'id' | 'timestamp'>
-  ) => ImageGenRecord
   records: ImageGenRecord[]
   onRemoveRecord?: (id: string) => void
   onModelSelect?: (model: string) => void
-}
-
-type ImageTask = {
-  id: string
-  model: string
-  prompt: string
-  size: string
-  quality: string
-  n: number
-  responseFormat: 'url' | 'b64_json'
-  status: 'generating' | 'done' | 'error'
-  images: { url: string }[]
-  errorMsg: string
-  startMs: number
-  elapsedMs: number
+  /** Selected first when the list offers it (e.g. "Try it" in the model square). */
+  preferredModel?: string
+  /** Playground group (shared with the chat tab); sent with every request. */
+  group?: string
+  groups?: GroupOption[]
+  onGroupChange?: (group: string) => void
 }
 
 function MetaStrip({
@@ -173,6 +174,17 @@ function CalibratedBar({
   )
 }
 
+const STORE_MESSAGES = new Set([
+  INTERRUPTED_TASK_MESSAGE,
+  NOT_SENT_TASK_MESSAGE,
+  NO_IMAGES_MESSAGE,
+])
+
+/** Fixed messages from the store translate; upstream errors show as-is. */
+function taskErrorText(message: string, t: (key: string) => string) {
+  return STORE_MESSAGES.has(message) ? t(message) : message
+}
+
 function TaskCard({
   task,
   onRemove,
@@ -190,7 +202,12 @@ function TaskCard({
   if (task.status === 'error') {
     return (
       <div className='border-destructive/30 rounded-lg border p-3'>
-        <div className='text-destructive text-sm'>{task.errorMsg}</div>
+        <p className='text-muted-foreground line-clamp-2 text-xs break-all'>
+          {task.prompt}
+        </p>
+        <div className='text-destructive mt-1 text-sm'>
+          {taskErrorText(task.errorMsg, t)}
+        </div>
         <MetaStrip
           size={task.size}
           quality={task.quality}
@@ -209,17 +226,39 @@ function TaskCard({
       </div>
     )
   }
+  if (task.status === 'queued') {
+    return (
+      <div className='flex items-center gap-2 rounded-lg border border-dashed px-3 py-1.5'>
+        <p className='min-w-0 flex-1 truncate text-sm'>{task.prompt}</p>
+        <span className='text-muted-foreground shrink-0 text-xs'>
+          {t('Queued')}
+        </span>
+        {onRemove && (
+          <Button
+            variant='ghost'
+            size='sm'
+            className='h-7 shrink-0 px-2 text-xs'
+            onClick={onRemove}
+          >
+            {t('Cancel')}
+          </Button>
+        )}
+      </div>
+    )
+  }
+  // The clock may lag one tick behind a task that has just been sent.
+  const elapsedMs = Math.max(0, now - task.startMs)
   return (
     <div className='rounded-lg border p-3'>
       <p className='line-clamp-2 text-sm break-all'>{task.prompt}</p>
       <div className='mt-2'>
-        <CalibratedBar elapsedMs={now - task.startMs} status={task.status} />
+        <CalibratedBar elapsedMs={elapsedMs} status={task.status} />
       </div>
       <MetaStrip
         size={task.size}
         quality={task.quality}
         responseFormat={task.responseFormat}
-        elapsedMs={now - task.startMs}
+        elapsedMs={elapsedMs}
       />
     </div>
   )
@@ -337,34 +376,58 @@ export function ImageGenPanel({
   models,
   priceBadge,
   discountBadge,
-  onRecord,
   records,
   onRemoveRecord,
   onModelSelect,
+  preferredModel,
+  group,
+  groups,
+  onGroupChange,
 }: Props) {
   const { t } = useTranslation()
-  const [selectedModel, setSelectedModel] = useState(models[0]?.value ?? '')
+  const [selectedModel, setSelectedModel] = useState(() =>
+    pickModel(models, preferredModel)
+  )
   // 通知父组件当前选中的模型（用于 priceBadge 计算）
   useEffect(() => {
     onModelSelect?.(selectedModel)
   }, [selectedModel, onModelSelect])
   useEffect(() => {
     if (!models.some((model) => model.value === selectedModel)) {
-      setSelectedModel(models[0]?.value ?? '')
+      setSelectedModel(pickModel(models, preferredModel))
     }
-  }, [models, selectedModel])
+  }, [models, selectedModel, preferredModel])
   const [prompt, setPrompt] = useState('')
-  const [size, setSize] = useState('1024x1024')
-  const [n, setN] = useState(1)
+  const [chosenSize, setSize] = useState('1024x1024')
+  const [chosenN, setN] = useState(1)
   const [quality, setQuality] = useState('low')
-  const [responseFormat, setResponseFormat] = useState<'url' | 'b64_json'>('url')
+  // NovelAI and Gemini native image models have their own size/count limits;
+  // the panel keeps the user's choice and derives what it can actually send.
+  const modelFamily = imageModelFamily(selectedModel)
+  const sizeOptions =
+    modelFamily === 'novelai' ? NOVELAI_IMAGE_SIZES : IMAGE_SIZES
+  const size = resolveImageSize(chosenSize, sizeOptions)
+  const maxN = maxImagesPerRequest(modelFamily)
+  const n = Math.min(chosenN, maxN)
+  const [responseFormat, setResponseFormat] = useState<'url' | 'b64_json'>(
+    'url'
+  )
   const [template, setTemplate] = useState<StructuredTemplate | null>(null)
   const [templateValues, setTemplateValues] = useState<Record<string, string>>(
     {}
   )
   const [userEditedPreview, setUserEditedPreview] = useState(false)
-  const [tasks, setTasks] = useState<ImageTask[]>([])
-  const [loading, setLoading] = useState(false)
+  const tasks = useImageGenerationStore((state) => state.tasks)
+  const startImageTask = useImageGenerationStore(
+    (state) => state.startImageTask
+  )
+  const removeTask = useImageGenerationStore((state) => state.removeTask)
+  const generatingCount = tasks.filter(
+    (task) => task.status === 'generating'
+  ).length
+  const queuedCount = tasks.filter((task) => task.status === 'queued').length
+  const orderedTasks = useMemo(() => orderTasksForDisplay(tasks), [tasks])
+  const atLimit = generatingCount + queuedCount >= MAX_CONCURRENT_IMAGE_TASKS
 
   // 参考图（用于 @N 引用）
   const [refImages, setRefImages] = useState<
@@ -418,87 +481,34 @@ export function ImageGenPanel({
     setUserEditedPreview(true)
   }, [])
 
-  const handleGenerate = useCallback(async () => {
+  const handleGenerate = useCallback(() => {
     if (!selectedModel || !effectivePrompt.trim()) return
-    setLoading(true)
-    const startMs = Date.now()
     const taskPrompt = refContext + effectivePrompt.trim()
-    const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    const task: ImageTask = {
-      id: taskId,
+    const body: Record<string, unknown> = {
+      model: selectedModel,
+      prompt: taskPrompt,
+      n,
+      size,
+      quality,
+      response_format: responseFormat,
+    }
+    if (refImages.length > 0) {
+      body.images = refImages.map((img) => ({ url: img.base64 }))
+    }
+    // Without a group the server uses the account's own group.
+    if (group) body.group = group
+    // The request runs in the shared store: it keeps going (and its result is
+    // saved) when the visitor switches tabs, and the button stays usable for
+    // the next image.
+    startImageTask({
       model: selectedModel,
       prompt: taskPrompt,
       size,
       quality,
       n,
       responseFormat,
-      status: 'generating',
-      images: [],
-      errorMsg: '',
-      startMs,
-      elapsedMs: 0,
-    }
-    setTasks((prev) => [task, ...prev])
-
-    try {
-      const body: Record<string, unknown> = {
-        model: selectedModel,
-        prompt: taskPrompt,
-        n,
-        size,
-        quality,
-        response_format: responseFormat,
-      }
-      if (refImages.length > 0) {
-        body.images = refImages.map((img) => ({ url: img.base64 }))
-      }
-      const res = await api.post<{ data?: ImageOutputItem[] }>(
-        '/pg/images/generations',
-        body
-      )
-      const images = normalizeImageOutputs(res.data?.data ?? [], responseFormat)
-      if (images.length === 0) {
-        throw new Error(t('The image service returned no images'))
-      }
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId
-            ? {
-                ...t,
-                status: 'done' as const,
-                images,
-                elapsedMs: Date.now() - startMs,
-              }
-            : t
-        )
-      )
-      onRecord?.({
-        model: selectedModel,
-        prompt: taskPrompt,
-        size,
-        quality,
-        n,
-        responseFormat,
-        images,
-        elapsedMs: Date.now() - startMs,
-        source: 'panel',
-      })
-    } catch (e) {
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId
-            ? {
-                ...t,
-                status: 'error' as const,
-                errorMsg: e instanceof Error ? e.message : String(e),
-                elapsedMs: Date.now() - startMs,
-              }
-            : t
-        )
-      )
-    } finally {
-      setLoading(false)
-    }
+      body,
+    })
   }, [
     selectedModel,
     effectivePrompt,
@@ -506,10 +516,10 @@ export function ImageGenPanel({
     size,
     quality,
     responseFormat,
-    onRecord,
     refImages,
     refContext,
-    t,
+    startImageTask,
+    group,
   ])
 
   return (
@@ -535,8 +545,23 @@ export function ImageGenPanel({
             ))}
           </SelectContent>
         </Select>
-        {priceBadge && <span className='bg-muted text-muted-foreground rounded-md px-2.5 py-1 text-xs'>{priceBadge}</span>}
-        {discountBadge && <span className='bg-green-500/10 text-green-700 dark:text-green-400 rounded-md px-2.5 py-1 text-xs'>{discountBadge}</span>}
+        {groups && onGroupChange && (
+          <PanelGroupSelect
+            groups={groups}
+            value={group ?? ''}
+            onChange={onGroupChange}
+          />
+        )}
+        {priceBadge && (
+          <span className='bg-muted text-muted-foreground rounded-md px-2.5 py-1 text-xs'>
+            {priceBadge}
+          </span>
+        )}
+        {discountBadge && (
+          <span className='rounded-md bg-green-500/10 px-2.5 py-1 text-xs text-green-700 dark:text-green-400'>
+            {discountBadge}
+          </span>
+        )}
       </div>
 
       {/* 模板 */}
@@ -659,35 +684,39 @@ export function ImageGenPanel({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(['1K', '2K', '4K'] as const).map((tier) => (
+              {imageSizeTiers(sizeOptions).map((tier) => (
                 <SelectGroup key={tier}>
                   <SelectLabel>{`${tier} ${t('tier')}`}</SelectLabel>
-                  {IMAGE_SIZES.filter((s) => s.tier === tier).map((s) => (
-                    <SelectItem key={s.value} value={s.value}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
+                  {sizeOptions
+                    .filter((s) => s.tier === tier)
+                    .map((s) => (
+                      <SelectItem key={s.value} value={s.value}>
+                        {s.label}
+                      </SelectItem>
+                    ))}
                 </SelectGroup>
               ))}
             </SelectContent>
           </Select>
         </div>
-        <div className='space-y-0.5'>
-          <div className='text-muted-foreground text-xs'>{t('Quality')}</div>
-          <Select
-            value={quality}
-            onValueChange={(v) => v !== null && setQuality(v)}
-          >
-            <SelectTrigger className='h-8 w-[100px] text-xs'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='low'>{t('Fast')}</SelectItem>
-              <SelectItem value='medium'>{t('Standard')}</SelectItem>
-              <SelectItem value='high'>{t('HD')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {modelFamily !== 'novelai' && (
+          <div className='space-y-0.5'>
+            <div className='text-muted-foreground text-xs'>{t('Quality')}</div>
+            <Select
+              value={quality}
+              onValueChange={(v) => v !== null && setQuality(v)}
+            >
+              <SelectTrigger className='h-8 w-[100px] text-xs'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='low'>{t('Fast')}</SelectItem>
+                <SelectItem value='medium'>{t('Standard')}</SelectItem>
+                <SelectItem value='high'>{t('HD')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         <div className='space-y-0.5'>
           <div className='text-muted-foreground text-xs'>{t('Format')}</div>
           <Select
@@ -715,7 +744,7 @@ export function ImageGenPanel({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {[1, 2, 3, 4].map((v) => (
+              {Array.from({ length: maxN }, (_, i) => i + 1).map((v) => (
                 <SelectItem key={v} value={String(v)}>
                   {v}
                 </SelectItem>
@@ -725,39 +754,58 @@ export function ImageGenPanel({
         </div>
       </div>
 
-      <Button
-        onClick={handleGenerate}
-        disabled={loading || !selectedModel || !effectivePrompt.trim()}
-        className='w-full'
-      >
-        {loading ? t('Generating...') : t('Generate')}
-      </Button>
+      <div className='space-y-1.5'>
+        <Button
+          onClick={handleGenerate}
+          disabled={atLimit || !selectedModel || !effectivePrompt.trim()}
+          className='w-full'
+        >
+          {t('Generate')}
+        </Button>
+        {generatingCount + queuedCount > 0 && (
+          <p className='text-muted-foreground text-center text-xs'>
+            {t('Generating: {{count}}', { count: generatingCount })}
+            {queuedCount > 0 &&
+              ` · ${t('In queue: {{count}}', { count: queuedCount })}`}
+          </p>
+        )}
+        {atLimit && (
+          <p className='text-muted-foreground text-center text-xs'>
+            {t('Up to {{count}} images can be generating or queued at once.', {
+              count: MAX_CONCURRENT_IMAGE_TASKS,
+            })}
+          </p>
+        )}
+      </div>
 
-      {/* 任务队列（generating + error） */}
-      {tasks.some((t) => t.status !== 'done') && (
+      {/* 任务队列（queued + generating + error） */}
+      {tasks.length > 0 && (
         <div className='space-y-2'>
           <div className='text-foreground/80 text-sm font-medium'>
             {t('Tasks')}
           </div>
-          {tasks
-            .filter((t) => t.status !== 'done')
-            .map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                onRemove={() =>
-                  setTasks((p) => p.filter((t) => t.id !== task.id))
-                }
-              />
-            ))}
+          {orderedTasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              onRemove={() => removeTask(task.id)}
+            />
+          ))}
         </div>
       )}
 
       {/* 历史结果网格（含刚完成的） */}
       {records.length > 0 && (
         <div className='space-y-2'>
-          <div className='text-foreground/80 text-sm font-semibold'>
-            {t('History')}
+          <div className='flex flex-wrap items-baseline justify-between gap-2'>
+            <div className='text-foreground/80 text-sm font-semibold'>
+              {t('History')}
+            </div>
+            <div className='text-muted-foreground text-xs'>
+              {t(
+                'Kept in this browser for 24 hours, then deleted automatically.'
+              )}
+            </div>
           </div>
           <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
             {records.map((rec) => (

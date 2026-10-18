@@ -29,6 +29,7 @@ import {
   loadMessages,
   type MessageStateUpdater,
 } from '../lib'
+import { pruneChatImages } from '../lib/chat-image-db'
 import type {
   Message,
   PlaygroundConfig,
@@ -83,6 +84,7 @@ export function usePlaygroundState() {
 
     window.setTimeout(() => {
       const loadedMessages = loadMessages() ?? []
+      void pruneChatImages()
       if (cancelled) {
         return
       }

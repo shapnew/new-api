@@ -13,6 +13,7 @@ type MonitorSetting struct {
 	AutoTestChannelMinutes float64 `json:"auto_test_channel_minutes"`
 	ChannelTestMode        string  `json:"channel_test_mode"`
 	ChannelTestConcurrency int     `json:"channel_test_concurrency"`
+	UseLightweightTest     bool    `json:"use_lightweight_test"` // 使用轻量级测试（零token消耗）
 }
 
 const (
@@ -31,6 +32,7 @@ var monitorSetting = MonitorSetting{
 	AutoTestChannelMinutes: 10,
 	ChannelTestMode:        ChannelTestModeScheduledAll,
 	ChannelTestConcurrency: DefaultChannelTestConcurrency,
+	UseLightweightTest:     false, // 默认使用真实调用测试
 }
 
 func init() {
@@ -51,6 +53,13 @@ func GetMonitorSetting() *MonitorSetting {
 		parsed, err := strconv.ParseBool(enabled)
 		if err == nil {
 			monitorSetting.AutoTestChannelEnabled = parsed
+		}
+	}
+	// 支持环境变量启用轻量级测试
+	if lightweight, ok := os.LookupEnv("USE_LIGHTWEIGHT_CHANNEL_TEST"); ok {
+		parsed, err := strconv.ParseBool(lightweight)
+		if err == nil {
+			monitorSetting.UseLightweightTest = parsed
 		}
 	}
 	switch monitorSetting.ChannelTestMode {

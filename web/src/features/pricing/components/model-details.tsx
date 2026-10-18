@@ -30,7 +30,7 @@ import {
   Sparkles,
   Timer,
 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -599,35 +599,43 @@ function ModelHeader(props: { model: PricingModel }) {
   const { t } = useTranslation()
   const model = props.model
   const modelIconKey = model.icon || model.vendor_icon
-  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 20) : null
+  const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 22) : null
   const description = model.description || model.vendor_description || null
 
   return (
     <header className='pb-4'>
-      <div className='flex items-center gap-2.5'>
-        {modelIcon}
-        <h1 className='font-mono text-xl font-bold tracking-tight sm:text-2xl'>
-          {model.model_name}
-        </h1>
-        <CopyButton
-          value={model.model_name || ''}
-          className='size-6'
-          iconClassName='size-3'
-          tooltip={t('Copy model name')}
-          successTooltip={t('Copied!')}
-          aria-label={t('Copy model name')}
-        />
-        <ProbeButton model={model.model_name} />
-      </div>
-      <div className='mt-1 flex flex-wrap items-center gap-1.5 text-xs'>
-        {model.vendor_name && (
-          <span className='text-muted-foreground'>{model.vendor_name}</span>
-        )}
-        <span className='text-muted-foreground/30'>·</span>
-        <ModelBillingModeBadge model={model} />
+      <div className='flex items-start gap-3'>
+        <span
+          aria-hidden
+          className='bg-fox-paper text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold'
+        >
+          {modelIcon || model.model_name?.charAt(0).toUpperCase()}
+        </span>
+        <div className='min-w-0 flex-1'>
+          <div className='flex min-w-0 items-center gap-2'>
+            <h1 className='min-w-0 truncate font-mono text-lg font-semibold tracking-tight sm:text-xl'>
+              {model.model_name}
+            </h1>
+            <CopyButton
+              value={model.model_name || ''}
+              className='size-6'
+              iconClassName='size-3'
+              tooltip={t('Copy model name')}
+              successTooltip={t('Copied!')}
+              aria-label={t('Copy model name')}
+            />
+            <ProbeButton model={model.model_name} />
+          </div>
+          <div className='mt-1 flex flex-wrap items-center gap-2 text-[12.5px]'>
+            {model.vendor_name && (
+              <span className='text-muted-foreground'>{model.vendor_name}</span>
+            )}
+            <ModelBillingModeBadge model={model} />
+          </div>
+        </div>
       </div>
       {description && (
-        <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
+        <p className='text-muted-foreground mt-3 text-sm leading-relaxed'>
           {description}
         </p>
       )}
@@ -1571,27 +1579,40 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
 export interface ModelDetailsDrawerProps extends ModelDetailsContentProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Optional sticky footer under the details, e.g. a "try it" action. */
+  footer?: React.ReactNode
 }
 
 export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
   const { t } = useTranslation()
-  const { open, onOpenChange, ...contentProps } = props
+  const { open, onOpenChange, footer, ...contentProps } = props
+  const bodyRef = useRef<HTMLDivElement>(null)
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side='right'
-        className={sideDrawerContentClassName(
-          'sm:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-5xl'
-        )}
+        className={sideDrawerContentClassName('sm:max-w-2xl xl:max-w-3xl')}
+        // Pointer opens focus the body so no button lights up its tooltip;
+        // keyboard opens keep the default first-tabbable focus.
+        initialFocus={(type) => (type === 'keyboard' ? true : bodyRef.current)}
       >
         <SheetHeader className='sr-only'>
           <SheetTitle>{props.model.model_name}</SheetTitle>
           <SheetDescription>{t('Model details')}</SheetDescription>
         </SheetHeader>
-        <div className='flex-1 overflow-y-auto px-4 pt-11 pb-5 sm:px-6 sm:pt-12 sm:pb-6'>
+        <div
+          ref={bodyRef}
+          tabIndex={-1}
+          className='flex-1 overflow-y-auto px-4 pt-11 pb-5 outline-none sm:px-6 sm:pt-12 sm:pb-6'
+        >
           <ModelDetailsContent {...contentProps} />
         </div>
+        {footer != null && (
+          <div className='bg-background shrink-0 border-t px-4 py-3 sm:px-6'>
+            {footer}
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   )

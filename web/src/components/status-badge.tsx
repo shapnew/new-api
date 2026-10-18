@@ -55,7 +55,8 @@ export const dotColorMap = {
   green: 'bg-success',
   grey: 'bg-neutral',
   indigo: 'bg-chart-1',
-  'light-blue': 'bg-info',
+  // FoxAPI: hashed badges (e.g. the 'default' group) stay off the blue info tone.
+  'light-blue': 'bg-fox-olive',
   'light-green': 'bg-emerald-400',
   lime: 'bg-chart-3',
   orange: 'bg-warning',
@@ -79,7 +80,7 @@ export const textColorMap = {
   green: 'text-success',
   grey: 'text-muted-foreground',
   indigo: 'text-chart-1',
-  'light-blue': 'text-info',
+  'light-blue': 'text-fox-olive-ink',
   'light-green': 'text-emerald-500 dark:text-emerald-300',
   lime: 'text-chart-3',
   orange: 'text-warning',
