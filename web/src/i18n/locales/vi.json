@@ -7292,6 +7292,9 @@
     "Last 24 hours, one bar per hour: customer calls, or scheduled checks when nobody called": "24 giờ qua, mỗi vạch một giờ: theo lệnh gọi của khách, không có thì theo kiểm tra định kỳ",
     "Receiving image...": "Đang nhận hình ảnh…",
     "Loading image...": "Đang tải hình ảnh…",
-    "Image expired (images in chat are kept for 24 hours)": "Hình ảnh đã hết hạn (hình ảnh trong trò chuyện được lưu 24 giờ)"
+    "Image expired (images in chat are kept for 24 hours)": "Hình ảnh đã hết hạn (hình ảnh trong trò chuyện được lưu 24 giờ)",
+    "Gemini image models choose the size themselves; write the aspect ratio in the prompt if you need one, e.g. 16:9": "Mô hình ảnh Gemini tự chọn kích thước; nếu cần tỷ lệ cụ thể, hãy ghi trong mô tả, ví dụ 16:9",
+    "Change strength": "Mức độ thay đổi",
+    "NovelAI uses only the first reference image and crops it to the selected size; a higher change strength moves further from it": "NovelAI chỉ dùng ảnh tham chiếu đầu tiên và cắt giữa theo kích thước đã chọn; mức độ thay đổi càng cao, kết quả càng khác ảnh gốc"
   }
 }

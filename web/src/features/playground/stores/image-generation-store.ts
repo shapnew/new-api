@@ -31,9 +31,9 @@ import {
   type StoredImage,
 } from '../lib/image-history-db'
 import {
-  normalizeImageOutputs,
-  type ImageOutputItem,
-} from '../lib/image-output'
+  imagesFromResponse,
+  type PreparedImageRequest,
+} from '../lib/image-request'
 import {
   MAX_ACTIVE_IMAGE_TASKS,
   NOVELAI_IMAGE_REQUEST_LIMIT,
@@ -82,8 +82,8 @@ export type StartImageTaskInput = Omit<
   ImageTask,
   'id' | 'status' | 'errorMsg' | 'startMs' | 'queuedAt'
 > & {
-  /** The /pg/images/generations request body. */
-  body: Record<string, unknown>
+  /** The request for the endpoint the model family uses (see image-request). */
+  request: PreparedImageRequest
 }
 
 /** Images one visitor can have generating or queued at once. */
@@ -113,8 +113,8 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** Request bodies of queued tasks; kept out of state and storage (reference images can be large). */
-const pendingBodies = new Map<string, Record<string, unknown>>()
+/** Requests of queued tasks; kept out of state and storage (reference images can be large). */
+const pendingRequests = new Map<string, PreparedImageRequest>()
 
 /** Object URLs created for each record, revoked when the record goes away. */
 const objectUrls = new Map<string, string[]>()
@@ -286,19 +286,20 @@ export const useImageGenerationStore = create<ImageGenerationState>()((
   }
 
   const send = (task: ImageTask) => {
-    const body = pendingBodies.get(task.id)
-    pendingBodies.delete(task.id)
-    if (!body) {
+    const request = pendingRequests.get(task.id)
+    pendingRequests.delete(task.id)
+    if (!request) {
       finish(task.id, null)
       return
     }
     const startMs = Date.now()
     finish(task.id, { status: 'generating', startMs })
     void api
-      .post<{ data?: ImageOutputItem[] }>('/pg/images/generations', body)
+      .post<unknown>(request.path, request.body)
       .then((response) => {
-        const images = normalizeImageOutputs(
-          response.data?.data ?? [],
+        const images = imagesFromResponse(
+          request.route,
+          response.data,
           task.responseFormat
         )
         if (images.length === 0) {
@@ -432,7 +433,7 @@ export const useImageGenerationStore = create<ImageGenerationState>()((
         queuedAt: now,
         startMs: now,
       }
-      pendingBodies.set(task.id, input.body)
+      pendingRequests.set(task.id, input.request)
       updateTasks((tasks) => [task, ...tasks])
       pump()
       return true
@@ -440,7 +441,7 @@ export const useImageGenerationStore = create<ImageGenerationState>()((
 
     removeTask: (id) => {
       // A queued task is cancelled before it was sent: nothing is charged.
-      pendingBodies.delete(id)
+      pendingRequests.delete(id)
       updateTasks((tasks) => tasks.filter((task) => task.id !== id))
     },
 

@@ -45,13 +45,13 @@ export function isImageGenerationModel(
 
 /**
  * Image models that also answer in chat (Gemini "Nano Banana":
- * gemini-*-image*, nano-banana*); the same rule as the server's
+ * gemini-*-image*, *nano-banana*); the same rule as the server's
  * IsChatNativeImageModel. A vendor prefix such as "google/" is ignored.
  */
 export function isChatNativeImageModel(name: string): boolean {
   const lower = name.trim().toLowerCase()
   const base = lower.slice(lower.lastIndexOf('/') + 1)
-  if (base.startsWith('nano-banana')) return true
+  if (base.includes('nano-banana')) return true
   return base.startsWith('gemini-') && base.includes('-image')
 }
 

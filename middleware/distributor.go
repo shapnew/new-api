@@ -131,13 +131,16 @@ func Distribute() func(c *gin.Context) {
 }
 
 // playgroundRequestSelectsGroup reports whether a playground request carries
-// the group chosen in the playground ("group" in its JSON body): chat, image
-// generation and video submission. Video status polling has no body.
+// the group chosen in the playground ("group" in its JSON or multipart body):
+// chat, image generation and editing, and video submission. Video status
+// polling has no body.
 func playgroundRequestSelectsGroup(method string, path string) bool {
 	switch {
 	case strings.HasPrefix(path, "/pg/chat/completions"):
 		return true
 	case strings.HasPrefix(path, "/pg/images/generations"):
+		return true
+	case strings.HasPrefix(path, "/pg/images/edits"):
 		return true
 	case method == http.MethodPost && strings.TrimSuffix(path, "/") == "/pg/videos":
 		return true
@@ -486,7 +489,7 @@ func getModelRequest(c *gin.Context) (*ModelRequest, bool, error) {
 	}
 	if strings.HasPrefix(c.Request.URL.Path, "/v1/images/generations") {
 		modelRequest.Model = common.GetStringIfEmpty(modelRequest.Model, "dall-e")
-	} else if strings.HasPrefix(c.Request.URL.Path, "/v1/images/edits") {
+	} else if strings.HasPrefix(c.Request.URL.Path, "/v1/images/edits") || strings.HasPrefix(c.Request.URL.Path, "/pg/images/edits") {
 		//modelRequest.Model = common.GetStringIfEmpty(c.PostForm("model"), "gpt-image-1")
 		contentType := c.ContentType()
 		if slices.Contains([]string{gin.MIMEPOSTForm, gin.MIMEMultipartPOSTForm}, contentType) {

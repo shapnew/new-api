@@ -7,7 +7,7 @@ import (
 )
 
 // IsChatNativeImageModel reports whether an image model draws through chat:
-// Gemini's native image models ("Nano Banana": gemini-*-image*, nano-banana*)
+// Gemini's native image models ("Nano Banana": gemini-*-image*, *nano-banana*)
 // answer a chat (or Gemini generateContent) request with the picture in the
 // reply. A vendor prefix such as "google/" is ignored.
 func IsChatNativeImageModel(modelName string) bool {
@@ -15,7 +15,7 @@ func IsChatNativeImageModel(modelName string) bool {
 	if index := strings.LastIndex(lower, "/"); index >= 0 {
 		lower = lower[index+1:]
 	}
-	if strings.HasPrefix(lower, "nano-banana") {
+	if strings.Contains(lower, "nano-banana") {
 		return true
 	}
 	return strings.HasPrefix(lower, "gemini-") && strings.Contains(lower, "-image")

@@ -69,9 +69,13 @@ func SetRelayRouter(router *gin.Engine) {
 	{
 		// Route-only probe: local channel lookup, no upstream request and no charge.
 		playgroundRouter.POST("/models/probe", controller.ProbeRouteLayer)
+		// Same-origin download of generated media; registered before Distribute
+		// because it needs no channel.
+		playgroundRouter.GET("/media/download", controller.PlaygroundMediaDownload)
 		playgroundRouter.Use(middleware.Distribute())
 		playgroundRouter.POST("/chat/completions", controller.Playground)
 		playgroundRouter.POST("/images/generations", controller.PlaygroundImage)
+		playgroundRouter.POST("/images/edits", controller.PlaygroundImage)
 		playgroundRouter.POST("/videos", controller.PlaygroundVideo)
 		playgroundRouter.GET("/videos/:task_id", controller.PlaygroundVideoFetch)
 	}

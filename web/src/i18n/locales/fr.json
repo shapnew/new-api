@@ -7292,6 +7292,9 @@
     "Last 24 hours, one bar per hour: customer calls, or scheduled checks when nobody called": "Dernières 24 heures, une barre par heure : appels des clients, ou vérifications planifiées sans appel",
     "Receiving image...": "Réception de l'image…",
     "Loading image...": "Chargement de l'image…",
-    "Image expired (images in chat are kept for 24 hours)": "Image expirée (les images du chat sont conservées 24 heures)"
+    "Image expired (images in chat are kept for 24 hours)": "Image expirée (les images du chat sont conservées 24 heures)",
+    "Gemini image models choose the size themselves; write the aspect ratio in the prompt if you need one, e.g. 16:9": "Les modèles d'image Gemini choisissent eux-mêmes la taille ; indiquez le format dans la description si besoin, par ex. 16:9",
+    "Change strength": "Force du changement",
+    "NovelAI uses only the first reference image and crops it to the selected size; a higher change strength moves further from it": "NovelAI n'utilise que la première image de référence et la recadre au centre à la taille choisie ; plus la force est élevée, plus le résultat s'en éloigne"
   }
 }

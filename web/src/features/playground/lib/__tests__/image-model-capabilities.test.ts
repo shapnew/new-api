@@ -14,6 +14,7 @@ describe('imageModelFamily', () => {
     expect(imageModelFamily('nai-diffusion-4-5-full')).toBe('novelai')
     expect(imageModelFamily('gemini-2.5-flash-image')).toBe('gemini-native')
     expect(imageModelFamily('gemini-3-pro-image-preview')).toBe('gemini-native')
+    expect(imageModelFamily('gemini-nano-banana-2.1')).toBe('gemini-native')
     expect(imageModelFamily('nano-banana-pro-preview')).toBe('gemini-native')
     expect(imageModelFamily('gpt-image-1')).toBe('generic')
     expect(imageModelFamily('gemini-2.5-flash')).toBe('generic')

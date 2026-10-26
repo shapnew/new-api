@@ -28,6 +28,12 @@ import {
   resolveImageSize,
   type ImageSizeOption,
 } from '../lib/image-model-capabilities'
+import {
+  DEFAULT_NOVELAI_STRENGTH,
+  NOVELAI_STRENGTHS,
+  buildImageRequest,
+} from '../lib/image-request'
+import { downloadMedia } from '../lib/media-download'
 import { orderTasksForDisplay } from '../lib/image-task-queue'
 import { pickModel } from '../lib/model-mode'
 import {
@@ -303,10 +309,10 @@ function ResultCard({
             className='h-7 px-2 text-xs'
             onClick={() =>
               record.images.forEach((img, i) => {
-                const a = document.createElement('a')
-                a.href = img.url
-                a.download = `${record.model}_${record.prompt.slice(0, 30).replaceAll(/[^a-zA-Z0-9]/g, '_')}_${i + 1}.png`
-                a.click()
+                void downloadMedia(
+                  img.url,
+                  `${record.model}_${record.prompt.slice(0, 30).replaceAll(/[^a-zA-Z0-9]/g, '_')}_${i + 1}.png`
+                )
               })
             }
           >
@@ -401,6 +407,7 @@ export function ImageGenPanel({
   const [chosenSize, setSize] = useState('1024x1024')
   const [chosenN, setN] = useState(1)
   const [quality, setQuality] = useState('low')
+  const [strength, setStrength] = useState<number>(DEFAULT_NOVELAI_STRENGTH)
   // NovelAI and Gemini native image models have their own size/count limits;
   // the panel keeps the user's choice and derives what it can actually send.
   const modelFamily = imageModelFamily(selectedModel)
@@ -408,6 +415,8 @@ export function ImageGenPanel({
     modelFamily === 'novelai' ? NOVELAI_IMAGE_SIZES : IMAGE_SIZES
   const size = resolveImageSize(chosenSize, sizeOptions)
   const maxN = maxImagesPerRequest(modelFamily)
+  // Gemini / Banana draw through chat: the model picks the size and quality.
+  const drawsInChat = modelFamily === 'gemini-native'
   const n = Math.min(chosenN, maxN)
   const [responseFormat, setResponseFormat] = useState<'url' | 'b64_json'>(
     'url'
@@ -434,6 +443,9 @@ export function ImageGenPanel({
     { name: string; base64: string }[]
   >([])
   const refInputRef = useRef<HTMLInputElement>(null)
+
+  // NovelAI image-to-image: one reference, fitted to the size by the server.
+  const novelaiReference = modelFamily === 'novelai' && refImages.length > 0
 
   const handleRefUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])]
@@ -483,31 +495,36 @@ export function ImageGenPanel({
 
   const handleGenerate = useCallback(() => {
     if (!selectedModel || !effectivePrompt.trim()) return
-    const taskPrompt = refContext + effectivePrompt.trim()
-    const body: Record<string, unknown> = {
+    // NovelAI prompts are tags: the reference list would end up in the image.
+    const taskPrompt =
+      (modelFamily === 'novelai' ? '' : refContext) + effectivePrompt.trim()
+    // The endpoint and format follow the model family (lib/image-request).
+    // Without a group the server uses the account's own group.
+    const request = buildImageRequest({
       model: selectedModel,
       prompt: taskPrompt,
       n,
       size,
       quality,
-      response_format: responseFormat,
-    }
-    if (refImages.length > 0) {
-      body.images = refImages.map((img) => ({ url: img.base64 }))
-    }
-    // Without a group the server uses the account's own group.
-    if (group) body.group = group
+      responseFormat,
+      references: refImages.map((img) => ({
+        name: img.name,
+        dataUrl: img.base64,
+      })),
+      group,
+      strength,
+    })
     // The request runs in the shared store: it keeps going (and its result is
     // saved) when the visitor switches tabs, and the button stays usable for
     // the next image.
     startImageTask({
       model: selectedModel,
       prompt: taskPrompt,
-      size,
-      quality,
+      size: drawsInChat ? '' : size,
+      quality: drawsInChat ? '' : quality,
       n,
       responseFormat,
-      body,
+      request,
     })
   }, [
     selectedModel,
@@ -520,6 +537,9 @@ export function ImageGenPanel({
     refContext,
     startImageTask,
     group,
+    drawsInChat,
+    modelFamily,
+    strength,
   ])
 
   return (
@@ -664,6 +684,13 @@ export function ImageGenPanel({
             ))}
           </div>
         )}
+        {novelaiReference && (
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'NovelAI uses only the first reference image and crops it to the selected size; a higher change strength moves further from it'
+            )}
+          </p>
+        )}
       </div>
 
       {!template && (
@@ -677,29 +704,40 @@ export function ImageGenPanel({
 
       {/* 参数 */}
       <div className='flex flex-wrap gap-3'>
-        <div className='space-y-0.5'>
-          <div className='text-muted-foreground text-xs'>{t('Size')}</div>
-          <Select value={size} onValueChange={(v) => v !== null && setSize(v)}>
-            <SelectTrigger className='h-8 w-[200px] text-xs'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {imageSizeTiers(sizeOptions).map((tier) => (
-                <SelectGroup key={tier}>
-                  <SelectLabel>{`${tier} ${t('tier')}`}</SelectLabel>
-                  {sizeOptions
-                    .filter((s) => s.tier === tier)
-                    .map((s) => (
-                      <SelectItem key={s.value} value={s.value}>
-                        {s.label}
-                      </SelectItem>
-                    ))}
-                </SelectGroup>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {modelFamily !== 'novelai' && (
+        {drawsInChat ? (
+          <p className='text-muted-foreground max-w-[420px] self-end text-xs'>
+            {t(
+              'Gemini image models choose the size themselves; write the aspect ratio in the prompt if you need one, e.g. 16:9'
+            )}
+          </p>
+        ) : (
+          <div className='space-y-0.5'>
+            <div className='text-muted-foreground text-xs'>{t('Size')}</div>
+            <Select
+              value={size}
+              onValueChange={(v) => v !== null && setSize(v)}
+            >
+              <SelectTrigger className='h-8 w-[200px] text-xs'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {imageSizeTiers(sizeOptions).map((tier) => (
+                  <SelectGroup key={tier}>
+                    <SelectLabel>{`${tier} ${t('tier')}`}</SelectLabel>
+                    {sizeOptions
+                      .filter((s) => s.tier === tier)
+                      .map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {modelFamily === 'generic' && (
           <div className='space-y-0.5'>
             <div className='text-muted-foreground text-xs'>{t('Quality')}</div>
             <Select
@@ -713,6 +751,28 @@ export function ImageGenPanel({
                 <SelectItem value='low'>{t('Fast')}</SelectItem>
                 <SelectItem value='medium'>{t('Standard')}</SelectItem>
                 <SelectItem value='high'>{t('HD')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {novelaiReference && (
+          <div className='space-y-0.5'>
+            <div className='text-muted-foreground text-xs'>
+              {t('Change strength')}
+            </div>
+            <Select
+              value={String(strength)}
+              onValueChange={(v) => v !== null && setStrength(Number(v))}
+            >
+              <SelectTrigger className='h-8 w-[90px] text-xs'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {NOVELAI_STRENGTHS.map((value) => (
+                  <SelectItem key={value} value={String(value)}>
+                    {value}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

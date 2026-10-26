@@ -110,6 +110,7 @@ describe('isChatNativeImageModel', () => {
       'nano-banana-pro',
       'google/gemini-3.1-flash-image',
       'Nano-Banana',
+      'gemini-nano-banana-2.1',
     ]) {
       expect(isChatNativeImageModel(name)).toBe(true)
     }

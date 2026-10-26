@@ -7292,6 +7292,9 @@
     "Last 24 hours, one bar per hour: customer calls, or scheduled checks when nobody called": "近 24 小時，每格一小時：有使用者呼叫依呼叫結果，無呼叫依定時檢測",
     "Receiving image...": "正在接收圖片…",
     "Loading image...": "正在載入圖片…",
-    "Image expired (images in chat are kept for 24 hours)": "圖片已過期（聊天中的圖片只保存 24 小時）"
+    "Image expired (images in chat are kept for 24 hours)": "圖片已過期（聊天中的圖片只保存 24 小時）",
+    "Gemini image models choose the size themselves; write the aspect ratio in the prompt if you need one, e.g. 16:9": "Gemini 生圖模型由模型自行決定尺寸；需要特定比例請寫在描述裡，例如 16:9",
+    "Change strength": "變化程度",
+    "NovelAI uses only the first reference image and crops it to the selected size; a higher change strength moves further from it": "NovelAI 只使用第 1 張參考圖，並按所選尺寸置中裁切；變化程度越大，與參考圖差異越大"
   }
 }

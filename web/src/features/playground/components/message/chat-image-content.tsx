@@ -24,6 +24,7 @@ import { Response } from '@/components/ai-elements/response'
 import { Shimmer } from '@/components/ai-elements/shimmer'
 
 import { loadChatImage } from '../../lib/chat-image-db'
+import { downloadMedia } from '../../lib/media-download'
 import {
   CHAT_IMAGE_REF_PREFIX,
   splitChatImages,
@@ -133,6 +134,10 @@ function ChatImage({ alt, src }: { alt: string; src: string }) {
         className='text-muted-foreground hover:text-foreground self-start text-xs underline-offset-4 hover:underline'
         download={`image-${Date.now()}.png`}
         href={state.url}
+        onClick={(event) => {
+          event.preventDefault()
+          void downloadMedia(state.url, `image-${Date.now()}.png`)
+        }}
       >
         {t('Download')}
       </a>

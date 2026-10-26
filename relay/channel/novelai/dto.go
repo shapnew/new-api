@@ -48,12 +48,17 @@ type NovelAIImageParameters struct {
 	V4Prompt            *V4Prompt         `json:"v4_prompt,omitempty"`
 	V4NegativePrompt    *V4NegativePrompt `json:"v4_negative_prompt,omitempty"`
 	CharacterPrompts    json.RawMessage   `json:"characterPrompts,omitempty"`
+	// Image-to-image (action "img2img"): the reference as bare base64 (no
+	// data: prefix), at exactly width×height, plus how far to move from it.
+	Image    string   `json:"image,omitempty"`
+	Strength float64  `json:"strength,omitempty"`
+	Noise    *float64 `json:"noise,omitempty"`
 }
 
 // NovelAIImageRequest 表示完整的图像生成请求
 type NovelAIImageRequest struct {
-	Input      string                  `json:"input"`
-	Model      string                  `json:"model"`
-	Action     string                  `json:"action,omitempty"`
+	Input      string                 `json:"input"`
+	Model      string                 `json:"model"`
+	Action     string                 `json:"action,omitempty"`
 	Parameters NovelAIImageParameters `json:"parameters"`
 }

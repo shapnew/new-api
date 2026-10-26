@@ -23,7 +23,11 @@ const input = (prompt: string, model = 'gpt-image-1'): StartImageTaskInput => ({
   quality: 'low',
   n: 1,
   responseFormat: 'b64_json',
-  body: { model, prompt },
+  request: {
+    route: 'generations',
+    path: '/pg/images/generations',
+    body: { model, prompt },
+  },
 })
 
 function deferred<T>() {
@@ -181,5 +185,64 @@ describe('image generation store', () => {
       waiting: NOT_SENT_TASK_MESSAGE,
     })
     expect(statuses()).toEqual(['error', 'error', 'error'])
+  })
+
+  it('posts each request to its own endpoint', async () => {
+    post.mockResolvedValue({ data: { data: [{ b64_json: 'aW1hZ2U=' }] } })
+    const form = new FormData()
+    form.append('model', 'gpt-image-2.5')
+    state().startImageTask({
+      ...input('with a reference'),
+      request: { route: 'edits', path: '/pg/images/edits', body: form },
+    })
+    await vi.waitFor(() => expect(state().records).toHaveLength(1))
+    expect(post).toHaveBeenCalledWith('/pg/images/edits', form)
+  })
+
+  it('reads the picture out of a chat reply', async () => {
+    post.mockResolvedValue({
+      data: {
+        choices: [
+          {
+            message: {
+              role: 'assistant',
+              content: '![image](data:image/jpeg;base64,/9j/4AAQ)',
+            },
+          },
+        ],
+      },
+    })
+    state().startImageTask({
+      ...input('banana', 'gemini-2.5-flash-image'),
+      request: {
+        route: 'chat',
+        path: '/pg/chat/completions',
+        body: { model: 'gemini-2.5-flash-image' },
+      },
+    })
+    await vi.waitFor(() => expect(state().records).toHaveLength(1))
+    expect(post.mock.calls[0][0]).toBe('/pg/chat/completions')
+    expect(state().records[0].images).toEqual([
+      { url: 'data:image/jpeg;base64,/9j/4AAQ' },
+    ])
+  })
+
+  it('shows the model reply when it answered with text only', async () => {
+    post.mockResolvedValue({
+      data: {
+        choices: [{ message: { content: 'I cannot draw that.' } }],
+      },
+    })
+    state().startImageTask({
+      ...input('refused', 'gemini-2.5-flash-image'),
+      request: {
+        route: 'chat',
+        path: '/pg/chat/completions',
+        body: {},
+      },
+    })
+    await vi.waitFor(() => expect(state().tasks[0]?.status).toBe('error'))
+    expect(state().tasks[0].errorMsg).toBe('I cannot draw that.')
+    expect(state().records).toHaveLength(0)
   })
 })

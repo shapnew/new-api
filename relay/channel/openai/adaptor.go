@@ -543,6 +543,11 @@ func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInf
 				if key == "model" {
 					continue
 				}
+				// The playground's group selector is read by the distributor;
+				// it is not an upstream parameter.
+				if key == "group" && info.IsPlayground {
+					continue
+				}
 				for _, value := range values {
 					writer.WriteField(key, value)
 				}

@@ -7292,6 +7292,9 @@
     "Last 24 hours, one bar per hour: customer calls, or scheduled checks when nobody called": "過去 24 時間（1 本 = 1 時間）：呼び出しがあればその結果、なければ定期チェック",
     "Receiving image...": "画像を受信中…",
     "Loading image...": "画像を読み込み中…",
-    "Image expired (images in chat are kept for 24 hours)": "画像の保存期限が切れました（チャット内の画像は 24 時間保存されます）"
+    "Image expired (images in chat are kept for 24 hours)": "画像の保存期限が切れました（チャット内の画像は 24 時間保存されます）",
+    "Gemini image models choose the size themselves; write the aspect ratio in the prompt if you need one, e.g. 16:9": "Gemini の画像モデルはサイズを自動で決めます。比率を指定したい場合はプロンプトに書いてください（例：16:9）",
+    "Change strength": "変化の強さ",
+    "NovelAI uses only the first reference image and crops it to the selected size; a higher change strength moves further from it": "NovelAI は 1 枚目の参考画像のみを使い、選択したサイズに中央で切り抜きます。変化の強さが大きいほど参考画像から離れます"
   }
 }

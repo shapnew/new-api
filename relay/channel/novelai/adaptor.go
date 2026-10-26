@@ -197,6 +197,11 @@ func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInf
 		applyV4Parameters(&novelReq.Parameters, request.Prompt, negativePrompt)
 	}
 
+	// A reference image turns the request into image-to-image (img2img).
+	if err := applyImg2Img(novelReq, request); err != nil {
+		return nil, err
+	}
+
 	return novelReq, nil
 }
 

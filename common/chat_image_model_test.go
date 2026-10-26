@@ -7,7 +7,7 @@ import (
 )
 
 func TestIsChatNativeImageModel(t *testing.T) {
-	yes := []string{"gemini-2.5-flash-image", "gemini-3-pro-image-preview", "Gemini-3.1-Flash-Image", "nano-banana", "nano-banana-pro", "google/gemini-2.5-flash-image", " nano-banana-2 "}
+	yes := []string{"gemini-2.5-flash-image", "gemini-3-pro-image-preview", "Gemini-3.1-Flash-Image", "nano-banana", "nano-banana-pro", "google/gemini-2.5-flash-image", " nano-banana-2 ", "gemini-nano-banana-2.1"}
 	no := []string{"gpt-image-1", "imagen-4.0-generate-001", "gemini-2.5-pro", "dall-e-3", "qwen-image", "flux-1", "nai-diffusion-4-5-full", "banana", "my-gemini-3-pro-image"}
 	for _, name := range yes {
 		if !IsChatNativeImageModel(name) {

@@ -5,7 +5,7 @@
  * - NovelAI (`nai-diffusion-*`) only renders edges that are multiples of 64
  *   within a 1536×2048 pixel budget, so it gets NovelAI's own presets.
  * - Gemini native image models ("Nano Banana": `gemini-*-image*`,
- *   `nano-banana-*`) return one image per request, so the count is fixed at 1.
+ *   `*nano-banana*`) return one image per request, so the count is fixed at 1.
  */
 
 export type ImageSizeOption = { value: string; label: string; tier: string }
@@ -35,7 +35,7 @@ const DEFAULT_MAX_IMAGES = 4
 export function imageModelFamily(model: string): ImageModelFamily {
   const name = model.toLowerCase()
   if (name.startsWith('nai-diffusion')) return 'novelai'
-  if (name.startsWith('nano-banana')) return 'gemini-native'
+  if (name.includes('nano-banana')) return 'gemini-native'
   if (name.startsWith('gemini-') && name.includes('-image')) {
     return 'gemini-native'
   }

@@ -50,3 +50,6 @@ new-api-custom
 foxapi-docs-site/
 go.work
 go.work.sum
+
+/output/
+/main

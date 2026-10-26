@@ -27,6 +27,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 import { freshVideoTasks, loadVideoTasks, saveVideoTasks } from '../lib'
+import { downloadMedia } from '../lib/media-download'
 import { pickModel } from '../lib/model-mode'
 import { isMissingVideoTaskError } from '../lib/video-task-error'
 import type {
@@ -855,10 +856,10 @@ function VideoTaskCard({
   const elapsed = now - task.startMs
   const handleDownload = () => {
     if (!task.videoUrl) return
-    const a = document.createElement('a')
-    a.href = task.videoUrl
-    a.download = `${task.model}_${task.prompt.slice(0, 20)}_${Date.now()}.mp4`
-    a.click()
+    void downloadMedia(
+      task.videoUrl,
+      `${task.model}_${task.prompt.slice(0, 20)}_${Date.now()}.mp4`
+    )
   }
 
   return (
