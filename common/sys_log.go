@@ -2,6 +2,7 @@ package common
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"sync"
@@ -14,6 +15,28 @@ import (
 // during log file rotation. Acquire RLock when reading/writing through the writers,
 // acquire Lock when swapping writers and closing old files.
 var LogWriterMu sync.RWMutex
+
+// LogWriter and ErrorLogWriter write to gin.DefaultWriter and
+// gin.DefaultErrorWriter as they are at write time. Middleware that keeps its
+// writer from startup, such as the gin access logger and panic recovery, must
+// use them: log rotation swaps the gin writers and closes the old log file.
+var (
+	LogWriter      io.Writer = currentLogWriter{}
+	ErrorLogWriter io.Writer = currentLogWriter{errorStream: true}
+)
+
+type currentLogWriter struct {
+	errorStream bool
+}
+
+func (w currentLogWriter) Write(p []byte) (int, error) {
+	LogWriterMu.RLock()
+	defer LogWriterMu.RUnlock()
+	if w.errorStream {
+		return gin.DefaultErrorWriter.Write(p)
+	}
+	return gin.DefaultWriter.Write(p)
+}
 
 func SysLog(s string) {
 	t := time.Now()
@@ -60,9 +83,9 @@ func LogStartupSuccess(startTime time.Time, host, port string) {
 	fmt.Fprintf(gin.DefaultWriter, "\n")
 
 	if ip := net.ParseIP(host); host != "" && !ip.IsUnspecified() {
-		label := LogText("Network:")
+		label := "Network:"
 		if ip.IsLoopback() {
-			label = LogText("Local:")
+			label = "Local:"
 		}
 		fmt.Fprintf(gin.DefaultWriter, "  ➜  \033[1m%-8s\033[0m http://%s/\n", label, net.JoinHostPort(host, port))
 		fmt.Fprintf(gin.DefaultWriter, "\n")
