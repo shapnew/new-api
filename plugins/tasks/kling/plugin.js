@@ -32,16 +32,16 @@ export const meta = {
   protocols: [{ name: "openai_responses", supports: ["stream", "sync", "background"] }, "openai_video"],
   // Kling's own paths; the gateway also serves each under /kling.
   routes: [
-    { method: "POST", path: "/v1/videos/text2video", type: "submit", action: "text_to_video", decode: "decodeSubmit", render: "taskCreated" },
-    { method: "POST", path: "/v1/videos/image2video", type: "submit", action: "image_to_video", decode: "decodeSubmit", render: "taskCreated" },
-    { method: "GET", path: "/v1/videos/text2video/:task_id", type: "query", render: "taskStatus" },
-    { method: "GET", path: "/v1/videos/image2video/:task_id", type: "query", render: "taskStatus" },
+    { method: "POST", path: "/kling/v1/videos/text2video", type: "submit", action: "text_to_video", decode: "decodeSubmit", render: "taskCreated" },
+    { method: "POST", path: "/kling/v1/videos/image2video", type: "submit", action: "image_to_video", decode: "decodeSubmit", render: "taskCreated" },
+    { method: "GET", path: "/kling/v1/videos/text2video/:task_id", type: "query", render: "taskStatus" },
+    { method: "GET", path: "/kling/v1/videos/image2video/:task_id", type: "query", render: "taskStatus" },
     // Kling 4.0 takes the model in the path and answers its tasks at
     // GET /tasks?task_ids=.
-    { method: "POST", path: "/text-to-video/kling-4.0", type: "submit", action: "text_to_video", decode: "kling4TextToVideo", render: "kling4Created" },
-    { method: "POST", path: "/image-to-video/kling-4.0", type: "submit", action: "image_to_video", decode: "kling4ImageToVideo", render: "kling4Created" },
-    { method: "POST", path: "/omni-video/kling-4.0", type: "submit", action: "reference_to_video", decode: "kling4OmniVideo", render: "kling4Created" },
-    { method: "GET", path: "/tasks/:task_ids", type: "query", taskIdParam: "task_ids", render: "kling4Tasks" },
+    { method: "POST", path: "/kling/text-to-video/kling-4.0", type: "submit", action: "text_to_video", decode: "kling4TextToVideo", render: "kling4Created" },
+    { method: "POST", path: "/kling/image-to-video/kling-4.0", type: "submit", action: "image_to_video", decode: "kling4ImageToVideo", render: "kling4Created" },
+    { method: "POST", path: "/kling/omni-video/kling-4.0", type: "submit", action: "reference_to_video", decode: "kling4OmniVideo", render: "kling4Created" },
+    { method: "GET", path: "/kling/tasks/:task_ids", type: "query", taskIdParam: "task_ids", render: "kling4Tasks" },
   ],
 };
 
