@@ -147,6 +147,11 @@ const BILLING_SECTIONS = [
           EpayKey: settings.EpayKey,
           XunhuAppId: settings.XunhuAppId,
           XunhuAppSecret: settings.XunhuAppSecret,
+          EpaySignType: settings['payment_setting.epay_sign_type'],
+          EpayMerchantPrivateKey:
+            settings['payment_setting.epay_merchant_private_key'],
+          EpayPlatformPublicKey:
+            settings['payment_setting.epay_platform_public_key'],
           Price: settings.Price,
           MinTopUp: settings.MinTopUp,
           CustomCallbackAddress: settings.CustomCallbackAddress,
