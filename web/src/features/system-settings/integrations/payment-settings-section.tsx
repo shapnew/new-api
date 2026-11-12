@@ -55,7 +55,6 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { getPaymentErrorTranslation } from '@/features/wallet/lib/payment'
 import { handleServerError } from '@/lib/handle-server-error'
 import { cn } from '@/lib/utils'
 
@@ -113,8 +112,8 @@ const paymentSchema = z.object({
   }, 'Provide a valid callback URL starting with http:// or https://'),
   EpayId: z.string(),
   EpayKey: z.string(),
-  XunhuAppId: z.string(),
-  XunhuAppSecret: z.string(),
+  XunhuAppId: z.string().default(''),
+  XunhuAppSecret: z.string().default(''),
   EpaySignType: z.string(),
   EpayMerchantPrivateKey: z.string(),
   EpayPlatformPublicKey: z.string(),
@@ -437,8 +436,8 @@ export function PaymentSettingsSection({
       PayAddress: removeTrailingSlash(values.PayAddress),
       EpayId: values.EpayId.trim(),
       EpayKey: values.EpayKey.trim(),
-      XunhuAppId: values.XunhuAppId.trim(),
-      XunhuAppSecret: values.XunhuAppSecret.trim(),
+      XunhuAppId: values.XunhuAppId?.trim() ?? '',
+      XunhuAppSecret: values.XunhuAppSecret?.trim() ?? '',
       EpaySignType: values.EpaySignType,
       EpayMerchantPrivateKey: values.EpayMerchantPrivateKey.trim(),
       EpayPlatformPublicKey: values.EpayPlatformPublicKey.trim(),
@@ -484,8 +483,8 @@ export function PaymentSettingsSection({
       PayAddress: removeTrailingSlash(initialRef.current.PayAddress),
       EpayId: initialRef.current.EpayId.trim(),
       EpayKey: initialRef.current.EpayKey.trim(),
-      XunhuAppId: initialRef.current.XunhuAppId.trim(),
-      XunhuAppSecret: initialRef.current.XunhuAppSecret.trim(),
+      XunhuAppId: initialRef.current.XunhuAppId?.trim() ?? '',
+      XunhuAppSecret: initialRef.current.XunhuAppSecret?.trim() ?? '',
       EpaySignType: initialRef.current.EpaySignType,
       EpayMerchantPrivateKey: initialRef.current.EpayMerchantPrivateKey.trim(),
       EpayPlatformPublicKey: initialRef.current.EpayPlatformPublicKey.trim(),
@@ -550,8 +549,13 @@ export function PaymentSettingsSection({
       updates.push({ key: 'XunhuAppId', value: sanitized.XunhuAppId })
     }
 
-    if (sanitized.XunhuAppSecret && sanitized.XunhuAppSecret !== initial.XunhuAppSecret) {
+    if (
+      sanitized.XunhuAppSecret &&
+      sanitized.XunhuAppSecret !== initial.XunhuAppSecret
+    ) {
       updates.push({ key: 'XunhuAppSecret', value: sanitized.XunhuAppSecret })
+    }
+
     // Keys go first: the server only accepts RSA once both saved keys work.
     if (
       sanitized.EpayMerchantPrivateKey &&
@@ -1402,7 +1406,9 @@ export function PaymentSettingsSection({
             <TabsContent value='xunhu' className={paymentTabContentClassName}>
               <div className='space-y-4'>
                 <div>
-                  <h3 className='text-lg font-medium'>{t('WeChat Pay (Xunhu)')}</h3>
+                  <h3 className='text-lg font-medium'>
+                    {t('WeChat Pay (Xunhu)')}
+                  </h3>
                   <p className='text-muted-foreground text-sm'>
                     {t('Configuration for Xunhu WeChat payment integration')}
                   </p>
