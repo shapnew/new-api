@@ -34,6 +34,8 @@ const defaults: PaymentValues = {
   PayAddress: 'https://pay.example.com',
   EpayId: '1001',
   EpayKey: '',
+  XunhuAppId: '',
+  XunhuAppSecret: '',
   EpaySignType: 'MD5',
   EpayMerchantPrivateKey: '',
   EpayPlatformPublicKey: '',
