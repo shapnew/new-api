@@ -10,7 +10,7 @@ export const meta = {
   version: "1.2.0",
   author: { name: "QuantumNous" },
   channelTypes: [50],
-  models: ["kling-v2-5-turbo", "kling-v2-6", "kling-v3", "kling-4.0"],
+  models: ["kling-v1", "kling-v1-6", "kling-v2-master", "kling-v2-5-turbo", "kling-v2-6", "kling-v3", "kling-4.0"],
   fetchMode: "per_task",
   upstreams: ["vendor", "new_api"],
   usageSchema: {
@@ -52,6 +52,9 @@ export const meta = {
 // durations itself and reports the units it deducted as final_unit_deduction,
 // which settles the task.
 const KLING_MODELS = {
+  "kling-v1": { units: { std: 0.2, pro: 0.7 } },
+  "kling-v1-6": { units: { std: 0.4, pro: 0.7 } },
+  "kling-v2-master": { units: { pro: 2.0 } },
   "kling-v2-5-turbo": { units: { std: 0.3, pro: 0.5 } },
   "kling-v2-6": { units: { std: 0.3, pro: 0.5 }, soundUnits: { pro: 1.0 }, voiceUnits: { pro: 1.2 } },
   "kling-v3": { units: { std: 0.6, pro: 0.8, "4k": 3.0 }, soundUnits: { std: 0.9, pro: 1.2, "4k": 3.0 } },
