@@ -7,10 +7,10 @@ export const meta = {
     en: "Kuaishou Kling video generation (text-to-video and image-to-video)",
     zh: "快手可灵视频生成（文生视频、图生视频）",
   },
-  version: "1.2.0",
+  version: "1.2.1",
   author: { name: "QuantumNous" },
   channelTypes: [50],
-  models: ["kling-v1", "kling-v1-6", "kling-v2-master", "kling-v2-5-turbo", "kling-v2-6", "kling-v3", "kling-4.0"],
+  models: ["kling-v2-5-turbo", "kling-v2-6", "kling-v3", "kling-4.0"],
   fetchMode: "per_task",
   upstreams: ["vendor", "new_api"],
   usageSchema: {
@@ -32,16 +32,16 @@ export const meta = {
   protocols: [{ name: "openai_responses", supports: ["stream", "sync", "background"] }, "openai_video"],
   // Kling's own paths; the gateway also serves each under /kling.
   routes: [
-    { method: "POST", path: "/kling/v1/videos/text2video", type: "submit", action: "text_to_video", decode: "decodeSubmit", render: "taskCreated" },
-    { method: "POST", path: "/kling/v1/videos/image2video", type: "submit", action: "image_to_video", decode: "decodeSubmit", render: "taskCreated" },
-    { method: "GET", path: "/kling/v1/videos/text2video/:task_id", type: "query", render: "taskStatus" },
-    { method: "GET", path: "/kling/v1/videos/image2video/:task_id", type: "query", render: "taskStatus" },
+    { method: "POST", path: "/v1/videos/text2video", type: "submit", action: "text_to_video", decode: "decodeSubmit", render: "taskCreated" },
+    { method: "POST", path: "/v1/videos/image2video", type: "submit", action: "image_to_video", decode: "decodeSubmit", render: "taskCreated" },
+    { method: "GET", path: "/v1/videos/text2video/:task_id", type: "query", render: "taskStatus" },
+    { method: "GET", path: "/v1/videos/image2video/:task_id", type: "query", render: "taskStatus" },
     // Kling 4.0 takes the model in the path and answers its tasks at
     // GET /tasks?task_ids=.
-    { method: "POST", path: "/kling/text-to-video/kling-4.0", type: "submit", action: "text_to_video", decode: "kling4TextToVideo", render: "kling4Created" },
-    { method: "POST", path: "/kling/image-to-video/kling-4.0", type: "submit", action: "image_to_video", decode: "kling4ImageToVideo", render: "kling4Created" },
-    { method: "POST", path: "/kling/omni-video/kling-4.0", type: "submit", action: "reference_to_video", decode: "kling4OmniVideo", render: "kling4Created" },
-    { method: "GET", path: "/kling/tasks/:task_ids", type: "query", taskIdParam: "task_ids", render: "kling4Tasks" },
+    { method: "POST", path: "/text-to-video/kling-4.0", type: "submit", action: "text_to_video", decode: "kling4TextToVideo", render: "kling4Created" },
+    { method: "POST", path: "/image-to-video/kling-4.0", type: "submit", action: "image_to_video", decode: "kling4ImageToVideo", render: "kling4Created" },
+    { method: "POST", path: "/omni-video/kling-4.0", type: "submit", action: "reference_to_video", decode: "kling4OmniVideo", render: "kling4Created" },
+    { method: "GET", path: "/tasks", type: "query", taskIdParam: "task_ids", render: "kling4Tasks" },
   ],
 };
 
@@ -52,9 +52,6 @@ export const meta = {
 // durations itself and reports the units it deducted as final_unit_deduction,
 // which settles the task.
 const KLING_MODELS = {
-  "kling-v1": { units: { std: 0.2, pro: 0.7 } },
-  "kling-v1-6": { units: { std: 0.4, pro: 0.7 } },
-  "kling-v2-master": { units: { pro: 2.0 } },
   "kling-v2-5-turbo": { units: { std: 0.3, pro: 0.5 } },
   "kling-v2-6": { units: { std: 0.3, pro: 0.5 }, soundUnits: { pro: 1.0 }, voiceUnits: { pro: 1.2 } },
   "kling-v3": { units: { std: 0.6, pro: 0.8, "4k": 3.0 }, soundUnits: { std: 0.9, pro: 1.2, "4k": 3.0 } },
@@ -88,7 +85,7 @@ const KLING4_ACTIONS = { "text-to-video": "text_to_video", "image-to-video": "im
 // kling-v3, then of Kling 4.0. The host protocols send the one nearest the
 // request's size; without a size Kling uses its default, 16:9.
 const KLING_ASPECT_RATIOS = ["16:9", "9:16", "1:1"];
-const KLING4_ASPECT_RATIOS = ["16:9", "9:16", "1:1", "21:9"];
+const KLING4_ASPECT_RATIOS = ["16:9", "9:16", "1:1", "21:9", "4:3", "3:4"];
 
 // Kling's numeric error codes for the statuses the gateway answers with
 // (kling.ai/document-api/api/get-started/error-codes).

@@ -112,8 +112,8 @@ func IsOpenAITextModel(modelName string) bool {
 func IsVideoModel(modelName string) bool {
 	modelName = strings.ToLower(modelName)
 	for _, m := range VideoModels {
-		if strings.HasPrefix(m, "prefix:") {
-			if strings.HasPrefix(modelName, strings.TrimPrefix(m, "prefix:")) {
+		if prefix, ok := strings.CutPrefix(m, "prefix:"); ok {
+			if strings.HasPrefix(modelName, prefix) {
 				return true
 			}
 		} else if strings.Contains(modelName, m) {

@@ -198,20 +198,20 @@ func ApplyUserRatioOverride(setting relaydto.UserSetting, modelName string, grou
 // candidates were resolved and which one won. Used by pricing API and
 // debugging without duplicating the resolution logic.
 type UserRatioOverrideResult struct {
-	GroupRatio    float64
-	DirectRatio   *float64 // nil when no personal override matched
-	TierRatio     *float64 // nil when no tier override matched
+	GroupRatio     float64
+	DirectRatio    *float64 // nil when no personal override matched
+	TierRatio      *float64 // nil when no tier override matched
 	EffectiveRatio float64
-	DirectPattern string // matched model pattern for D (empty if none)
-	TierPattern   string // matched model pattern for T (empty if none)
-	TierName      string // assigned tier name (empty if none)
+	DirectPattern  string // matched model pattern for D (empty if none)
+	TierPattern    string // matched model pattern for T (empty if none)
+	TierName       string // assigned tier name (empty if none)
 }
 
 // ResolveUserRatio computes structured ratio resolution for a model. It does
 // not mutate any shared state and is safe for concurrent use.
 func ResolveUserRatio(setting relaydto.UserSetting, modelName string, groupRatio float64) UserRatioOverrideResult {
 	result := UserRatioOverrideResult{
-		GroupRatio:    groupRatio,
+		GroupRatio:     groupRatio,
 		EffectiveRatio: groupRatio,
 	}
 

@@ -100,13 +100,7 @@ func TestKlingResponsesProtocol(t *testing.T) {
 					assert.Equal(t, http.StatusBadRequest, taskErr.StatusCode)
 					err = taskErr.Error
 				}
-				if tc.name == "metadata duration behind valid seconds" {
-					// The host rejects the oversized usage fact before the plugin can
-					// report its own duration message.
-					assert.ErrorContains(t, err, "host limit")
-				} else {
-					assert.ErrorContains(t, err, "duration must be a positive integer of at most 3600")
-				}
+				assert.ErrorContains(t, err, "duration must be a positive integer of at most 3600")
 			})
 		}
 
@@ -476,6 +470,8 @@ func TestKling4(t *testing.T) {
 			{"1792x1024", "", map[string]any{"resolution": "1080p", "aspect_ratio": "16:9", "duration": float64(5)}},
 			{"1024x1792", "", map[string]any{"resolution": "1080p", "aspect_ratio": "9:16", "duration": float64(5)}},
 			{"2560x1080", "", map[string]any{"resolution": "1080p", "aspect_ratio": "21:9", "duration": float64(5)}},
+			{"1440x1080", "", map[string]any{"resolution": "1080p", "aspect_ratio": "4:3", "duration": float64(5)}},
+			{"1080x1440", "", map[string]any{"resolution": "1080p", "aspect_ratio": "3:4", "duration": float64(5)}},
 			{"720x1280", "https://cdn.example/a.png", map[string]any{"resolution": "720p", "duration": float64(5)}},
 		} {
 			body := map[string]any{"model": "kling-4.0", "prompt": "a cat", "size": tc.size, "seconds": 5}

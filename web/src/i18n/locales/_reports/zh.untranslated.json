@@ -1,4 +1,12 @@
 {
+  "And {{count}} more models": "Và {{count}} mô hình khác",
+  "Announcement #{{index}} content cannot exceed 500 characters": "Nội dung của thông báo #{{index}} không được vượt quá 500 ký tự",
+  "Announcement #{{index}} has an invalid publish date format": "Thông báo #{{index}} có định dạng ngày đăng không hợp lệ",
+  "Announcement #{{index}} has an invalid type value": "Thông báo #{{index}} có giá trị loại không hợp lệ",
+  "Announcement #{{index}} is missing the content field": "Thông báo #{{index}} thiếu trường nội dung",
+  "Announcement #{{index}} is missing the publish date field": "Thông báo #{{index}} thiếu trường ngày đăng",
+  "Announcement #{{index}} note cannot exceed 100 characters": "Ghi chú của thông báo #{{index}} không được vượt quá 100 ký tự",
+  "Announcement #{{index}} publish date cannot be empty": "Ngày đăng của thông báo #{{index}} không được để trống",
   "Doubao": "Doubao",
   "Responses WebSocket": "Responses WebSocket",
   "SGLang": "SGLang"

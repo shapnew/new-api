@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	TextEmbeddingEndpoint      = "/v1/embeddings/text_embeddings"
+	TextEmbeddingEndpoint       = "/v1/embeddings/text_embeddings"
 	MultimodalEmbeddingEndpoint = "/v1/embeddings/multimodal_embeddings"
 )
 
@@ -61,10 +61,10 @@ type dashscopeEmbedding struct {
 
 // openaiEmbeddingResponse mirrors the OpenAI embedding response for conversion.
 type openaiEmbeddingResponse struct {
-	Object string                    `json:"object"`
-	Data   []openaiEmbeddingItem     `json:"data"`
-	Model  string                    `json:"model"`
-	Usage  openaiUsage               `json:"usage"`
+	Object string                `json:"object"`
+	Data   []openaiEmbeddingItem `json:"data"`
+	Model  string                `json:"model"`
+	Usage  openaiUsage           `json:"usage"`
 }
 
 type openaiEmbeddingItem struct {
@@ -101,12 +101,14 @@ func stripModelPrefix(model string) string {
 // All inputs are converted to Dashscope's "contents" format.
 //
 // Text input:
-//   OpenAI:    {"model":"text-embedding-v4", "input":"hello"}
-//   Dashscope: {"model":"text-embedding-v4", "input":{"contents":[{"text":"hello"}]}}
+//
+//	OpenAI:    {"model":"text-embedding-v4", "input":"hello"}
+//	Dashscope: {"model":"text-embedding-v4", "input":{"contents":[{"text":"hello"}]}}
 //
 // Multimodal input:
-//   OpenAI:    {"model":"qwen3-vl", "input":[{"text":"hello"}, {"image":"url"}]}
-//   Dashscope: {"model":"qwen3-vl", "input":{"contents":[{"text":"hello"}, {"image":"url"}]}}
+//
+//	OpenAI:    {"model":"qwen3-vl", "input":[{"text":"hello"}, {"image":"url"}]}
+//	Dashscope: {"model":"qwen3-vl", "input":{"contents":[{"text":"hello"}, {"image":"url"}]}}
 func ConvertRequest(body []byte) ([]byte, string, error) {
 	var raw struct {
 		Model string `json:"model"`
@@ -164,8 +166,8 @@ func ConvertRequest(body []byte) ([]byte, string, error) {
 		if hasObjects || isMultimodal {
 			// Multimodal: use contents format
 			req := dashscopeMultimodalRequest{
-				Model: model,
-				Input: dashscopeMultimodalInput{Contents: input},
+				Model:      model,
+				Input:      dashscopeMultimodalInput{Contents: input},
 				Parameters: &dashscopeMultimodalParameter{EnableFusion: true},
 			}
 			out, err := common.Marshal(req)

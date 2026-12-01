@@ -118,7 +118,7 @@ export function QuickTopup(props: QuickTopupProps) {
                 })}
                 {preset.discount !== undefined && preset.discount < 1 && (
                   <span className='bg-fox-olive-soft text-fox-olive-ink absolute -top-2 -right-1 rounded-full px-1.5 text-[10.5px] leading-4'>
-                    {getDiscountLabel(preset.discount)}
+                    {getDiscountLabel(preset.discount, t)}
                   </span>
                 )}
               </ToggleGroupItem>

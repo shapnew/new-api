@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { CommandMenu } from '@/components/command-menu'
 import { FoxAppHeader } from '@/components/fox/fox-app-header'
 import { FoxAppSidebar } from '@/components/fox/fox-app-sidebar'
 import { MobileTabBar } from '@/components/fox/mobile-tab-bar'
@@ -27,6 +28,7 @@ import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
@@ -38,6 +40,9 @@ type AuthenticatedLayoutProps = {
  */
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
+  const signedIn = useAuthStore((s) => !!s.auth.user)
+  // Unmount pages on sign-out, otherwise their queries refetch and toast "Session expired!" / "invalid access token"
+  if (!signedIn) return null
 
   return (
     <LayoutProvider>
@@ -69,6 +74,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
           <MobileTabBar />
           <QQSupportGroup />
         </SidebarProvider>
+        <CommandMenu />
       </SearchProvider>
     </LayoutProvider>
   )

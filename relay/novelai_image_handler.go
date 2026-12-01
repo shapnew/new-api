@@ -175,12 +175,12 @@ func settleNovelAIImageBilling(c *gin.Context, info *relaycommon.RelayInfo, payl
 		CompletionTokens: payload.ImageCount(),
 		TotalTokens:      1,
 	}
-	logContent := []string{
-		"NovelAI 原生协议",
-		fmt.Sprintf("模型 %s", info.OriginModelName),
-		fmt.Sprintf("步数 %d", parameters.Steps),
-		fmt.Sprintf("尺寸 %dx%d", parameters.Width, parameters.Height),
-		fmt.Sprintf("生成数量 %d", payload.ImageCount()),
+	logContent := []*common.Message{
+		common.NewMessage("NovelAI native protocol"),
+		common.NewMessage("Model {{model}}", map[string]any{"model": info.OriginModelName}),
+		common.NewMessage("Steps {{steps}}", map[string]any{"steps": parameters.Steps}),
+		common.NewMessage("Size {{width}}x{{height}}", map[string]any{"width": parameters.Width, "height": parameters.Height}),
+		common.NewMessage("Images {{count}}", map[string]any{"count": payload.ImageCount()}),
 	}
 	service.PostTextConsumeQuota(c, info, usage, logContent)
 }

@@ -156,7 +156,7 @@ func TestCommissionOptionRegistration(t *testing.T) {
 func TestCommissionOptionValues(t *testing.T) {
 	// 验证默认值是否正确注册
 	expectedDefaults := map[string]string{
-		"CommissionEnabled":              strconv.FormatBool(common.CommissionEnabled),
+		"CommissionEnabled":               strconv.FormatBool(common.CommissionEnabled),
 		"CommissionRealTimeSettleEnabled": strconv.FormatBool(common.CommissionRealTimeSettle),
 		"CommissionAntiSpamEnabled":       strconv.FormatBool(common.AntiSpamEnabled),
 		"CommissionMaxDailyInvites":       strconv.Itoa(common.MaxDailyInvites),

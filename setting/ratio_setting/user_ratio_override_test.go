@@ -55,8 +55,8 @@ func TestApplyUserRatioOverride(t *testing.T) {
 					Models: map[string]float64{"gpt-4o-mini": 0.9},
 				},
 			},
-			modelName:    "gpt-4o-mini",
-			groupRatio:   0.5,
+			modelName:  "gpt-4o-mini",
+			groupRatio: 0.5,
 			// L1: gpt-* = 0.9, D: gpt-4o-mini = 0.9, G = 0.5
 			// min(0.5, 0.9, 0.9) = 0.5, NOT 0.5*0.9=0.45
 			expectedRate: 0.5,

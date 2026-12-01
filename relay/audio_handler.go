@@ -105,7 +105,7 @@ func AudioHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *type
 		return types.NewError(fmt.Errorf("unexpected audio usage type: %T", usage), types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
 	}
 	if audioUsage.CompletionTokenDetails.AudioTokens > 0 || audioUsage.PromptTokensDetails.AudioTokens > 0 {
-		service.PostAudioConsumeQuota(c, info, audioUsage, "")
+		service.PostAudioConsumeQuota(c, info, audioUsage, nil)
 	} else {
 		service.PostTextConsumeQuota(c, info, audioUsage, nil)
 	}

@@ -70,6 +70,7 @@ export function usePricingData(enabled = true) {
     usableGroup: data?.usable_group ?? {},
     endpointMap: data?.supported_endpoint ?? {},
     autoGroups: data?.auto_groups ?? [],
+    modelOrder: data?.model_order,
     hasRatioOverride: Boolean(data?.has_user_ratio_adjustment),
     isLoading,
     error,

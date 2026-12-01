@@ -74,7 +74,7 @@ func TestGeminiResponsesHandlerReturnsNativeImageGenerationCall(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
 	c.Set(common.RequestIdKey, "gemini-image-responses-test")
 	payload := dto.GeminiChatResponse{Candidates: []dto.GeminiChatCandidate{{Content: dto.GeminiChatContent{
-		Role: "model",
+		Role:  "model",
 		Parts: []dto.GeminiPart{{Text: "Here is your cat."}, {InlineData: &dto.GeminiInlineData{MimeType: "image/png", Data: "aW1hZ2U="}}},
 	}}}}
 	body, err := common.Marshal(payload)

@@ -44,4 +44,3 @@ var ValidSamplers = []string{
 	"ddim",
 	"k_heun",
 }
-

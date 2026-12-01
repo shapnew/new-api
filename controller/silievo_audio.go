@@ -142,7 +142,7 @@ func settleSiliEvoAudioTask(c *gin.Context, task *model.Task, duration float64) 
 				requestInput = *bc.BillingRequestInput
 			}
 			if result, err := billingexpr.ComputeTieredQuotaWithRequest(bc.TieredSnapshot, params, requestInput); err == nil {
-				service.RecalculateTaskQuota(c.Request.Context(), task, result.ActualQuotaAfterGroup, "SiliEvo ASR 实际时长结算", result.Clamp)
+				service.RecalculateTaskQuota(c.Request.Context(), task, result.ActualQuotaAfterGroup, common.NewMessage("SiliEvo ASR settled by actual duration"), result.Clamp)
 				return
 			}
 		}

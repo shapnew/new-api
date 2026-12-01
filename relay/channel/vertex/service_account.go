@@ -5,18 +5,18 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
-	"fmt"
-	"net/http"
 	"net/url"
 	"strings"
 	"sync"
-	"time"
 
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/service"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/sync/singleflight"
+
+	"fmt"
+	"time"
 )
 
 type Credentials struct {
@@ -57,12 +57,13 @@ func getAccessToken(a *Adaptor, info *relaycommon.RelayInfo) (string, error) {
 	if token, ok := loadAccessToken(cacheKey, identity); ok {
 		return token, nil
 	}
+	proxy := info.ChannelSetting.Proxy
 	value, err, _ := accessTokenFlights.Do(cacheKey+"\x00"+identity, func() (any, error) {
 		// A flight that finished just before this one may have stored a token.
 		if token, ok := loadAccessToken(cacheKey, identity); ok {
 			return token, nil
 		}
-		token, lifetime, err := fetchAccessToken(creds, info)
+		token, lifetime, err := fetchAccessToken(creds, proxy)
 		if err != nil {
 			return "", err
 		}
@@ -134,14 +135,19 @@ func createSignedJWT(email, privateKeyPEM string) (string, error) {
 	return signedToken, nil
 }
 
+func AcquireAccessToken(creds Credentials, proxy string) (string, error) {
+	token, _, err := requestAccessToken(creds, proxy)
+	return token, err
+}
+
 // requestAccessToken signs a JWT for the service account and exchanges it for
 // an access token. It returns the token and how long Google says it lasts.
-func requestAccessToken(creds Credentials, info *relaycommon.RelayInfo) (string, time.Duration, error) {
+func requestAccessToken(creds Credentials, proxy string) (string, time.Duration, error) {
 	signedJWT, err := createSignedJWT(creds.ClientEmail, creds.PrivateKey)
 	if err != nil {
 		return "", 0, fmt.Errorf("failed to create signed JWT: %w", err)
 	}
-	token, lifetime, err := exchangeJwtForAccessToken(signedJWT, info)
+	token, lifetime, err := exchangeJwtForAccessToken(signedJWT, proxy)
 	if err != nil {
 		return "", 0, fmt.Errorf("failed to exchange JWT for access token: %w", err)
 	}
@@ -149,15 +155,17 @@ func requestAccessToken(creds Credentials, info *relaycommon.RelayInfo) (string,
 }
 
 // exchangeJwtForAccessToken trades a signed service-account JWT for an access
-// token at Google's OAuth endpoint. Without an expires_in field the token is
-// assumed to last one hour, Google's documented lifetime.
-func exchangeJwtForAccessToken(signedJWT string, info *relaycommon.RelayInfo) (string, time.Duration, error) {
+// token at Google's OAuth endpoint. It goes through the channel proxy only and
+// always verifies the certificate; the channel's TLS setting does not apply.
+// Without an expires_in field the token is assumed to last one hour, Google's
+// documented lifetime.
+func exchangeJwtForAccessToken(signedJWT string, proxy string) (string, time.Duration, error) {
 	authURL := "https://www.googleapis.com/oauth2/v4/token"
 	data := url.Values{}
 	data.Set("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer")
 	data.Set("assertion", signedJWT)
 
-	client, err := service.GetHttpClientWithProxySettings(info.ChannelSetting.Proxy, info.ChannelSetting)
+	client, err := service.GetHttpClientWithProxy(proxy)
 	if err != nil {
 		return "", 0, fmt.Errorf("new proxy http client failed: %w", err)
 	}
@@ -182,46 +190,4 @@ func exchangeJwtForAccessToken(signedJWT string, info *relaycommon.RelayInfo) (s
 		lifetime = time.Duration(seconds) * time.Second
 	}
 	return accessToken, lifetime, nil
-}
-
-func AcquireAccessToken(creds Credentials, proxy string) (string, error) {
-	signedJWT, err := createSignedJWT(creds.ClientEmail, creds.PrivateKey)
-	if err != nil {
-		return "", fmt.Errorf("failed to create signed JWT: %w", err)
-	}
-	return exchangeJwtForAccessTokenWithProxy(signedJWT, proxy)
-}
-
-func exchangeJwtForAccessTokenWithProxy(signedJWT string, proxy string) (string, error) {
-	authURL := "https://www.googleapis.com/oauth2/v4/token"
-	data := url.Values{}
-	data.Set("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer")
-	data.Set("assertion", signedJWT)
-
-	var client *http.Client
-	var err error
-	if proxy != "" {
-		client, err = service.GetHttpClientWithProxy(proxy)
-		if err != nil {
-			return "", fmt.Errorf("new proxy http client failed: %w", err)
-		}
-	} else {
-		client = service.GetHttpClient()
-	}
-
-	resp, err := client.PostForm(authURL, data)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	var result map[string]any
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return "", err
-	}
-
-	if accessToken, ok := result["access_token"].(string); ok {
-		return accessToken, nil
-	}
-	return "", fmt.Errorf("failed to get access token: %v", result)
 }

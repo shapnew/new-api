@@ -8,8 +8,10 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
@@ -30,8 +32,8 @@ func PlaygroundImage(c *gin.Context) {
 
 // PlaygroundVideo 提交视频任务：/pg/videos
 func PlaygroundVideo(c *gin.Context) {
-	if err := setupPlaygroundUserContext(c, types.RelayFormatTask); err != nil {
-		c.JSON(http.StatusInternalServerError, &dto.TaskError{Code: "playground_setup_failed", Message: err.Error(), StatusCode: http.StatusInternalServerError})
+	if newAPIError := setupPlaygroundUserContext(c, types.RelayFormatTask); newAPIError != nil {
+		c.JSON(newAPIError.StatusCode, &dto.TaskError{Code: string(newAPIError.GetErrorCode()), Message: newAPIError.Error(), StatusCode: newAPIError.StatusCode})
 		return
 	}
 	RelayTask(c)
@@ -39,8 +41,8 @@ func PlaygroundVideo(c *gin.Context) {
 
 // PlaygroundVideoFetch 查询视频任务状态：/pg/videos/:task_id
 func PlaygroundVideoFetch(c *gin.Context) {
-	if err := setupPlaygroundUserContext(c, types.RelayFormatTask); err != nil {
-		c.JSON(http.StatusInternalServerError, &dto.TaskError{Code: "playground_setup_failed", Message: err.Error(), StatusCode: http.StatusInternalServerError})
+	if newAPIError := setupPlaygroundUserContext(c, types.RelayFormatTask); newAPIError != nil {
+		c.JSON(newAPIError.StatusCode, &dto.TaskError{Code: string(newAPIError.GetErrorCode()), Message: newAPIError.Error(), StatusCode: newAPIError.StatusCode})
 		return
 	}
 	RelayTaskFetch(c)
@@ -115,17 +117,19 @@ func PlaygroundMediaDownload(c *gin.Context) {
 
 // playgroundRelay 铸临时令牌后走标准 Relay 分发。
 func playgroundRelay(c *gin.Context, relayFormat types.RelayFormat) {
-	if err := setupPlaygroundUserContext(c, relayFormat); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if newAPIError := setupPlaygroundUserContext(c, relayFormat); newAPIError != nil {
+		c.JSON(newAPIError.StatusCode, gin.H{
+			"error": newAPIError.ToOpenAIError(common.UpstreamAddresses(c)...),
+		})
 		return
 	}
 	Relay(c, relayFormat)
 }
 
-func setupPlaygroundUserContext(c *gin.Context, relayFormat types.RelayFormat) error {
+func setupPlaygroundUserContext(c *gin.Context, relayFormat types.RelayFormat) *types.NewAPIError {
 	useAccessToken := c.GetBool("use_access_token")
 	if useAccessToken {
-		return errors.New("暂不支持使用 access token")
+		return types.NewError(errors.New(i18n.T(c, i18n.MsgRelayAccessTokenUnsupported)), types.ErrorCodeAccessDenied, types.ErrOptionWithSkipRetry())
 	}
 
 	// GenRelayInfo 的返回值不直接使用——需要它的副作用：
@@ -134,13 +138,13 @@ func setupPlaygroundUserContext(c *gin.Context, relayFormat types.RelayFormat) e
 	// 用户钱包仍正常扣费（quota.go:435），不会被白嫖。
 	_, err := relaycommon.GenRelayInfo(c, relayFormat, nil, nil)
 	if err != nil {
-		return err
+		return types.NewError(err, types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
 	}
 
 	userId := c.GetInt("id")
 	userCache, err := model.GetUserCache(userId)
 	if err != nil {
-		return err
+		return types.NewError(err, types.ErrorCodeQueryDataError, types.ErrOptionWithSkipRetry())
 	}
 	userCache.WriteContext(c)
 
@@ -155,5 +159,8 @@ func setupPlaygroundUserContext(c *gin.Context, relayFormat types.RelayFormat) e
 		Name:   fmt.Sprintf("playground-%s", usingGroup),
 		Group:  usingGroup,
 	}
-	return middleware.SetupContextForToken(c, tempToken)
+	if err := middleware.SetupContextForToken(c, tempToken); err != nil {
+		return types.NewError(err, types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
+	}
+	return nil
 }

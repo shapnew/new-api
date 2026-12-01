@@ -92,7 +92,7 @@ func ValidateEpaySignOption(key, value string) error {
 	switch key {
 	case EpaySignTypeOptionKey:
 		if value != EpaySignTypeMD5 && value != EpaySignTypeRSA {
-			return fmt.Errorf("Epay signature type must be MD5 or RSA")
+			return common.NewMessage("Epay signature type must be MD5 or RSA")
 		}
 		signType = value
 	case EpayMerchantPrivateKeyOptionKey:
@@ -103,12 +103,12 @@ func ValidateEpaySignOption(key, value string) error {
 	rsaActive := signType == EpaySignTypeRSA
 	if rsaActive || (key == EpayMerchantPrivateKeyOptionKey && strings.TrimSpace(value) != "") {
 		if _, err := epay.ParseRSAPrivateKey(privateKey); err != nil {
-			return fmt.Errorf("The Epay merchant private key is missing or invalid")
+			return common.NewMessage("The Epay merchant private key is missing or invalid")
 		}
 	}
 	if rsaActive || (key == EpayPlatformPublicKeyOptionKey && strings.TrimSpace(value) != "") {
 		if _, err := epay.ParseRSAPublicKey(publicKey); err != nil {
-			return fmt.Errorf("The Epay platform public key is missing or invalid")
+			return common.NewMessage("The Epay platform public key is missing or invalid")
 		}
 	}
 	return nil
@@ -170,18 +170,18 @@ func ValidateHaozPayOption(key, value string) error {
 		}
 		parsed, err := url.Parse(trimmed)
 		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-			return fmt.Errorf("HaozPay gateway URL must start with http:// or https://")
+			return common.NewMessage("HaozPay gateway URL must start with http:// or https://")
 		}
 	case HaozPayMerchantPrivateKeyOptionKey:
 		if trimmed != "" {
 			if _, err := ParseHaozPayRSAPrivateKey(trimmed); err != nil {
-				return fmt.Errorf("The HaozPay merchant private key is invalid")
+				return common.NewMessage("The HaozPay merchant private key is invalid")
 			}
 		}
 	case HaozPayPlatformPublicKeyOptionKey:
 		if trimmed != "" {
 			if _, err := ParseHaozPayRSAPublicKey(trimmed); err != nil {
-				return fmt.Errorf("The HaozPay platform public key is invalid")
+				return common.NewMessage("The HaozPay platform public key is invalid")
 			}
 		}
 	}

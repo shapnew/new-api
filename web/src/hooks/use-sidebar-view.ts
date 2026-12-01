@@ -26,7 +26,9 @@ import type {
   NavGroup,
   NavItem,
   ResolvedSidebarView,
+  SidebarBadges,
 } from '@/components/layout/types'
+import { useModelPricingIssueBadge } from '@/features/system-settings/models/pricing-issues'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -73,9 +75,9 @@ export function filterRootNavGroups(
  * admin × user `sidebar_modules` overlay. Shared by the sidebar and the
  * console top bar so both agree on which entries exist.
  */
-export function useRootNavGroups(): NavGroup[] {
+export function useRootNavGroups(badges: SidebarBadges = {}): NavGroup[] {
   const userRole = useAuthStore((s) => s.auth.user?.role)
-  const rootSidebarData = useSidebarData()
+  const rootSidebarData = useSidebarData(badges)
   const configFilteredRoot = useSidebarConfig(rootSidebarData.navGroups)
 
   return useMemo<NavGroup[]>(
@@ -100,7 +102,9 @@ export function useRootNavGroups(): NavGroup[] {
 export function useSidebarView(): ResolvedSidebarView {
   const { t } = useTranslation()
   const pathname = useLocation({ select: (l) => l.pathname })
-  const rootNavGroups = useRootNavGroups()
+  const modelPricingBadge = useModelPricingIssueBadge()
+  const badges: SidebarBadges = { modelPricing: modelPricingBadge }
+  const rootNavGroups = useRootNavGroups(badges)
 
   const view = resolveSidebarView(pathname)
 
@@ -108,7 +112,7 @@ export function useSidebarView(): ResolvedSidebarView {
     return {
       key: view.id,
       view,
-      navGroups: view.getNavGroups(t),
+      navGroups: view.getNavGroups(t, badges),
     }
   }
 

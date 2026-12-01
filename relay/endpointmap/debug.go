@@ -14,7 +14,7 @@ type DebugRuleTrace struct {
 	Match             string `json:"match"`
 	MatchKind         string `json:"match_kind"` // exact / prefix / contains
 	RelayFormat       string `json:"relay_format"`
-	EndpointOnly      bool   `json:"endpoint_only"`  // 只允许端点重写，不允许 converter
+	EndpointOnly      bool   `json:"endpoint_only"` // 只允许端点重写，不允许 converter
 	FormatMatch       bool   `json:"format_match"`
 	ChannelConfigured int    `json:"channel_configured"` // 0 = 不限
 	ChannelMatch      bool   `json:"channel_match"`
@@ -26,19 +26,19 @@ type DebugRuleTrace struct {
 
 // DebugConvertResult 转换器解析与塑形预览。
 type DebugConvertResult struct {
-	RequestConverterName  string `json:"request_converter_name"`
-	RequestConverterFound bool   `json:"request_converter_found"`
-	ContentAware          bool   `json:"content_aware"`
-	ResponseConverterName string `json:"response_converter_name"`
-	ResponseConverterFound bool  `json:"response_converter_found"`
-	EndpointOnly          bool   `json:"endpoint_only"` // 只允许端点重写，无 converter
-	EndpointInTable       string `json:"endpoint_in_table"`
-	EndpointFromConverter string `json:"endpoint_from_converter"`
-	FinalEndpoint         string `json:"final_endpoint"`
-	EndpointSource        string `json:"endpoint_source"` // table / converter / default
-	SampleBody    string `json:"sample_body,omitempty"`
-	ConvertedBody string `json:"converted_body,omitempty"`
-	ConvertError  string `json:"convert_error,omitempty"`
+	RequestConverterName   string `json:"request_converter_name"`
+	RequestConverterFound  bool   `json:"request_converter_found"`
+	ContentAware           bool   `json:"content_aware"`
+	ResponseConverterName  string `json:"response_converter_name"`
+	ResponseConverterFound bool   `json:"response_converter_found"`
+	EndpointOnly           bool   `json:"endpoint_only"` // 只允许端点重写，无 converter
+	EndpointInTable        string `json:"endpoint_in_table"`
+	EndpointFromConverter  string `json:"endpoint_from_converter"`
+	FinalEndpoint          string `json:"final_endpoint"`
+	EndpointSource         string `json:"endpoint_source"` // table / converter / default
+	SampleBody             string `json:"sample_body,omitempty"`
+	ConvertedBody          string `json:"converted_body,omitempty"`
+	ConvertError           string `json:"convert_error,omitempty"`
 }
 
 // DebugResult 一次调试查询的完整结果。
