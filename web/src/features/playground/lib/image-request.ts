@@ -17,7 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 
-import { imageModelFamily } from './image-model-capabilities'
+import {
+  imageModelFamily,
+  resolveGifFrameCount,
+  resolveGifFrameDurationMs,
+  supportsImageGifAnimation,
+  type ImageOutputFormat,
+} from './image-model-capabilities'
 import {
   normalizeImageOutputs,
   type DisplayImage,
@@ -74,6 +80,12 @@ export type ImageRequestInput = {
   group?: string
   /** NovelAI image-to-image: how far to move away from the reference (0.01–0.99). */
   strength?: number
+  /** `gpt-image-2.6+` output format (`png`, `gif`, `webp`, `jpeg`). */
+  outputFormat?: ImageOutputFormat
+  /** `gpt-image-2.6+` animated GIF frame count (default 9). */
+  frameCount?: number
+  /** `gpt-image-2.6+` animated GIF frame duration in milliseconds (default 200). */
+  frameDurationMs?: number
 }
 
 export type PreparedImageRequest = {
@@ -125,6 +137,8 @@ export function buildImageRequest(
     return { route, path, body }
   }
 
+  const supportsGif = supportsImageGifAnimation(input.model)
+
   if (route === 'edits') {
     const form = new FormData()
     form.append('model', input.model)
@@ -132,6 +146,16 @@ export function buildImageRequest(
     form.append('size', input.size)
     form.append('n', String(input.n))
     if (input.quality) form.append('quality', input.quality)
+    if (supportsGif && input.outputFormat && input.outputFormat !== 'png') {
+      form.append('output_format', input.outputFormat)
+      if (input.outputFormat === 'gif') {
+        form.append('frame_count', String(resolveGifFrameCount(input.frameCount)))
+        form.append(
+          'frame_duration_ms',
+          String(resolveGifFrameDurationMs(input.frameDurationMs))
+        )
+      }
+    }
     if (input.group) form.append('group', input.group)
     input.references.forEach((reference, index) => {
       const file = dataUrlToFile(
@@ -150,6 +174,13 @@ export function buildImageRequest(
     size: input.size,
     quality: input.quality,
     response_format: input.responseFormat,
+  }
+  if (supportsGif && input.outputFormat && input.outputFormat !== 'png') {
+    body.output_format = input.outputFormat
+    if (input.outputFormat === 'gif') {
+      body.frame_count = resolveGifFrameCount(input.frameCount)
+      body.frame_duration_ms = resolveGifFrameDurationMs(input.frameDurationMs)
+    }
   }
   if (
     input.references.length > 0 &&
@@ -229,11 +260,20 @@ export class NoImageReplyError extends Error {}
 export function imagesFromResponse(
   route: ImageRequestRoute,
   data: unknown,
-  responseFormat: 'url' | 'b64_json'
+  responseFormat: 'url' | 'b64_json',
+  fallbackOutputFormat?: string
 ): DisplayImage[] {
   if (route !== 'chat') {
-    const items = (data as { data?: ImageOutputItem[] })?.data ?? []
-    return normalizeImageOutputs(items, responseFormat)
+    const payload = data as {
+      data?: ImageOutputItem[]
+      output_format?: unknown
+    } | null
+    const items = payload?.data ?? []
+    const outputFormat =
+      typeof payload?.output_format === 'string'
+        ? payload.output_format
+        : fallbackOutputFormat
+    return normalizeImageOutputs(items, responseFormat, outputFormat)
   }
   const { images, text } = chatReplyImages(data)
   if (images.length === 0 && text) {

@@ -295,3 +295,93 @@ func TestGetAndValidOpenAIImageRequestResponseFormat(t *testing.T) {
 		require.Equal(t, "b64_json", req.ResponseFormat)
 	})
 }
+
+func TestGetAndValidOpenAIImageRequestGPTImage26GifAnimation(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	t.Run("json generation preserves gif animation fields and billing params", func(t *testing.T) {
+		body := `{"model":"gpt-image-2.6","prompt":"a dancing fox","output_format":"gif","frame_count":9,"frame_duration_ms":200,"response_format":"url"}`
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/pg/images/generations", bytes.NewBufferString(body))
+		c.Request.Header.Set("Content-Type", "application/json")
+
+		req, err := GetAndValidOpenAIImageRequest(c, relayconstant.RelayModeImagesGenerations)
+		require.NoError(t, err)
+		assert.Equal(t, `"gif"`, string(req.OutputFormat))
+		assert.Equal(t, `9`, string(req.FrameCount))
+		assert.Equal(t, `200`, string(req.FrameDurationMs))
+		assert.Equal(t, "url", req.ResponseFormat)
+
+		billingInput, err := ResolveImageBillingRequestInput(c, &relaycommon.RelayInfo{Request: req}, billingexpr.RequestInput{})
+		require.NoError(t, err)
+		assert.Contains(t, string(billingInput.Body), `"output_format":"gif"`)
+		assert.Contains(t, string(billingInput.Body), `"frame_count":9`)
+		assert.Contains(t, string(billingInput.Body), `"frame_duration_ms":200`)
+	})
+
+	t.Run("multipart edit parses gif animation fields", func(t *testing.T) {
+		var body bytes.Buffer
+		writer := multipart.NewWriter(&body)
+		require.NoError(t, writer.WriteField("model", "gpt-image-2.6"))
+		require.NoError(t, writer.WriteField("prompt", "animate the fox"))
+		require.NoError(t, writer.WriteField("output_format", "gif"))
+		require.NoError(t, writer.WriteField("frame_count", "9"))
+		require.NoError(t, writer.WriteField("frame_duration_ms", "200"))
+		part, err := writer.CreateFormFile("image", "input.gif")
+		require.NoError(t, err)
+		_, err = part.Write([]byte("GIF89a"))
+		require.NoError(t, err)
+		require.NoError(t, writer.Close())
+
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/pg/images/edits", &body)
+		c.Request.Header.Set("Content-Type", writer.FormDataContentType())
+
+		req, err := GetAndValidOpenAIImageRequest(c, relayconstant.RelayModeImagesEdits)
+		require.NoError(t, err)
+		assert.Equal(t, `"gif"`, string(req.OutputFormat))
+		assert.Equal(t, `9`, string(req.FrameCount))
+		assert.Equal(t, `200`, string(req.FrameDurationMs))
+	})
+
+	for _, tc := range []struct {
+		name    string
+		body    string
+		wantErr string
+	}{
+		{
+			name:    "zero frame_count rejected",
+			body:    `{"model":"gpt-image-2.6","prompt":"fox","output_format":"gif","frame_count":0}`,
+			wantErr: "frame_count must be an integer between 1 and 1000",
+		},
+		{
+			name:    "oversized frame_count rejected",
+			body:    `{"model":"gpt-image-2.6","prompt":"fox","output_format":"gif","frame_count":1001}`,
+			wantErr: "frame_count must be an integer between 1 and 1000",
+		},
+		{
+			name:    "fractional frame_count rejected",
+			body:    `{"model":"gpt-image-2.6","prompt":"fox","output_format":"gif","frame_count":2.5}`,
+			wantErr: "frame_count must be an integer between 1 and 1000",
+		},
+		{
+			name:    "negative frame_duration_ms rejected",
+			body:    `{"model":"gpt-image-2.6","prompt":"fox","output_format":"gif","frame_duration_ms":-1}`,
+			wantErr: "frame_duration_ms must be an integer between 0 and 60000",
+		},
+		{
+			name:    "oversized frame_duration_ms rejected",
+			body:    `{"model":"gpt-image-2.6","prompt":"fox","output_format":"gif","frame_duration_ms":60001}`,
+			wantErr: "frame_duration_ms must be an integer between 0 and 60000",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/images/generations", bytes.NewBufferString(tc.body))
+			c.Request.Header.Set("Content-Type", "application/json")
+
+			_, err := GetAndValidOpenAIImageRequest(c, relayconstant.RelayModeImagesGenerations)
+			require.ErrorContains(t, err, tc.wantErr)
+		})
+	}
+}

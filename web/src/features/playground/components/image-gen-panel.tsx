@@ -2,7 +2,9 @@ import { Upload } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -21,13 +23,24 @@ import {
   type StructuredTemplate,
 } from '../hooks/use-image-history'
 import {
+  DEFAULT_GIF_FRAME_COUNT,
+  DEFAULT_GIF_FRAME_DURATION_MS,
+  MAX_GIF_FRAME_COUNT,
+  MAX_GIF_FRAME_DURATION_MS,
+  MIN_GIF_FRAME_COUNT,
+  MIN_GIF_FRAME_DURATION_MS,
   NOVELAI_IMAGE_SIZES,
   imageModelFamily,
   imageSizeTiers,
   maxImagesPerRequest,
+  resolveGifFrameCount,
+  resolveGifFrameDurationMs,
   resolveImageSize,
+  supportsImageGifAnimation,
+  type ImageOutputFormat,
   type ImageSizeOption,
 } from '../lib/image-model-capabilities'
+import { imageExtensionFor } from '../lib/image-output'
 import {
   DEFAULT_NOVELAI_STRENGTH,
   NOVELAI_STRENGTHS,
@@ -130,23 +143,31 @@ type Props = {
   onGroupChange?: (group: string) => void
 }
 
-function MetaStrip({
-  size,
-  quality,
-  responseFormat,
-  elapsedMs,
-}: {
+function MetaStrip(props: {
   size: string
   quality: string
   responseFormat?: 'url' | 'b64_json'
+  outputFormat?: ImageOutputFormat
+  frameCount?: number
+  frameDurationMs?: number
   elapsedMs: number
 }) {
+  const { t } = useTranslation()
   return (
     <div className='text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs'>
-      <span>{size}</span>
-      <span>{quality}</span>
-      {responseFormat && <span>{responseFormat}</span>}
-      <span>{(elapsedMs / 1000).toFixed(1)}s</span>
+      {props.size && <span>{props.size}</span>}
+      {props.quality && <span>{props.quality}</span>}
+      {props.outputFormat && props.outputFormat !== 'png' && (
+        <span>{props.outputFormat.toUpperCase()}</span>
+      )}
+      {props.outputFormat === 'gif' && props.frameCount !== undefined && (
+        <span>{t('{{count}} frames', { count: props.frameCount })}</span>
+      )}
+      {props.outputFormat === 'gif' && props.frameDurationMs !== undefined && (
+        <span>{`${props.frameDurationMs}ms`}</span>
+      )}
+      {props.responseFormat && <span>{props.responseFormat}</span>}
+      <span>{(props.elapsedMs / 1000).toFixed(1)}s</span>
     </div>
   )
 }
@@ -218,6 +239,9 @@ function TaskCard({
           size={task.size}
           quality={task.quality}
           responseFormat={task.responseFormat}
+          outputFormat={task.outputFormat}
+          frameCount={task.frameCount}
+          frameDurationMs={task.frameDurationMs}
           elapsedMs={now - task.startMs}
         />
         {onRemove && (
@@ -264,6 +288,9 @@ function TaskCard({
         size={task.size}
         quality={task.quality}
         responseFormat={task.responseFormat}
+        outputFormat={task.outputFormat}
+        frameCount={task.frameCount}
+        frameDurationMs={task.frameDurationMs}
         elapsedMs={elapsedMs}
       />
     </div>
@@ -276,20 +303,32 @@ function ResultCard({
   onRemove,
 }: {
   record: ImageGenRecord
-  onReuse?: (p: string) => void
+  onReuse?: (rec: ImageGenRecord) => void
   onRemove?: (id: string) => void
 }) {
   const { t } = useTranslation()
+  const primaryImage = record.images[0]
+  const isAnimatedGif =
+    primaryImage !== undefined &&
+    imageExtensionFor(primaryImage, record.outputFormat) === 'gif'
   return (
     <div className='group overflow-hidden rounded-lg border'>
-      {record.images[0] && (
-        <div className='aspect-square overflow-hidden'>
+      {primaryImage && (
+        <div className='relative aspect-square overflow-hidden'>
           <img
-            src={record.images[0].url}
+            src={primaryImage.url}
             alt={record.prompt}
             className='h-full w-full object-cover'
             loading='lazy'
           />
+          {isAnimatedGif && (
+            <Badge
+              variant='secondary'
+              className='bg-background/85 absolute top-2 left-2 backdrop-blur-xs'
+            >
+              GIF
+            </Badge>
+          )}
         </div>
       )}
       <div className='space-y-1.5 p-2'>
@@ -300,6 +339,9 @@ function ResultCard({
           size={record.size}
           quality={record.quality}
           responseFormat={record.responseFormat}
+          outputFormat={record.outputFormat}
+          frameCount={record.frameCount}
+          frameDurationMs={record.frameDurationMs}
           elapsedMs={record.elapsedMs}
         />
         <div className='flex gap-2'>
@@ -309,9 +351,10 @@ function ResultCard({
             className='h-7 px-2 text-xs'
             onClick={() =>
               record.images.forEach((img, i) => {
+                const ext = imageExtensionFor(img, record.outputFormat)
                 void downloadMedia(
                   img.url,
-                  `${record.model}_${record.prompt.slice(0, 30).replaceAll(/[^a-zA-Z0-9]/g, '_')}_${i + 1}.png`
+                  `${record.model}_${record.prompt.slice(0, 30).replaceAll(/[^a-zA-Z0-9]/g, '_')}_${i + 1}.${ext}`
                 )
               })
             }
@@ -322,7 +365,7 @@ function ResultCard({
             variant='ghost'
             size='sm'
             className='h-7 px-2 text-xs'
-            onClick={() => onReuse?.(record.prompt)}
+            onClick={() => onReuse?.(record)}
           >
             {t('Reuse')}
           </Button>
@@ -417,9 +460,17 @@ export function ImageGenPanel({
   const maxN = maxImagesPerRequest(modelFamily)
   // Gemini / Banana draw through chat: the model picks the size and quality.
   const drawsInChat = modelFamily === 'gemini-native'
+  const supportsGif = supportsImageGifAnimation(selectedModel)
   const n = Math.min(chosenN, maxN)
   const [responseFormat, setResponseFormat] = useState<'url' | 'b64_json'>(
     'url'
+  )
+  const [outputFormat, setOutputFormat] = useState<ImageOutputFormat>('png')
+  const [frameCountInput, setFrameCountInput] = useState(
+    String(DEFAULT_GIF_FRAME_COUNT)
+  )
+  const [frameDurationInput, setFrameDurationInput] = useState(
+    String(DEFAULT_GIF_FRAME_DURATION_MS)
   )
   const [template, setTemplate] = useState<StructuredTemplate | null>(null)
   const [templateValues, setTemplateValues] = useState<Record<string, string>>(
@@ -498,6 +549,22 @@ export function ImageGenPanel({
     // NovelAI prompts are tags: the reference list would end up in the image.
     const taskPrompt =
       (modelFamily === 'novelai' ? '' : refContext) + effectivePrompt.trim()
+    const activeOutputFormat =
+      supportsGif && outputFormat !== 'png' ? outputFormat : undefined
+    const resolvedFrames =
+      activeOutputFormat === 'gif'
+        ? resolveGifFrameCount(frameCountInput)
+        : undefined
+    const resolvedFrameDuration =
+      activeOutputFormat === 'gif'
+        ? resolveGifFrameDurationMs(frameDurationInput)
+        : undefined
+    if (resolvedFrames !== undefined) {
+      setFrameCountInput(String(resolvedFrames))
+    }
+    if (resolvedFrameDuration !== undefined) {
+      setFrameDurationInput(String(resolvedFrameDuration))
+    }
     // The endpoint and format follow the model family (lib/image-request).
     // Without a group the server uses the account's own group.
     const request = buildImageRequest({
@@ -513,6 +580,9 @@ export function ImageGenPanel({
       })),
       group,
       strength,
+      outputFormat: activeOutputFormat,
+      frameCount: resolvedFrames,
+      frameDurationMs: resolvedFrameDuration,
     })
     // The request runs in the shared store: it keeps going (and its result is
     // saved) when the visitor switches tabs, and the button stays usable for
@@ -524,6 +594,9 @@ export function ImageGenPanel({
       quality: drawsInChat ? '' : quality,
       n,
       responseFormat,
+      outputFormat: activeOutputFormat,
+      frameCount: resolvedFrames,
+      frameDurationMs: resolvedFrameDuration,
       request,
     })
   }, [
@@ -533,6 +606,10 @@ export function ImageGenPanel({
     size,
     quality,
     responseFormat,
+    supportsGif,
+    outputFormat,
+    frameCountInput,
+    frameDurationInput,
     refImages,
     refContext,
     startImageTask,
@@ -777,6 +854,82 @@ export function ImageGenPanel({
             </Select>
           </div>
         )}
+        {supportsGif && (
+          <div className='space-y-0.5'>
+            <div className='text-muted-foreground text-xs'>
+              {t('Output format')}
+            </div>
+            <Select
+              value={outputFormat}
+              onValueChange={(v) =>
+                v !== null && setOutputFormat(v as ImageOutputFormat)
+              }
+            >
+              <SelectTrigger
+                aria-label={t('Output format')}
+                className='h-8 w-[140px] text-xs'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='png'>PNG</SelectItem>
+                <SelectItem value='gif'>{t('GIF (Animated)')}</SelectItem>
+                <SelectItem value='webp'>WebP</SelectItem>
+                <SelectItem value='jpeg'>JPEG</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {supportsGif && outputFormat === 'gif' && (
+          <>
+            <div className='space-y-0.5'>
+              <label
+                htmlFor='playground-gif-frame-count'
+                className='text-muted-foreground block text-xs'
+              >
+                {t('Frames')}
+              </label>
+              <Input
+                id='playground-gif-frame-count'
+                type='number'
+                min={MIN_GIF_FRAME_COUNT}
+                max={MAX_GIF_FRAME_COUNT}
+                step={1}
+                value={frameCountInput}
+                onChange={(e) => setFrameCountInput(e.target.value)}
+                onBlur={() =>
+                  setFrameCountInput(
+                    String(resolveGifFrameCount(frameCountInput))
+                  )
+                }
+                className='h-8 w-[84px] text-xs'
+              />
+            </div>
+            <div className='space-y-0.5'>
+              <label
+                htmlFor='playground-gif-frame-duration'
+                className='text-muted-foreground block text-xs'
+              >
+                {t('Frame duration (ms)')}
+              </label>
+              <Input
+                id='playground-gif-frame-duration'
+                type='number'
+                min={MIN_GIF_FRAME_DURATION_MS}
+                max={MAX_GIF_FRAME_DURATION_MS}
+                step={10}
+                value={frameDurationInput}
+                onChange={(e) => setFrameDurationInput(e.target.value)}
+                onBlur={() =>
+                  setFrameDurationInput(
+                    String(resolveGifFrameDurationMs(frameDurationInput))
+                  )
+                }
+                className='h-8 w-[124px] text-xs'
+              />
+            </div>
+          </>
+        )}
         <div className='space-y-0.5'>
           <div className='text-muted-foreground text-xs'>{t('Format')}</div>
           <Select
@@ -872,10 +1025,19 @@ export function ImageGenPanel({
               <ResultCard
                 key={rec.id}
                 record={rec}
-                onReuse={(p) => {
-                  setPrompt(p)
+                onReuse={(saved) => {
+                  setPrompt(saved.prompt)
                   setTemplate(null)
                   setUserEditedPreview(true)
+                  if (saved.outputFormat) {
+                    setOutputFormat(saved.outputFormat)
+                  }
+                  if (saved.frameCount !== undefined) {
+                    setFrameCountInput(String(saved.frameCount))
+                  }
+                  if (saved.frameDurationMs !== undefined) {
+                    setFrameDurationInput(String(saved.frameDurationMs))
+                  }
                 }}
                 onRemove={onRemoveRecord}
               />

@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { useAuthStore } from '@/stores/auth-store'
 
 import { STORAGE_KEYS } from '../../constants'
 import type { PlaygroundVideoTask } from '../../types'
@@ -8,6 +10,8 @@ import {
   saveVideoTasks,
   VIDEO_TASK_TTL_MS,
 } from '../storage/storage'
+
+const userVideoTasksKey = `${STORAGE_KEYS.VIDEO_TASKS}:7`
 
 const task: PlaygroundVideoTask = {
   taskId: 'task_video_1',
@@ -23,12 +27,19 @@ const task: PlaygroundVideoTask = {
 describe('video task storage', () => {
   beforeEach(() => {
     localStorage.clear()
+    useAuthStore.getState().auth.reset()
+    useAuthStore.getState().auth.setUser({ id: 7, username: 'tester', role: 1 })
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    useAuthStore.getState().auth.reset()
   })
 
   it('does not persist result URLs and rechecks completed tasks after reload', () => {
     saveVideoTasks([task])
 
-    const raw = localStorage.getItem(STORAGE_KEYS.VIDEO_TASKS)
+    const raw = localStorage.getItem(userVideoTasksKey)
     expect(raw).not.toContain('signed.example')
     expect(loadVideoTasks()).toEqual([
       expect.objectContaining({
@@ -54,7 +65,7 @@ describe('video task storage', () => {
     saveVideoTasks([task])
     saveVideoTasks([])
 
-    expect(localStorage.getItem(STORAGE_KEYS.VIDEO_TASKS)).toBeNull()
+    expect(localStorage.getItem(userVideoTasksKey)).toBeNull()
     expect(loadVideoTasks()).toEqual([])
   })
 

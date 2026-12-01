@@ -208,6 +208,11 @@ func GetAndValidateResponsesCompactionRequest(c *gin.Context) (*dto.OpenAIRespon
 	return request, nil
 }
 
+const (
+	maxImageFrameCount      = 1000
+	maxImageFrameDurationMs = 60000
+)
+
 func GetAndValidOpenAIImageRequest(c *gin.Context, relayMode int) (*dto.ImageRequest, error) {
 	imageRequest := &dto.ImageRequest{}
 
@@ -233,6 +238,23 @@ func GetAndValidOpenAIImageRequest(c *gin.Context, relayMode int) (*dto.ImageReq
 			imageRequest.Quality = formData.Get("quality")
 			imageRequest.Size = formData.Get("size")
 			imageRequest.ResponseFormat = strings.TrimSpace(formData.Get("response_format"))
+			if outputFormat := strings.TrimSpace(formData.Get("output_format")); outputFormat != "" {
+				imageRequest.OutputFormat, _ = common.Marshal(outputFormat)
+			}
+			if frameCountValue := strings.TrimSpace(formData.Get("frame_count")); frameCountValue != "" {
+				frameCount, err := strconv.Atoi(frameCountValue)
+				if err != nil || frameCount < 1 || frameCount > maxImageFrameCount {
+					return nil, fmt.Errorf("frame_count must be an integer between 1 and %d", maxImageFrameCount)
+				}
+				imageRequest.FrameCount = json.RawMessage(strconv.Itoa(frameCount))
+			}
+			if frameDurationValue := strings.TrimSpace(formData.Get("frame_duration_ms")); frameDurationValue != "" {
+				frameDurationMs, err := strconv.Atoi(frameDurationValue)
+				if err != nil || frameDurationMs < 0 || frameDurationMs > maxImageFrameDurationMs {
+					return nil, fmt.Errorf("frame_duration_ms must be an integer between 0 and %d", maxImageFrameDurationMs)
+				}
+				imageRequest.FrameDurationMs = json.RawMessage(strconv.Itoa(frameDurationMs))
+			}
 			if parameters := formData.Get("parameters"); parameters != "" {
 				imageRequest.Extra = map[string]json.RawMessage{"parameters": json.RawMessage(parameters)}
 			}
@@ -304,6 +326,19 @@ func GetAndValidOpenAIImageRequest(c *gin.Context, relayMode int) (*dto.ImageReq
 	case "", "url", "b64_json":
 	default:
 		return nil, errors.New("response_format must be one of url or b64_json")
+	}
+
+	if raw := strings.TrimSpace(string(imageRequest.FrameCount)); raw != "" && raw != "null" {
+		frameCount, err := strconv.Atoi(raw)
+		if err != nil || frameCount < 1 || frameCount > maxImageFrameCount {
+			return nil, fmt.Errorf("frame_count must be an integer between 1 and %d", maxImageFrameCount)
+		}
+	}
+	if raw := strings.TrimSpace(string(imageRequest.FrameDurationMs)); raw != "" && raw != "null" {
+		frameDurationMs, err := strconv.Atoi(raw)
+		if err != nil || frameDurationMs < 0 || frameDurationMs > maxImageFrameDurationMs {
+			return nil, fmt.Errorf("frame_duration_ms must be an integer between 0 and %d", maxImageFrameDurationMs)
+		}
 	}
 
 	// Provider parameters can override the top-level count. Validate before

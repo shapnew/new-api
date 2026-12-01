@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  DEFAULT_GIF_FRAME_COUNT,
+  DEFAULT_GIF_FRAME_DURATION_MS,
   IMAGE_MODEL_NAME_PATTERN,
   NOVELAI_IMAGE_SIZES,
   imageModelFamily,
   imageSizeTiers,
   maxImagesPerRequest,
+  resolveGifFrameCount,
+  resolveGifFrameDurationMs,
   resolveImageSize,
+  supportsImageGifAnimation,
 } from '../image-model-capabilities'
 
 describe('imageModelFamily', () => {
@@ -53,5 +58,49 @@ describe('NovelAI sizes', () => {
 
   it('lists tiers once, in order', () => {
     expect(imageSizeTiers(NOVELAI_IMAGE_SIZES)).toEqual(['1K', '2K'])
+  })
+})
+
+describe('gpt-image-2.6 GIF animation capabilities', () => {
+  it('enables animated GIF output for gpt-image-2.6 and newer variants only', () => {
+    for (const model of [
+      'gpt-image-2.6',
+      'gpt-image-2.6-flare',
+      'gpt-image-2.6-sunburst',
+      'openai/gpt-image-2.6',
+      'gpt-image-3',
+    ]) {
+      expect(supportsImageGifAnimation(model)).toBe(true)
+    }
+
+    for (const model of [
+      'gpt-image-1',
+      'gpt-image-1.5',
+      'gpt-image-2',
+      'gpt-image-2-4k',
+      'gpt-image-2.5',
+      'gpt-image-2.5-flare',
+      'dall-e-3',
+      'nai-diffusion-4-5-full',
+      'gemini-2.5-flash-image',
+    ]) {
+      expect(supportsImageGifAnimation(model)).toBe(false)
+    }
+  })
+
+  it('normalizes GIF frame count and duration with defaults and bounds', () => {
+    expect(resolveGifFrameCount(undefined)).toBe(DEFAULT_GIF_FRAME_COUNT)
+    expect(resolveGifFrameCount('')).toBe(9)
+    expect(resolveGifFrameCount('9')).toBe(9)
+    expect(resolveGifFrameCount(0)).toBe(1)
+    expect(resolveGifFrameCount(999)).toBe(120)
+
+    expect(resolveGifFrameDurationMs(undefined)).toBe(
+      DEFAULT_GIF_FRAME_DURATION_MS
+    )
+    expect(resolveGifFrameDurationMs('')).toBe(200)
+    expect(resolveGifFrameDurationMs('200')).toBe(200)
+    expect(resolveGifFrameDurationMs(-10)).toBe(0)
+    expect(resolveGifFrameDurationMs(99999)).toBe(10000)
   })
 })

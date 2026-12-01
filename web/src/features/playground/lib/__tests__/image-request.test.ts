@@ -187,6 +187,47 @@ describe('building requests', () => {
     expect(dataUrlToFile('https://example.com/a.png', 'a.png')).toBeNull()
     expect(dataUrlToFile('data:image/png;base64,%%%', 'bad.png')).toBeNull()
   })
+
+  test('gpt-image-2.6 includes animated GIF parameters on generations and edits', () => {
+    const gen = buildImageRequest({
+      ...input('gpt-image-2.6', [], ''),
+      outputFormat: 'gif',
+      frameCount: 9,
+      frameDurationMs: 200,
+    })
+    expect(gen.path).toBe('/pg/images/generations')
+    expect(gen.body).toEqual({
+      model: 'gpt-image-2.6',
+      prompt: 'a red apple',
+      n: 2,
+      size: '1024x1536',
+      quality: 'high',
+      response_format: 'b64_json',
+      output_format: 'gif',
+      frame_count: 9,
+      frame_duration_ms: 200,
+    })
+
+    const edit = buildImageRequest({
+      ...input('gpt-image-2.6', [{ name: 'ref.png', dataUrl: png }]),
+      outputFormat: 'gif',
+    })
+    expect(edit.path).toBe('/pg/images/edits')
+    const form = edit.body as FormData
+    expect(form.get('output_format')).toBe('gif')
+    expect(form.get('frame_count')).toBe('9')
+    expect(form.get('frame_duration_ms')).toBe('200')
+
+    const nonGifModel = buildImageRequest({
+      ...input('gpt-image-2.5', [], ''),
+      outputFormat: 'gif',
+      frameCount: 9,
+      frameDurationMs: 200,
+    })
+    expect(
+      (nonGifModel.body as Record<string, unknown>).output_format
+    ).toBeUndefined()
+  })
 })
 
 describe('reading responses', () => {
@@ -242,5 +283,12 @@ describe('reading responses', () => {
     expect(
       imagesFromResponse('edits', { data: [{ b64_json: 'aW1n' }] }, 'b64_json')
     ).toEqual([{ url: 'data:image/png;base64,aW1n' }])
+    expect(
+      imagesFromResponse(
+        'generations',
+        { output_format: 'gif', data: [{ b64_json: 'aW1n' }] },
+        'b64_json'
+      )
+    ).toEqual([{ url: 'data:image/gif;base64,aW1n' }])
   })
 })

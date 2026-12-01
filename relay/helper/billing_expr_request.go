@@ -62,6 +62,15 @@ func ResolveImageBillingRequestInput(c *gin.Context, info *relaycommon.RelayInfo
 		return input, err
 	}
 	body := map[string]any{"model": request.Model, "n": count, "size": request.Size, "quality": request.Quality}
+	if raw := strings.TrimSpace(string(request.OutputFormat)); raw != "" && raw != "null" {
+		body["output_format"] = request.OutputFormat
+	}
+	if raw := strings.TrimSpace(string(request.FrameCount)); raw != "" && raw != "null" {
+		body["frame_count"] = request.FrameCount
+	}
+	if raw := strings.TrimSpace(string(request.FrameDurationMs)); raw != "" && raw != "null" {
+		body["frame_duration_ms"] = request.FrameDurationMs
+	}
 	if request.BillingParameters != nil {
 		body["parameters"] = request.BillingParameters
 	}

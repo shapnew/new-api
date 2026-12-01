@@ -245,4 +245,31 @@ describe('image generation store', () => {
     expect(state().tasks[0].errorMsg).toBe('I cannot draw that.')
     expect(state().records).toHaveLength(0)
   })
+
+  it('preserves image/gif Blob MIME and animation metadata for gpt-image-2.6 GIF tasks', async () => {
+    const createObjectURL = vi.fn((_blob: Blob) => 'blob:local/gif-1')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL }))
+    const gifBase64 = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+    post.mockResolvedValue({
+      data: { output_format: 'gif', data: [{ b64_json: gifBase64 }] },
+    })
+
+    state().startImageTask({
+      ...input('dancing fox', 'gpt-image-2.6'),
+      outputFormat: 'gif',
+      frameCount: 9,
+      frameDurationMs: 200,
+    })
+    await vi.waitFor(() => expect(state().records).toHaveLength(1))
+
+    const [record] = state().records
+    expect(record.outputFormat).toBe('gif')
+    expect(record.frameCount).toBe(9)
+    expect(record.frameDurationMs).toBe(200)
+    expect(record.images).toEqual([
+      { url: 'blob:local/gif-1', mimeType: 'image/gif' },
+    ])
+    const blob = createObjectURL.mock.calls[0]?.[0]
+    expect(blob.type).toBe('image/gif')
+  })
 })

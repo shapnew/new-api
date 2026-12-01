@@ -16,7 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { useAuthStore } from '@/stores/auth-store'
 
 import { STORAGE_KEYS } from '../../constants'
 import type { Message } from '../../types'
@@ -29,11 +31,19 @@ vi.mock('../chat-image-db', () => ({
 }))
 
 const big = `data:image/png;base64,${'Q'.repeat(2_000_000)}`
+const userMessagesKey = `${STORAGE_KEYS.MESSAGES}:7`
 
 describe('saving chat images', () => {
   beforeEach(() => {
     localStorage.clear()
+    useAuthStore.getState().auth.reset()
+    useAuthStore.getState().auth.setUser({ id: 7, username: 'tester', role: 1 })
     saveChatImage.mockClear()
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    useAuthStore.getState().auth.reset()
   })
 
   test('base64 images leave localStorage and go to the image store', () => {
@@ -52,7 +62,7 @@ describe('saving chat images', () => {
     ]
     saveMessages(messages)
 
-    const stored = localStorage.getItem(STORAGE_KEYS.MESSAGES) ?? ''
+    const stored = localStorage.getItem(userMessagesKey) ?? ''
     expect(stored.length).toBeLessThan(2_000)
     expect(stored).toContain(`${CHAT_IMAGE_REF_PREFIX}${chatImageId(big)}`)
     expect(saveChatImage).toHaveBeenCalledWith(chatImageId(big), big)
@@ -69,7 +79,7 @@ describe('saving chat images', () => {
         versions: [{ id: 'v', content: 'hello' }],
       },
     ])
-    expect(localStorage.getItem(STORAGE_KEYS.MESSAGES)).toContain('hello')
+    expect(localStorage.getItem(userMessagesKey)).toContain('hello')
     expect(saveChatImage).not.toHaveBeenCalled()
   })
 })

@@ -30,6 +30,7 @@ import {
   writeImageRecord,
   type StoredImage,
 } from '../lib/image-history-db'
+import type { ImageOutputFormat } from '../lib/image-model-capabilities'
 import {
   imagesFromResponse,
   type PreparedImageRequest,
@@ -50,8 +51,11 @@ export type ImageGenRecord = {
   size: string
   quality: string
   n: number
-  images: { url: string }[]
+  images: { url: string; mimeType?: string }[]
   responseFormat?: 'url' | 'b64_json'
+  outputFormat?: ImageOutputFormat
+  frameCount?: number
+  frameDurationMs?: number
   timestamp: number
   elapsedMs: number
   source: 'chat' | 'panel'
@@ -70,6 +74,9 @@ export type ImageTask = {
   quality: string
   n: number
   responseFormat: 'url' | 'b64_json'
+  outputFormat?: ImageOutputFormat
+  frameCount?: number
+  frameDurationMs?: number
   /** queued: waiting in this browser; generating: sent to the server. */
   status: 'queued' | 'generating' | 'error'
   errorMsg: string
@@ -139,7 +146,10 @@ function toDisplayRecord(stored: StoredImageRecord): ImageGenRecord {
       const url = createObjectUrl(image.blob)
       if (!url) return []
       urls.push(url)
-      return [{ url }]
+      const mimeType = image.blob.type
+      return [
+        mimeType && mimeType !== 'image/png' ? { url, mimeType } : { url },
+      ]
     }
     return [{ url: image.url }]
   })
@@ -300,12 +310,21 @@ export const useImageGenerationStore = create<ImageGenerationState>()((
         const images = imagesFromResponse(
           request.route,
           response.data,
-          task.responseFormat
+          task.responseFormat,
+          task.outputFormat
         )
         if (images.length === 0) {
           finish(task.id, { status: 'error', errorMsg: NO_IMAGES_MESSAGE })
           return
         }
+        const upstreamFormat = (
+          response.data as { output_format?: unknown } | null
+        )?.output_format
+        const resolvedOutputFormat =
+          typeof upstreamFormat === 'string' &&
+          ['png', 'gif', 'webp', 'jpeg'].includes(upstreamFormat.toLowerCase())
+            ? (upstreamFormat.toLowerCase() as ImageOutputFormat)
+            : task.outputFormat
         get().addRecord({
           model: task.model,
           prompt: task.prompt,
@@ -313,6 +332,9 @@ export const useImageGenerationStore = create<ImageGenerationState>()((
           quality: task.quality,
           n: task.n,
           responseFormat: task.responseFormat,
+          outputFormat: resolvedOutputFormat,
+          frameCount: task.frameCount,
+          frameDurationMs: task.frameDurationMs,
           images,
           elapsedMs: Date.now() - startMs,
           source: 'panel',
@@ -428,6 +450,9 @@ export const useImageGenerationStore = create<ImageGenerationState>()((
         quality: input.quality,
         n: input.n,
         responseFormat: input.responseFormat,
+        outputFormat: input.outputFormat,
+        frameCount: input.frameCount,
+        frameDurationMs: input.frameDurationMs,
         status: 'queued',
         errorMsg: '',
         queuedAt: now,

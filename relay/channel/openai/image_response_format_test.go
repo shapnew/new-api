@@ -81,4 +81,11 @@ func TestOpenaiImageResponseConvertsBase64ToTemporaryURL(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(filtered), `"url":"http://localhost:3000/api/images/generated/`)
 	require.NotContains(t, string(filtered), "b64_json")
+
+	gifBody := []byte(`{"created":1710000000,"output_format":"gif","data":[{"b64_json":"R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}]}`)
+	filteredGif, err := filterOpenAIImageResponse(gifBody, "url")
+	require.NoError(t, err)
+	require.Contains(t, string(filteredGif), `"output_format":"gif"`)
+	require.Contains(t, string(filteredGif), `"url":"http://localhost:3000/api/images/generated/`)
+	require.NotContains(t, string(filteredGif), "b64_json")
 }

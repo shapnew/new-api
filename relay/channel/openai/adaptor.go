@@ -518,6 +518,16 @@ func (a *Adaptor) ConvertAudioRequest(c *gin.Context, info *relaycommon.RelayInf
 }
 
 func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.ImageRequest) (any, error) {
+	// Official OpenAI/Azure gpt-image-* endpoints reject response_format and
+	// always return b64_json; info.Request retains the caller's response_format
+	// so OpenaiImageHandler still converts b64_json to a temporary URL when asked.
+	stripsResponseFormat := info != nil && info.ChannelMeta != nil &&
+		(info.ChannelType == constant.ChannelTypeOpenAI || info.ChannelType == constant.ChannelTypeAzure) &&
+		isOpenAIGPTImageModel(request.Model)
+	if stripsResponseFormat {
+		request.ResponseFormat = ""
+	}
+
 	switch info.RelayMode {
 	case relayconstant.RelayModeImagesEdits:
 		if isJSONRequest(c) {
@@ -544,6 +554,9 @@ func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInf
 		if mf != nil {
 			for key, values := range mf.Value {
 				if key == "model" {
+					continue
+				}
+				if key == "response_format" && stripsResponseFormat {
 					continue
 				}
 				// The playground's group selector is read by the distributor;
@@ -661,6 +674,11 @@ func isJSONRequest(c *gin.Context) bool {
 	return strings.HasPrefix(c.Request.Header.Get("Content-Type"), "application/json")
 }
 
+func isOpenAIGPTImageModel(model string) bool {
+	name := strings.ToLower(strings.TrimSpace(model))
+	return strings.HasPrefix(name, "gpt-image") || strings.HasPrefix(name, "chatgpt-image")
+}
+
 // detectImageMimeType determines the MIME type based on the file extension
 func detectImageMimeType(filename string) string {
 	ext := strings.ToLower(filepath.Ext(filename))
@@ -671,6 +689,8 @@ func detectImageMimeType(filename string) string {
 		return "image/png"
 	case ".webp":
 		return "image/webp"
+	case ".gif":
+		return "image/gif"
 	default:
 		// Try to detect from extension if possible
 		if strings.HasPrefix(ext, ".jp") {

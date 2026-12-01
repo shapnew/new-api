@@ -476,6 +476,8 @@ export function loadVideoTasks(): PlaygroundVideoTask[] {
 export function saveVideoTasks(tasks: PlaygroundVideoTask[]): void {
   try {
     if (tasks.length === 0) {
+      const key = getUserStorageKey(STORAGE_KEYS.VIDEO_TASKS)
+      if (key) localStorage.removeItem(key)
       localStorage.removeItem(STORAGE_KEYS.VIDEO_TASKS)
       return
     }
