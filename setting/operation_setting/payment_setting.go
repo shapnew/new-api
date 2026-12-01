@@ -1,7 +1,12 @@
 package operation_setting
 
 import (
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/Calcium-Ion/go-epay/epay"
@@ -23,6 +28,12 @@ type PaymentSetting struct {
 	EpaySignType           string `json:"epay_sign_type"`
 	EpayMerchantPrivateKey string `json:"epay_merchant_private_key"`
 	EpayPlatformPublicKey  string `json:"epay_platform_public_key"`
+
+	// 皓臻支付（HaozPay）：网关地址、商户号、商户 RSA 私钥（请求签名）、平台 RSA 公钥（回调验签）。
+	HaozPayGatewayURL         string `json:"haozpay_gateway_url"`
+	HaozPayMerchantNo         string `json:"haozpay_merchant_no"`
+	HaozPayMerchantPrivateKey string `json:"haozpay_merchant_private_key"`
+	HaozPayPlatformPublicKey  string `json:"haozpay_platform_public_key"`
 }
 
 const CurrentComplianceTermsVersion = "v1"
@@ -34,6 +45,12 @@ const (
 	EpaySignTypeOptionKey           = "payment_setting.epay_sign_type"
 	EpayMerchantPrivateKeyOptionKey = "payment_setting.epay_merchant_private_key"
 	EpayPlatformPublicKeyOptionKey  = "payment_setting.epay_platform_public_key"
+
+	DefaultHaozPayGatewayURL           = "https://gate.haozpay.com"
+	HaozPayGatewayURLOptionKey         = "payment_setting.haozpay_gateway_url"
+	HaozPayMerchantNoOptionKey         = "payment_setting.haozpay_merchant_no"
+	HaozPayMerchantPrivateKeyOptionKey = "payment_setting.haozpay_merchant_private_key"
+	HaozPayPlatformPublicKeyOptionKey  = "payment_setting.haozpay_platform_public_key"
 )
 
 // 默认配置
@@ -41,7 +58,8 @@ var paymentSetting = PaymentSetting{
 	AmountOptions:  []int{10, 20, 50, 100, 200, 500},
 	AmountDiscount: map[int]float64{},
 	// 没有保存过签名方式的站点按 MD5 运行，升级后行为不变。
-	EpaySignType: EpaySignTypeMD5,
+	EpaySignType:      EpaySignTypeMD5,
+	HaozPayGatewayURL: DefaultHaozPayGatewayURL,
 }
 
 func init() {
@@ -91,6 +109,80 @@ func ValidateEpaySignOption(key, value string) error {
 	if rsaActive || (key == EpayPlatformPublicKeyOptionKey && strings.TrimSpace(value) != "") {
 		if _, err := epay.ParseRSAPublicKey(publicKey); err != nil {
 			return fmt.Errorf("The Epay platform public key is missing or invalid")
+		}
+	}
+	return nil
+}
+
+func decodePEMOrBase64Key(raw string) ([]byte, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil, fmt.Errorf("empty key")
+	}
+	if block, _ := pem.Decode([]byte(trimmed)); block != nil {
+		return block.Bytes, nil
+	}
+	var cleaned strings.Builder
+	for _, r := range trimmed {
+		if r != ' ' && r != '\n' && r != '\r' && r != '\t' {
+			cleaned.WriteRune(r)
+		}
+	}
+	return base64.StdEncoding.DecodeString(cleaned.String())
+}
+
+func ParseHaozPayRSAPrivateKey(raw string) (*rsa.PrivateKey, error) {
+	der, err := decodePEMOrBase64Key(raw)
+	if err != nil {
+		return nil, err
+	}
+	if parsed, err := x509.ParsePKCS8PrivateKey(der); err == nil {
+		rsaKey, ok := parsed.(*rsa.PrivateKey)
+		if !ok {
+			return nil, fmt.Errorf("private key is not RSA")
+		}
+		return rsaKey, nil
+	}
+	return x509.ParsePKCS1PrivateKey(der)
+}
+
+func ParseHaozPayRSAPublicKey(raw string) (*rsa.PublicKey, error) {
+	der, err := decodePEMOrBase64Key(raw)
+	if err != nil {
+		return nil, err
+	}
+	if parsed, err := x509.ParsePKIXPublicKey(der); err == nil {
+		rsaKey, ok := parsed.(*rsa.PublicKey)
+		if !ok {
+			return nil, fmt.Errorf("public key is not RSA")
+		}
+		return rsaKey, nil
+	}
+	return x509.ParsePKCS1PublicKey(der)
+}
+
+func ValidateHaozPayOption(key, value string) error {
+	trimmed := strings.TrimSpace(value)
+	switch key {
+	case HaozPayGatewayURLOptionKey:
+		if trimmed == "" {
+			return nil
+		}
+		parsed, err := url.Parse(trimmed)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+			return fmt.Errorf("HaozPay gateway URL must start with http:// or https://")
+		}
+	case HaozPayMerchantPrivateKeyOptionKey:
+		if trimmed != "" {
+			if _, err := ParseHaozPayRSAPrivateKey(trimmed); err != nil {
+				return fmt.Errorf("The HaozPay merchant private key is invalid")
+			}
+		}
+	case HaozPayPlatformPublicKeyOptionKey:
+		if trimmed != "" {
+			if _, err := ParseHaozPayRSAPublicKey(trimmed); err != nil {
+				return fmt.Errorf("The HaozPay platform public key is invalid")
+			}
 		}
 	}
 	return nil

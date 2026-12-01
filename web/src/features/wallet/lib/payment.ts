@@ -130,6 +130,13 @@ export function isXunhuPayment(paymentType: string): boolean {
 }
 
 /**
+ * Check if payment method is HaozPay
+ */
+export function isHaozPayPayment(paymentType: string): boolean {
+  return paymentType === PAYMENT_TYPES.HAOZPAY
+}
+
+/**
  * Get default payment type from topup info
  */
 export function getDefaultPaymentType(topupInfo: TopupInfo | null): string {
@@ -144,6 +151,10 @@ export function getDefaultPaymentType(topupInfo: TopupInfo | null): string {
 
   if (topupInfo.enable_stripe_topup) {
     return PAYMENT_TYPES.STRIPE
+  }
+
+  if (topupInfo.enable_haozpay_topup) {
+    return PAYMENT_TYPES.HAOZPAY
   }
 
   if (topupInfo.enable_waffo_topup) {

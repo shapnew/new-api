@@ -96,12 +96,33 @@ func GetTopUpInfo(c *gin.Context) {
 		}
 	}
 
+	enableHaozPay := isHaozPayTopUpEnabled()
+	if enableHaozPay {
+		hasHaozPay := false
+		for _, method := range payMethods {
+			if method["type"] == model.PaymentMethodHaozPay {
+				hasHaozPay = true
+				break
+			}
+		}
+
+		if !hasHaozPay {
+			payMethods = append(payMethods, map[string]string{
+				"name":      "皓臻支付",
+				"type":      model.PaymentMethodHaozPay,
+				"color":     "#0EA5E9",
+				"min_topup": strconv.Itoa(operation_setting.MinTopUp),
+			})
+		}
+	}
+
 	data := gin.H{
 		"enable_online_topup":              isEpayTopUpEnabled(),
 		"enable_stripe_topup":              isStripeTopUpEnabled(),
 		"enable_creem_topup":               isCreemTopUpEnabled(),
 		"enable_waffo_topup":               enableWaffo,
 		"enable_waffo_pancake_topup":       enableWaffoPancake,
+		"enable_haozpay_topup":             enableHaozPay,
 		"enable_redemption":                complianceConfirmed,
 		"payment_compliance_confirmed":     complianceConfirmed,
 		"payment_compliance_terms_version": operation_setting.CurrentComplianceTermsVersion,

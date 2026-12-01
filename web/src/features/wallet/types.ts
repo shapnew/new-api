@@ -50,6 +50,10 @@ export type XunhuPaymentResponse = ApiResponse<{
   url?: string
   trade_no?: string
 }>
+export type HaozPayPaymentResponse = ApiResponse<{
+  pay_link?: string
+  trade_no?: string
+}>
 export type WaffoPancakePaymentResponse = ApiResponse<
   | {
       checkout_url?: string
@@ -155,6 +159,8 @@ export interface TopupInfo {
   enable_waffo_pancake_topup?: boolean
   /** Minimum topup amount for Waffo Pancake */
   waffo_pancake_min_topup?: number
+  /** Whether HaozPay topup is enabled */
+  enable_haozpay_topup?: boolean
   /** Whether redemption code usage is enabled */
   enable_redemption?: boolean
   /** Whether compliance confirmation has been completed */

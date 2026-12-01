@@ -39,6 +39,10 @@ const defaults: PaymentValues = {
   EpaySignType: 'MD5',
   EpayMerchantPrivateKey: '',
   EpayPlatformPublicKey: '',
+  HaozPayGatewayURL: 'https://gate.haozpay.com',
+  HaozPayMerchantNo: '',
+  HaozPayMerchantPrivateKey: '',
+  HaozPayPlatformPublicKey: '',
   Price: 7.3,
   MinTopUp: 1,
   CustomCallbackAddress: '',
@@ -197,5 +201,104 @@ describe('Epay signature type', () => {
       })
     )
     expect(request).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('HaozPay gateway settings', () => {
+  it('saves HaozPay merchant credentials and strips trailing slash from gateway URL', async () => {
+    const request = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } })
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <PaymentFixture values={{ ...defaults }} />
+      </QueryClientProvider>
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: 'HaozPay' }))
+
+    const gatewayInput = screen.getByRole('textbox', {
+      name: 'HaozPay gateway URL',
+    })
+    await user.clear(gatewayInput)
+    await user.type(gatewayInput, 'https://custom.haozpay.com/')
+    await user.type(
+      screen.getByRole('textbox', { name: 'HaozPay merchant number' }),
+      ' HZ20260001 '
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Merchant private key' }),
+      ' haozpay-private-key '
+    )
+    await user.type(
+      screen.getByRole('textbox', { name: 'Platform public key' }),
+      ' haozpay-public-key '
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Save all settings' }))
+
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(4))
+    expect(request.mock.calls.map((call) => call[1])).toEqual([
+      {
+        key: 'payment_setting.haozpay_gateway_url',
+        value: 'https://custom.haozpay.com',
+      },
+      {
+        key: 'payment_setting.haozpay_merchant_no',
+        value: 'HZ20260001',
+      },
+      {
+        key: 'payment_setting.haozpay_merchant_private_key',
+        value: 'haozpay-private-key',
+      },
+      {
+        key: 'payment_setting.haozpay_platform_public_key',
+        value: 'haozpay-public-key',
+      },
+    ])
+  })
+
+  it('does not overwrite saved HaozPay private key when private key input stays blank', async () => {
+    const request = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } })
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <PaymentFixture
+          values={{
+            ...defaults,
+            HaozPayMerchantNo: 'HZ100',
+            HaozPayPlatformPublicKey: 'existing-pub-key',
+          }}
+        />
+      </QueryClientProvider>
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: 'HaozPay' }))
+
+    const merchantInput = screen.getByRole('textbox', {
+      name: 'HaozPay merchant number',
+    })
+    await user.clear(merchantInput)
+    await user.type(merchantInput, 'HZ200')
+    await user.click(screen.getByRole('button', { name: 'Save all settings' }))
+
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
+    expect(request).toHaveBeenCalledWith('/api/option/', {
+      key: 'payment_setting.haozpay_merchant_no',
+      value: 'HZ200',
+    })
   })
 })

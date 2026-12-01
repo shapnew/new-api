@@ -96,6 +96,25 @@ describe('resolveTopupHandoff', () => {
     })
   })
 
+  test('accepts a HaozPay-only site when enable_haozpay_topup is enabled', () => {
+    const haozPayOnly = {
+      ...topupInfo,
+      enable_online_topup: false,
+      enable_haozpay_topup: true,
+      pay_methods: [{ name: '皓臻支付', type: 'haozpay', min_topup: 10 }],
+    } as unknown as TopupInfo
+    expect(
+      resolveTopupHandoff(haozPayOnly, presets, {
+        amount: 20,
+        method: 'haozpay',
+      })
+    ).toEqual({
+      amount: 20,
+      preset: 20,
+      method: { name: '皓臻支付', type: 'haozpay', min_topup: 10 },
+    })
+  })
+
   test('floors fractional amounts the same way payment requests do', () => {
     expect(
       resolveTopupHandoff(topupInfo, presets, { amount: 50.9, method: 'wxpay' })

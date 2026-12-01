@@ -68,6 +68,7 @@ type PaymentMethodDialogProps = {
 
 const PAYMENT_TYPE_ICON_NAMES: Record<string, string> = {
   alipay: 'SiAlipay',
+  haozpay: 'LuCreditCard',
   stripe: 'SiStripe',
   waffo_pancake: 'LuCreditCard',
   wxpay: 'SiWechat',
@@ -96,6 +97,12 @@ export function PaymentMethodDialog({
       label: `${t('WeChat Pay')} (Epay: wxpay)`,
       name: t('WeChat Pay'),
       value: 'wxpay',
+    },
+    {
+      iconName: 'LuCreditCard',
+      label: `${t('HaozPay')} (haozpay)`,
+      name: t('HaozPay'),
+      value: 'haozpay',
     },
     {
       iconName: 'SiStripe',

@@ -1,45 +1,45 @@
 {
-  "base": "en.json",
+  "base": "vi.json",
   "locales": {
     "en": {
       "file": "en.json",
-      "missingCount": 0,
+      "missingCount": 8,
       "extrasCount": 0,
       "untranslatedCount": 0
     },
     "fr": {
       "file": "fr.json",
-      "missingCount": 0,
+      "missingCount": 8,
       "extrasCount": 0,
       "untranslatedCount": 9
     },
     "ja": {
       "file": "ja.json",
-      "missingCount": 0,
+      "missingCount": 8,
       "extrasCount": 0,
-      "untranslatedCount": 62
+      "untranslatedCount": 67
     },
     "ru": {
       "file": "ru.json",
-      "missingCount": 0,
+      "missingCount": 8,
       "extrasCount": 0,
-      "untranslatedCount": 62
+      "untranslatedCount": 67
     },
     "vi": {
       "file": "vi.json",
       "missingCount": 0,
       "extrasCount": 0,
-      "untranslatedCount": 9
+      "untranslatedCount": 0
     },
     "zh-TW": {
       "file": "zh-TW.json",
-      "missingCount": 0,
+      "missingCount": 8,
       "extrasCount": 0,
       "untranslatedCount": 0
     },
     "zh": {
       "file": "zh.json",
-      "missingCount": 0,
+      "missingCount": 8,
       "extrasCount": 0,
       "untranslatedCount": 3
     }

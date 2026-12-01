@@ -113,3 +113,26 @@ func isEpayWebhookConfigured() bool {
 func isEpayWebhookEnabled() bool {
 	return isEpayTopUpEnabled()
 }
+
+func isHaozPayTopUpEnabled() bool {
+	if !isPaymentComplianceConfirmed() {
+		return false
+	}
+	return isHaozPayWebhookConfigured()
+}
+
+func isHaozPayWebhookConfigured() bool {
+	paymentSetting := operation_setting.GetPaymentSetting()
+	gatewayURL := strings.TrimSpace(paymentSetting.HaozPayGatewayURL)
+	if gatewayURL == "" {
+		gatewayURL = operation_setting.DefaultHaozPayGatewayURL
+	}
+	return gatewayURL != "" &&
+		strings.TrimSpace(paymentSetting.HaozPayMerchantNo) != "" &&
+		strings.TrimSpace(paymentSetting.HaozPayMerchantPrivateKey) != "" &&
+		strings.TrimSpace(paymentSetting.HaozPayPlatformPublicKey) != ""
+}
+
+func isHaozPayWebhookEnabled() bool {
+	return isHaozPayTopUpEnabled()
+}

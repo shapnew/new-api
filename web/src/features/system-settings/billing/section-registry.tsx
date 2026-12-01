@@ -152,6 +152,15 @@ const BILLING_SECTIONS = [
             settings['payment_setting.epay_merchant_private_key'],
           EpayPlatformPublicKey:
             settings['payment_setting.epay_platform_public_key'],
+          HaozPayGatewayURL:
+            settings['payment_setting.haozpay_gateway_url'] ??
+            'https://gate.haozpay.com',
+          HaozPayMerchantNo:
+            settings['payment_setting.haozpay_merchant_no'] ?? '',
+          HaozPayMerchantPrivateKey:
+            settings['payment_setting.haozpay_merchant_private_key'] ?? '',
+          HaozPayPlatformPublicKey:
+            settings['payment_setting.haozpay_platform_public_key'] ?? '',
           Price: settings.Price,
           MinTopUp: settings.MinTopUp,
           CustomCallbackAddress: settings.CustomCallbackAddress,

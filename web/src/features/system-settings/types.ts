@@ -322,6 +322,10 @@ export type BillingSettings = {
   'payment_setting.epay_sign_type': string
   'payment_setting.epay_merchant_private_key': string
   'payment_setting.epay_platform_public_key': string
+  'payment_setting.haozpay_gateway_url': string
+  'payment_setting.haozpay_merchant_no': string
+  'payment_setting.haozpay_merchant_private_key': string
+  'payment_setting.haozpay_platform_public_key': string
   'payment_setting.compliance_confirmed': boolean
   'payment_setting.compliance_terms_version': string
   'payment_setting.compliance_confirmed_at': number

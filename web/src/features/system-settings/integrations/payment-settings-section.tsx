@@ -117,6 +117,17 @@ const paymentSchema = z.object({
   EpaySignType: z.string(),
   EpayMerchantPrivateKey: z.string(),
   EpayPlatformPublicKey: z.string(),
+  HaozPayGatewayURL: z
+    .string()
+    .default('https://gate.haozpay.com')
+    .refine((value) => {
+      const trimmed = value.trim()
+      if (!trimmed) return true
+      return /^https?:\/\//.test(trimmed)
+    }, 'Provide a valid gateway URL starting with http:// or https://'),
+  HaozPayMerchantNo: z.string().default(''),
+  HaozPayMerchantPrivateKey: z.string().default(''),
+  HaozPayPlatformPublicKey: z.string().default(''),
   Price: z.coerce.number().min(0),
   MinTopUp: z.coerce.number().min(0),
   CustomCallbackAddress: z
@@ -441,6 +452,10 @@ export function PaymentSettingsSection({
       EpaySignType: values.EpaySignType,
       EpayMerchantPrivateKey: values.EpayMerchantPrivateKey.trim(),
       EpayPlatformPublicKey: values.EpayPlatformPublicKey.trim(),
+      HaozPayGatewayURL: removeTrailingSlash(values.HaozPayGatewayURL ?? ''),
+      HaozPayMerchantNo: values.HaozPayMerchantNo?.trim() ?? '',
+      HaozPayMerchantPrivateKey: values.HaozPayMerchantPrivateKey?.trim() ?? '',
+      HaozPayPlatformPublicKey: values.HaozPayPlatformPublicKey?.trim() ?? '',
       Price: values.Price,
       MinTopUp: values.MinTopUp,
       CustomCallbackAddress: removeTrailingSlash(values.CustomCallbackAddress),
@@ -488,6 +503,14 @@ export function PaymentSettingsSection({
       EpaySignType: initialRef.current.EpaySignType,
       EpayMerchantPrivateKey: initialRef.current.EpayMerchantPrivateKey.trim(),
       EpayPlatformPublicKey: initialRef.current.EpayPlatformPublicKey.trim(),
+      HaozPayGatewayURL: removeTrailingSlash(
+        initialRef.current.HaozPayGatewayURL ?? ''
+      ),
+      HaozPayMerchantNo: initialRef.current.HaozPayMerchantNo?.trim() ?? '',
+      HaozPayMerchantPrivateKey:
+        initialRef.current.HaozPayMerchantPrivateKey?.trim() ?? '',
+      HaozPayPlatformPublicKey:
+        initialRef.current.HaozPayPlatformPublicKey?.trim() ?? '',
       Price: initialRef.current.Price,
       MinTopUp: initialRef.current.MinTopUp,
       CustomCallbackAddress: removeTrailingSlash(
@@ -578,6 +601,39 @@ export function PaymentSettingsSection({
       updates.push({
         key: 'payment_setting.epay_sign_type',
         value: sanitized.EpaySignType,
+      })
+    }
+
+    if (sanitized.HaozPayGatewayURL !== initial.HaozPayGatewayURL) {
+      updates.push({
+        key: 'payment_setting.haozpay_gateway_url',
+        value: sanitized.HaozPayGatewayURL,
+      })
+    }
+
+    if (sanitized.HaozPayMerchantNo !== initial.HaozPayMerchantNo) {
+      updates.push({
+        key: 'payment_setting.haozpay_merchant_no',
+        value: sanitized.HaozPayMerchantNo,
+      })
+    }
+
+    if (
+      sanitized.HaozPayMerchantPrivateKey &&
+      sanitized.HaozPayMerchantPrivateKey !== initial.HaozPayMerchantPrivateKey
+    ) {
+      updates.push({
+        key: 'payment_setting.haozpay_merchant_private_key',
+        value: sanitized.HaozPayMerchantPrivateKey,
+      })
+    }
+
+    if (
+      sanitized.HaozPayPlatformPublicKey !== initial.HaozPayPlatformPublicKey
+    ) {
+      updates.push({
+        key: 'payment_setting.haozpay_platform_public_key',
+        value: sanitized.HaozPayPlatformPublicKey,
       })
     }
 
@@ -939,9 +995,10 @@ export function PaymentSettingsSection({
           />
           <Tabs defaultValue='general' className='min-w-0'>
             <div className='overflow-x-auto pb-1'>
-              <TabsList className='grid min-w-[52rem] grid-cols-7'>
+              <TabsList className='grid min-w-[58rem] grid-cols-8'>
                 <TabsTrigger value='general'>{t('General')}</TabsTrigger>
                 <TabsTrigger value='epay'>Epay</TabsTrigger>
+                <TabsTrigger value='haozpay'>{t('HaozPay')}</TabsTrigger>
                 <TabsTrigger value='xunhu'>{t('WeChat (Xunhu)')}</TabsTrigger>
                 <TabsTrigger value='stripe'>{t('Stripe')}</TabsTrigger>
                 <TabsTrigger value='creem'>Creem</TabsTrigger>
@@ -1400,6 +1457,147 @@ export function PaymentSettingsSection({
                     />
                   </div>
                 )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value='haozpay' className={paymentTabContentClassName}>
+              <div className='space-y-4'>
+                <div>
+                  <h3 className='text-lg font-medium'>
+                    {t('HaozPay Gateway')}
+                  </h3>
+                  <p className='text-muted-foreground text-sm'>
+                    {t(
+                      'Configuration for HaozPay aggregated payment integration'
+                    )}
+                  </p>
+                </div>
+
+                <div className='rounded-md bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-950 dark:text-blue-100'>
+                  <p className='mb-2 font-medium'>
+                    {t('Webhook Configuration:')}
+                  </p>
+                  <ul className='list-inside list-disc space-y-1'>
+                    <li>
+                      {t('Top-up notify URL:')}{' '}
+                      <code className='rounded bg-blue-100 px-1 py-0.5 text-xs dark:bg-blue-900'>
+                        {'<ServerAddress>/api/user/haozpay/notify'}
+                      </code>
+                    </li>
+                    <li>
+                      {t('Subscription notify URL:')}{' '}
+                      <code className='rounded bg-blue-100 px-1 py-0.5 text-xs dark:bg-blue-900'>
+                        {'<ServerAddress>/api/subscription/haozpay/notify'}
+                      </code>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className='grid gap-6 md:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='HaozPayGatewayURL'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('HaozPay gateway URL')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder='https://gate.haozpay.com'
+                            autoComplete='off'
+                            {...field}
+                            onChange={(event) =>
+                              field.onChange(event.target.value)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'Production gateway address (default: https://gate.haozpay.com)'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='HaozPayMerchantNo'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('HaozPay merchant number')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder='HZ...'
+                            autoComplete='off'
+                            {...field}
+                            onChange={(event) =>
+                              field.onChange(event.target.value)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t('Merchant number assigned by HaozPay')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className='grid gap-6 md:grid-cols-2 md:items-start'>
+                  <FormField
+                    control={form.control}
+                    name='HaozPayMerchantPrivateKey'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Merchant private key')}</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            rows={4}
+                            placeholder='MIIEvQIBADANBgkqhkiG9w0BAQEFAASC...'
+                            autoComplete='off'
+                            spellCheck={false}
+                            className='font-mono text-xs break-all'
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'PKCS#8 RSA private key for signing requests (leave blank to keep existing key)'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name='HaozPayPlatformPublicKey'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Platform public key')}</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            rows={4}
+                            placeholder='MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...'
+                            autoComplete='off'
+                            spellCheck={false}
+                            className='font-mono text-xs break-all'
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'HaozPay platform RSA public key for verifying webhook signatures'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
             </TabsContent>
 

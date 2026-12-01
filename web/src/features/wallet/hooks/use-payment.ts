@@ -30,6 +30,7 @@ import {
   requestPayment,
   requestStripePayment,
   requestXunhuPayment,
+  requestHaozPayPayment,
   isApiSuccess,
 } from '../api'
 import {
@@ -37,6 +38,7 @@ import {
   isWaffoPayment,
   isWaffoPancakePayment,
   isXunhuPayment,
+  isHaozPayPayment,
   submitPaymentForm,
 } from '../lib'
 import type {
@@ -45,6 +47,7 @@ import type {
   PaymentResponse,
   StripePaymentResponse,
   XunhuPaymentResponse,
+  HaozPayPaymentResponse,
 } from '../types'
 
 // ============================================================================
@@ -130,12 +133,14 @@ export function usePayment() {
 
         const isStripe = isStripePayment(paymentType)
         const isXunhu = isXunhuPayment(paymentType)
+        const isHaozPay = isHaozPayPayment(paymentType)
         const amount = Math.floor(topupAmount)
 
         let response:
           | PaymentResponse
           | StripePaymentResponse
           | XunhuPaymentResponse
+          | HaozPayPaymentResponse
         if (isStripe) {
           response = await requestStripePayment({
             amount,
@@ -143,6 +148,11 @@ export function usePayment() {
           })
         } else if (isXunhu) {
           response = await requestXunhuPayment({
+            amount,
+            payment_method: paymentType,
+          })
+        } else if (isHaozPay) {
+          response = await requestHaozPayPayment({
             amount,
             payment_method: paymentType,
           })
@@ -168,6 +178,18 @@ export function usePayment() {
           }
         }
 
+        if (isHaozPay) {
+          const haozPayData = response.data as { pay_link?: string } | undefined
+          if (haozPayData?.pay_link) {
+            const opened = window.open(haozPayData.pay_link, '_blank')
+            if (!opened) {
+              window.location.href = haozPayData.pay_link
+            }
+            toast.success(i18next.t('Redirecting to payment page...'))
+            return true
+          }
+        }
+
         if (isXunhu && response.data) {
           const xunhuData = response.data as {
             url_qrcode?: string
@@ -187,8 +209,8 @@ export function usePayment() {
           }
         }
 
-        // Handle non-Stripe, non-Xunhu payment
-        if (!isStripe && !isXunhu && response.data) {
+        // Handle non-Stripe, non-Xunhu, non-HaozPay payment
+        if (!isStripe && !isXunhu && !isHaozPay && response.data) {
           const url = (response as unknown as { url?: string }).url
           if (url) {
             submitPaymentForm(url, response.data)

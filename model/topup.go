@@ -32,12 +32,14 @@ const (
 	PaymentMethodCreem        = "creem"
 	PaymentMethodWaffo        = "waffo"
 	PaymentMethodWaffoPancake = "waffo_pancake"
+	PaymentMethodHaozPay      = "haozpay"
 	PaymentMethodBalance      = "balance"
 )
 
 const (
 	PaymentProviderEpay         = "epay"
 	PaymentProviderXunhu        = "xunhu"
+	PaymentProviderHaozPay      = "haozpay"
 	PaymentProviderStripe       = "stripe"
 	PaymentProviderCreem        = "creem"
 	PaymentProviderWaffo        = "waffo"
@@ -49,6 +51,7 @@ var (
 	ErrPaymentMethodMismatch    = errors.New("payment method mismatch")
 	ErrTopUpNotFound            = errors.New("topup not found")
 	ErrTopUpStatusInvalid       = errors.New("topup status invalid")
+	ErrTopUpAmountMismatch      = errors.New("topup amount mismatch")
 	ErrInvalidTopUpQuota        = errors.New("invalid top-up quota")
 	ErrTopUpQuotaLimitExceeded  = errors.New("top-up quota limit exceeded")
 	ErrWalletQuotaLimitExceeded = errors.New("wallet quota limit exceeded")
@@ -177,6 +180,23 @@ func UpdatePendingTopUpStatus(tradeNo string, expectedPaymentProvider string, ta
 // alreadyDone=true 表示订单此前已完成，本次为幂等重复回调。
 // 进程内的 LockOrder 只是优化，正确性由本函数的数据库行锁保证。
 func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (alreadyDone bool, err error) {
+	return rechargeTopUpByProvider(tradeNo, PaymentProviderEpay, nil, actualPaymentMethod, callerIp, "易支付")
+}
+
+// RechargeHaozPay 原子完成皓臻支付充值订单，校验支付网关、订单状态与回调金额一致后入账。
+func RechargeHaozPay(tradeNo string, callbackMoney decimal.Decimal, actualPaymentMethod string, callerIp string) (alreadyDone bool, err error) {
+	rounded := callbackMoney.Round(2)
+	return rechargeTopUpByProvider(tradeNo, PaymentProviderHaozPay, &rounded, actualPaymentMethod, callerIp, "皓臻支付")
+}
+
+func rechargeTopUpByProvider(
+	tradeNo string,
+	expectedProvider string,
+	expectedMoney *decimal.Decimal,
+	actualPaymentMethod string,
+	callerIp string,
+	providerLabel string,
+) (alreadyDone bool, err error) {
 	if tradeNo == "" {
 		return false, errors.New("未提供支付单号")
 	}
@@ -192,7 +212,7 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
 			return ErrTopUpNotFound
 		}
-		if topUp.PaymentProvider != PaymentProviderEpay {
+		if topUp.PaymentProvider != expectedProvider {
 			return ErrPaymentMethodMismatch
 		}
 		if topUp.Status == common.TopUpStatusSuccess {
@@ -201,6 +221,12 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 		}
 		if topUp.Status != common.TopUpStatusPending {
 			return ErrTopUpStatusInvalid
+		}
+		if expectedMoney != nil {
+			orderMoney := decimal.NewFromFloat(topUp.Money).Round(2)
+			if !orderMoney.Equal(*expectedMoney) {
+				return ErrTopUpAmountMismatch
+			}
 		}
 		if actualPaymentMethod != "" && topUp.PaymentMethod != actualPaymentMethod {
 			topUp.PaymentMethod = actualPaymentMethod
@@ -220,18 +246,21 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 		return creditTopUpQuota(tx, topUp.UserId, quotaToAdd, nil)
 	})
 	if err != nil {
-		if !errors.Is(err, ErrTopUpNotFound) && !errors.Is(err, ErrPaymentMethodMismatch) && !errors.Is(err, ErrTopUpStatusInvalid) {
-			common.SysError("epay topup failed: " + err.Error())
+		if !errors.Is(err, ErrTopUpNotFound) &&
+			!errors.Is(err, ErrPaymentMethodMismatch) &&
+			!errors.Is(err, ErrTopUpStatusInvalid) &&
+			!errors.Is(err, ErrTopUpAmountMismatch) {
+			common.SysError(expectedProvider + " topup failed: " + err.Error())
 		}
 		return false, err
 	}
 	if alreadyDone {
 		return true, nil
 	}
-	syncCreditUserQuotaCache(topUp.UserId, quotaToAdd, "epay topup")
+	syncCreditUserQuotaCache(topUp.UserId, quotaToAdd, expectedProvider+" topup")
 
-	common.SysLog(fmt.Sprintf("易支付充值成功 trade_no=%s user_id=%d quota_to_add=%d money=%.2f", topUp.TradeNo, topUp.UserId, quotaToAdd, topUp.Money))
-	RecordTopupLog(topUp.UserId, fmt.Sprintf("使用在线充值成功，充值金额: %v，支付金额：%f", logger.LogQuota(quotaToAdd), topUp.Money), callerIp, topUp.PaymentMethod, PaymentProviderEpay)
+	common.SysLog(fmt.Sprintf("%s充值成功 trade_no=%s user_id=%d quota_to_add=%d money=%.2f", providerLabel, topUp.TradeNo, topUp.UserId, quotaToAdd, topUp.Money))
+	RecordTopupLog(topUp.UserId, fmt.Sprintf("使用在线充值成功，充值金额: %v，支付金额：%f", logger.LogQuota(quotaToAdd), topUp.Money), callerIp, topUp.PaymentMethod, expectedProvider)
 	return false, nil
 }
 

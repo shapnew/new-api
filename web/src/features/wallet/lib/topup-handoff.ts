@@ -46,7 +46,8 @@ export function walletOffersPaymentMethods(
     topupInfo.enable_online_topup ||
     topupInfo.enable_stripe_topup ||
     topupInfo.enable_waffo_topup ||
-    topupInfo.enable_waffo_pancake_topup
+    topupInfo.enable_waffo_pancake_topup ||
+    topupInfo.enable_haozpay_topup
   return (
     Boolean(topupOn) &&
     Array.isArray(topupInfo.pay_methods) &&
