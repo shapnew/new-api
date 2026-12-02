@@ -130,8 +130,14 @@ func GetStatus(c *gin.Context) {
 		"quota_remind_threshold":      common.QuotaRemindThreshold,
 
 		// 返佣系统公开标志
-		"commission_enabled":   common.CommissionEnabled,
-		"commission_max_level": common.CommissionMaxLevel,
+		"commission_enabled":       common.CommissionEnabled,
+		"commission_max_level":     common.CommissionMaxLevel,
+		"qq_support_group_enabled": operation_setting.GetGeneralSetting().QQSupportGroupEnabled,
+	}
+
+	if generalSetting := operation_setting.GetGeneralSetting(); generalSetting.QQSupportGroupEnabled {
+		data["qq_support_group_number"] = strings.TrimSpace(generalSetting.QQSupportGroupNumber)
+		data["qq_support_group_qr_code"] = strings.TrimSpace(generalSetting.QQSupportGroupQRCode)
 	}
 
 	// 根据启用状态注入可选内容

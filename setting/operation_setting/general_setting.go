@@ -1,6 +1,13 @@
 package operation_setting
 
-import "github.com/QuantumNous/new-api/setting/config"
+import (
+	"encoding/base64"
+	"net/url"
+	"strings"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/config"
+)
 
 // 额度展示类型
 const (
@@ -8,6 +15,16 @@ const (
 	QuotaDisplayTypeCNY    = "CNY"
 	QuotaDisplayTypeTokens = "TOKENS"
 	QuotaDisplayTypeCustom = "CUSTOM"
+
+	QQSupportGroupEnabledOptionKey = "general_setting.qq_support_group_enabled"
+	QQSupportGroupNumberOptionKey  = "general_setting.qq_support_group_number"
+	QQSupportGroupQRCodeOptionKey  = "general_setting.qq_support_group_qr_code"
+
+	DefaultQQSupportGroupNumber = "1104376762"
+	DefaultQQSupportGroupQRCode = "/qq-support-group.png"
+
+	maxQQSupportGroupNumberLen = 64
+	maxQQSupportGroupQRCodeLen = 256 * 1024
 )
 
 type GeneralSetting struct {
@@ -20,6 +37,10 @@ type GeneralSetting struct {
 	CustomCurrencySymbol string `json:"custom_currency_symbol"`
 	// 自定义货币与美元汇率（1 USD = X Custom）
 	CustomCurrencyExchangeRate float64 `json:"custom_currency_exchange_rate"`
+	// 售后 QQ 群悬浮卡片配置
+	QQSupportGroupEnabled bool   `json:"qq_support_group_enabled"`
+	QQSupportGroupNumber  string `json:"qq_support_group_number"`
+	QQSupportGroupQRCode  string `json:"qq_support_group_qr_code"`
 }
 
 // 默认配置
@@ -30,6 +51,9 @@ var generalSetting = GeneralSetting{
 	QuotaDisplayType:           QuotaDisplayTypeUSD,
 	CustomCurrencySymbol:       "¤",
 	CustomCurrencyExchangeRate: 1.0,
+	QQSupportGroupEnabled:      true,
+	QQSupportGroupNumber:       DefaultQQSupportGroupNumber,
+	QQSupportGroupQRCode:       DefaultQQSupportGroupQRCode,
 }
 
 func init() {
@@ -88,4 +112,52 @@ func GetUsdToCurrencyRate(usdToCny float64) float64 {
 	default:
 		return 1
 	}
+}
+
+func ValidateQQSupportGroupNumber(value string) error {
+	trimmed := strings.TrimSpace(value)
+	if len(trimmed) > maxQQSupportGroupNumberLen {
+		return common.NewMessage("QQ group number is too long")
+	}
+	if strings.ContainsAny(trimmed, "\r\n\t") {
+		return common.NewMessage("QQ group number contains invalid characters")
+	}
+	return nil
+}
+
+func ValidateQQSupportGroupQRCode(value string) error {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return nil
+	}
+	if len(trimmed) > maxQQSupportGroupQRCodeLen {
+		return common.NewMessage("QR code image data is too large; please use a URL or upload a smaller image")
+	}
+	if strings.HasPrefix(trimmed, "/") && !strings.HasPrefix(trimmed, "//") {
+		if strings.ContainsAny(trimmed, "\r\n\t \"'<>") {
+			return common.NewMessage("Invalid QR code image URL or format")
+		}
+		return nil
+	}
+	lower := strings.ToLower(trimmed)
+	for _, prefix := range []string{
+		"data:image/png;base64,",
+		"data:image/jpeg;base64,",
+		"data:image/webp;base64,",
+		"data:image/gif;base64,",
+	} {
+		if strings.HasPrefix(lower, prefix) {
+			encoded := trimmed[len(prefix):]
+			decoded, err := base64.StdEncoding.DecodeString(encoded)
+			if err != nil || len(decoded) == 0 {
+				return common.NewMessage("Invalid QR code image URL or format")
+			}
+			return nil
+		}
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return common.NewMessage("Invalid QR code image URL or format")
+	}
+	return nil
 }

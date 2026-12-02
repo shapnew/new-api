@@ -2,6 +2,10 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { DEFAULT_SYSTEM_NAME, DEFAULT_LOGO } from '@/lib/constants'
+import {
+  DEFAULT_QQ_SUPPORT_GROUP_NUMBER,
+  DEFAULT_QQ_SUPPORT_GROUP_QR_CODE,
+} from '@/lib/qq-support-group'
 
 export type CurrencyDisplayType = 'USD' | 'CNY' | 'TOKENS' | 'CUSTOM'
 
@@ -20,6 +24,12 @@ export interface CurrencyConfig {
   customCurrencyExchangeRate: number
 }
 
+export interface QQSupportGroupConfig {
+  enabled: boolean
+  groupNumber: string
+  qrCodeUrl: string
+}
+
 export interface SystemConfig {
   systemName: string
   logo: string
@@ -29,6 +39,7 @@ export interface SystemConfig {
   currency: CurrencyConfig
   commissionEnabled?: boolean
   commissionMaxLevel?: number
+  qqSupportGroup?: QQSupportGroupConfig
 }
 
 export const DEFAULT_CURRENCY_CONFIG: CurrencyConfig = {
@@ -38,6 +49,12 @@ export const DEFAULT_CURRENCY_CONFIG: CurrencyConfig = {
   usdExchangeRate: 1,
   customCurrencySymbol: '¤',
   customCurrencyExchangeRate: 1,
+}
+
+export const DEFAULT_QQ_SUPPORT_GROUP_CONFIG: QQSupportGroupConfig = {
+  enabled: true,
+  groupNumber: DEFAULT_QQ_SUPPORT_GROUP_NUMBER,
+  qrCodeUrl: DEFAULT_QQ_SUPPORT_GROUP_QR_CODE,
 }
 
 interface SystemConfigState {
@@ -60,6 +77,7 @@ export const useSystemConfigStore = create<SystemConfigState>()(
         systemName: DEFAULT_SYSTEM_NAME,
         logo: DEFAULT_LOGO,
         currency: { ...DEFAULT_CURRENCY_CONFIG },
+        qqSupportGroup: { ...DEFAULT_QQ_SUPPORT_GROUP_CONFIG },
       },
       loading: true,
       loadedLogoUrl: DEFAULT_LOGO,
@@ -70,7 +88,12 @@ export const useSystemConfigStore = create<SystemConfigState>()(
             ...newConfig,
             currency: {
               ...state.config.currency,
-              ...(newConfig.currency ?? {}),
+              ...newConfig.currency,
+            },
+            qqSupportGroup: {
+              ...(state.config.qqSupportGroup ??
+                DEFAULT_QQ_SUPPORT_GROUP_CONFIG),
+              ...newConfig.qqSupportGroup,
             },
           },
         })),

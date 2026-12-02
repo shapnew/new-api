@@ -24,8 +24,10 @@ import {
   useSystemConfigStore,
   type CurrencyConfig,
   type CurrencyDisplayType,
+  type QQSupportGroupConfig,
   type SystemConfig,
   DEFAULT_CURRENCY_CONFIG,
+  DEFAULT_QQ_SUPPORT_GROUP_CONFIG,
 } from '@/stores/system-config-store'
 
 /**
@@ -91,6 +93,21 @@ export function mapStatusDataToConfig(
     ),
   }
 
+  const qqSupportGroup: QQSupportGroupConfig = {
+    enabled:
+      typeof data.qq_support_group_enabled === 'boolean'
+        ? data.qq_support_group_enabled
+        : DEFAULT_QQ_SUPPORT_GROUP_CONFIG.enabled,
+    groupNumber:
+      typeof data.qq_support_group_number === 'string'
+        ? data.qq_support_group_number.trim()
+        : DEFAULT_QQ_SUPPORT_GROUP_CONFIG.groupNumber,
+    qrCodeUrl:
+      typeof data.qq_support_group_qr_code === 'string'
+        ? data.qq_support_group_qr_code.trim()
+        : DEFAULT_QQ_SUPPORT_GROUP_CONFIG.qrCodeUrl,
+  }
+
   return {
     systemName: (data.system_name as string | undefined) || DEFAULT_SYSTEM_NAME,
     logo: (data.logo as string | undefined) || DEFAULT_LOGO,
@@ -102,6 +119,7 @@ export function mapStatusDataToConfig(
     currency,
     commissionEnabled: (data.commission_enabled as boolean | undefined) ?? false,
     commissionMaxLevel: toNumber(data.commission_max_level, 3),
+    qqSupportGroup,
   }
 }
 

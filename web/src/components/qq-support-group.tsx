@@ -30,9 +30,13 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { isSafeQQSupportQRCodeUrl } from '@/lib/qq-support-group'
 import { cn } from '@/lib/utils'
+import {
+  DEFAULT_QQ_SUPPORT_GROUP_CONFIG,
+  useSystemConfigStore,
+} from '@/stores/system-config-store'
 
-const QQ_SUPPORT_GROUP_NUMBER = '1104376762'
 const DRAG_THRESHOLD = 4
 const VIEWPORT_MARGIN = 8
 
@@ -52,12 +56,21 @@ type DragState = {
 
 export function QQSupportGroup() {
   const { t } = useTranslation()
+  const qqSupportGroup = useSystemConfigStore(
+    (state) => state.config.qqSupportGroup
+  )
   const containerRef = useRef<HTMLDivElement>(null)
   const dragStateRef = useRef<DragState | null>(null)
   const suppressClickRef = useRef(false)
   const [position, setPosition] = useState<FloatingPosition | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [open, setOpen] = useState(false)
+
+  const resolvedConfig = qqSupportGroup ?? DEFAULT_QQ_SUPPORT_GROUP_CONFIG
+  const groupNumber = resolvedConfig.groupNumber.trim()
+  const qrCodeUrl = isSafeQQSupportQRCodeUrl(resolvedConfig.qrCodeUrl)
+    ? resolvedConfig.qrCodeUrl.trim()
+    : ''
 
   useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
@@ -150,6 +163,19 @@ export function QQSupportGroup() {
     event.stopPropagation()
   }
 
+  if (!resolvedConfig.enabled || (!groupNumber && !qrCodeUrl)) {
+    return null
+  }
+
+  let descriptionText = t(
+    'Scan the QR code or search the group number in QQ to join.'
+  )
+  if (qrCodeUrl && !groupNumber) {
+    descriptionText = t('Scan the QR code in QQ to join.')
+  } else if (!qrCodeUrl && groupNumber) {
+    descriptionText = t('Search the group number in QQ to join.')
+  }
+
   return (
     <div
       ref={containerRef}
@@ -193,31 +219,35 @@ export function QQSupportGroup() {
           <PopoverHeader className='gap-1'>
             <PopoverTitle>{t('QQ Support Group')}</PopoverTitle>
             <PopoverDescription className='text-xs leading-relaxed'>
-              {t('Scan the QR code or search the group number in QQ to join.')}
+              {descriptionText}
             </PopoverDescription>
           </PopoverHeader>
-          <img
-            src='/qq-support-group.png'
-            alt={t('QQ support group QR code')}
-            width={176}
-            height={176}
-            className='border-border/60 mx-auto size-44 rounded-md border bg-white object-contain p-1'
-          />
-          <div className='border-border/60 bg-muted/40 flex items-center justify-between gap-3 rounded-md border px-3 py-2'>
-            <div className='min-w-0'>
-              <p className='text-muted-foreground text-xs'>
-                {t('QQ Group Number')}
-              </p>
-              <code className='text-sm font-semibold tabular-nums'>
-                {QQ_SUPPORT_GROUP_NUMBER}
-              </code>
-            </div>
-            <CopyButton
-              value={QQ_SUPPORT_GROUP_NUMBER}
-              tooltip={t('Copy to clipboard')}
-              aria-label={t('Copy QQ group number')}
+          {qrCodeUrl && (
+            <img
+              src={qrCodeUrl}
+              alt={t('QQ support group QR code')}
+              width={176}
+              height={176}
+              className='border-border/60 mx-auto size-44 rounded-md border bg-white object-contain p-1'
             />
-          </div>
+          )}
+          {groupNumber && (
+            <div className='border-border/60 bg-muted/40 flex items-center justify-between gap-3 rounded-md border px-3 py-2'>
+              <div className='min-w-0'>
+                <p className='text-muted-foreground text-xs'>
+                  {t('QQ Group Number')}
+                </p>
+                <code className='text-sm font-semibold tabular-nums'>
+                  {groupNumber}
+                </code>
+              </div>
+              <CopyButton
+                value={groupNumber}
+                tooltip={t('Copy to clipboard')}
+                aria-label={t('Copy QQ group number')}
+              />
+            </div>
+          )}
         </PopoverContent>
       </Popover>
     </div>

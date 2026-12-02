@@ -16,12 +16,36 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, test } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+
+import {
+  isSafeQQSupportQRCodeUrl,
+  isValidQQSupportQRCodeInput,
+} from '@/lib/qq-support-group'
+import { mapStatusDataToConfig } from '@/lib/status-query'
+import {
+  DEFAULT_QQ_SUPPORT_GROUP_CONFIG,
+  useSystemConfigStore,
+} from '@/stores/system-config-store'
 
 import { QQSupportGroup } from '../../qq-support-group'
 
-describe('QQSupportGroup dragging', () => {
+describe('QQSupportGroup', () => {
+  beforeEach(() => {
+    useSystemConfigStore.getState().setConfig({
+      qqSupportGroup: { ...DEFAULT_QQ_SUPPORT_GROUP_CONFIG },
+    })
+  })
+
+  afterEach(() => {
+    cleanup()
+    useSystemConfigStore.getState().setConfig({
+      qqSupportGroup: { ...DEFAULT_QQ_SUPPORT_GROUP_CONFIG },
+    })
+  })
+
   test('moves the launcher without opening the popover after a drag', () => {
     render(<QQSupportGroup />)
 
@@ -45,5 +69,97 @@ describe('QQSupportGroup dragging', () => {
 
     expect(container).toHaveStyle({ right: '924px', bottom: '708px' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  test('renders custom group number and QR code URL from system config', async () => {
+    const user = userEvent.setup()
+    useSystemConfigStore.getState().setConfig({
+      qqSupportGroup: {
+        enabled: true,
+        groupNumber: '888666222',
+        qrCodeUrl: 'https://cdn.example.com/custom-qq-qr.png',
+      },
+    })
+
+    render(<QQSupportGroup />)
+
+    await user.click(screen.getByRole('button', { name: 'QQ Support Group' }))
+
+    expect(await screen.findByText('888666222')).toBeInTheDocument()
+    const qrImage = screen.getByAltText('QQ support group QR code')
+    expect(qrImage).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/custom-qq-qr.png'
+    )
+  })
+
+  test('hides the floating button when disabled or when both fields are empty', () => {
+    useSystemConfigStore.getState().setConfig({
+      qqSupportGroup: {
+        enabled: false,
+        groupNumber: '1104376762',
+        qrCodeUrl: '/qq-support-group.png',
+      },
+    })
+    const { rerender } = render(<QQSupportGroup />)
+    expect(
+      screen.queryByRole('button', { name: 'QQ Support Group' })
+    ).not.toBeInTheDocument()
+
+    useSystemConfigStore.getState().setConfig({
+      qqSupportGroup: {
+        enabled: true,
+        groupNumber: '   ',
+        qrCodeUrl: '',
+      },
+    })
+    rerender(<QQSupportGroup />)
+    expect(
+      screen.queryByRole('button', { name: 'QQ Support Group' })
+    ).not.toBeInTheDocument()
+  })
+
+  test('blocks unsafe QR code URLs while keeping valid group number', async () => {
+    const user = userEvent.setup()
+    useSystemConfigStore.getState().setConfig({
+      qqSupportGroup: {
+        enabled: true,
+        groupNumber: '123456789',
+        qrCodeUrl: 'javascript:alert(1)',
+      },
+    })
+
+    render(<QQSupportGroup />)
+    await user.click(screen.getByRole('button', { name: 'QQ Support Group' }))
+
+    expect(await screen.findByText('123456789')).toBeInTheDocument()
+    expect(
+      screen.queryByAltText('QQ support group QR code')
+    ).not.toBeInTheDocument()
+
+    expect(isSafeQQSupportQRCodeUrl('javascript:alert(1)')).toBe(false)
+    expect(isSafeQQSupportQRCodeUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBe(
+      false
+    )
+    expect(isSafeQQSupportQRCodeUrl('/qq-support-group.png')).toBe(true)
+    expect(isValidQQSupportQRCodeInput('')).toBe(true)
+  })
+
+  test('maps status payload fields into qqSupportGroup config', () => {
+    const mapped = mapStatusDataToConfig({
+      qq_support_group_enabled: true,
+      qq_support_group_number: ' 999000111 ',
+      qq_support_group_qr_code: 'https://cdn.example.com/qr.webp',
+    })
+    expect(mapped.qqSupportGroup).toEqual({
+      enabled: true,
+      groupNumber: '999000111',
+      qrCodeUrl: 'https://cdn.example.com/qr.webp',
+    })
+
+    const disabled = mapStatusDataToConfig({
+      qq_support_group_enabled: false,
+    })
+    expect(disabled.qqSupportGroup?.enabled).toBe(false)
   })
 })

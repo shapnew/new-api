@@ -17,10 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Upload } from 'lucide-react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import type { Resolver } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import * as z from 'zod'
 
+import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -31,14 +35,27 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  DEFAULT_QQ_SUPPORT_GROUP_NUMBER,
+  DEFAULT_QQ_SUPPORT_GROUP_QR_CODE,
+  MAX_QQ_SUPPORT_GROUP_NUMBER_LENGTH,
+  encodeQQSupportQRCodeFile,
+  isSafeQQSupportQRCodeUrl,
+  isValidQQSupportQRCodeInput,
+} from '@/lib/qq-support-group'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
 import { FormNavigationGuard } from '../components/form-navigation-guard'
 import {
+  SettingsControlChildren,
+  SettingsControlGroup,
   SettingsForm,
   SettingsFormGrid,
   SettingsFormGridItem,
+  SettingsSwitchContent,
+  SettingsSwitchItem,
 } from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
@@ -56,6 +73,9 @@ const _systemInfoSchema = z.object({
   HomePageContent: z.string().optional(),
   general_setting: z.object({
     docs_link: z.string(),
+    qq_support_group_enabled: z.boolean(),
+    qq_support_group_number: z.string().max(MAX_QQ_SUPPORT_GROUP_NUMBER_LENGTH),
+    qq_support_group_qr_code: z.string().refine(isValidQQSupportQRCodeInput),
   }),
   legal: z.object({
     user_agreement: z.string().optional(),
@@ -74,9 +94,21 @@ function normalizeValue(value: unknown): string {
   return typeof value === 'string' ? value : String(value)
 }
 
+function normalizeBoolean(value: unknown, fallback = true): boolean {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const lower = value.trim().toLowerCase()
+    if (lower === 'true') return true
+    if (lower === 'false') return false
+  }
+  return fallback
+}
+
 export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
+  const qrFileInputRef = useRef<HTMLInputElement>(null)
+  const [isUploadingQRCode, setIsUploadingQRCode] = useState(false)
 
   const normalizedDefaults: SystemInfoFormValues = {
     SystemName: normalizeValue(defaultValues.SystemName),
@@ -88,6 +120,16 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     HomePageContent: normalizeValue(defaultValues.HomePageContent),
     general_setting: {
       docs_link: normalizeValue(defaultValues.general_setting?.docs_link),
+      qq_support_group_enabled: normalizeBoolean(
+        defaultValues.general_setting?.qq_support_group_enabled,
+        true
+      ),
+      qq_support_group_number: normalizeValue(
+        defaultValues.general_setting?.qq_support_group_number
+      ),
+      qq_support_group_qr_code: normalizeValue(
+        defaultValues.general_setting?.qq_support_group_qr_code
+      ),
     },
     legal: {
       user_agreement: normalizeValue(defaultValues.legal?.user_agreement),
@@ -112,6 +154,20 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
     HomePageContent: z.string().optional(),
     general_setting: z.object({
       docs_link: z.string(),
+      qq_support_group_enabled: z.boolean(),
+      qq_support_group_number: z
+        .string()
+        .max(MAX_QQ_SUPPORT_GROUP_NUMBER_LENGTH, {
+          error: () => t('QQ group number is too long'),
+        }),
+      qq_support_group_qr_code: z
+        .string()
+        .refine(isValidQQSupportQRCodeInput, {
+          error: () =>
+            t(
+              'Enter a valid HTTP(S) URL, site path (e.g. /qq-support-group.png), or upload a PNG/JPEG/WebP/GIF image'
+            ),
+        }),
     }),
     legal: z.object({
       user_agreement: z.string().optional(),
@@ -129,9 +185,18 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
       defaultValues: normalizedDefaults,
       onSubmit: async (_data, changedFields) => {
         for (const [key, value] of Object.entries(changedFields)) {
+          if (typeof value === 'boolean') {
+            await updateOption.mutateAsync({ key, value })
+            continue
+          }
           let v = normalizeValue(value)
           if (key === 'ServerAddress' || key === 'TaskPublicAddress') {
             v = v.replace(/\/+$/, '')
+          } else if (
+            key === 'general_setting.qq_support_group_number' ||
+            key === 'general_setting.qq_support_group_qr_code'
+          ) {
+            v = v.trim()
           }
           await updateOption.mutateAsync({
             key,
@@ -140,6 +205,27 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
         }
       },
     })
+
+  const handleQRCodeUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setIsUploadingQRCode(true)
+    try {
+      const dataUrl = await encodeQQSupportQRCodeFile(file)
+      form.setValue('general_setting.qq_support_group_qr_code', dataUrl, {
+        shouldDirty: true,
+        shouldValidate: true,
+      })
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to process QR code image'
+      toast.error(t(message))
+    } finally {
+      setIsUploadingQRCode(false)
+    }
+  }
 
   return (
     <>
@@ -253,6 +339,125 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                   </FormItem>
                 )}
               />
+
+              <SettingsControlGroup>
+                <FormField
+                  control={form.control}
+                  name='general_setting.qq_support_group_enabled'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Show QQ Support Group')}</FormLabel>
+                        <FormDescription>
+                          {t(
+                            'Display the floating QQ support group button on public and console pages'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
+                <SettingsControlChildren className='space-y-4'>
+                  <SettingsFormGrid>
+                    <FormField
+                      control={form.control}
+                      name='general_setting.qq_support_group_number'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('QQ Group Number')}</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder={DEFAULT_QQ_SUPPORT_GROUP_NUMBER}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            {t(
+                              'Displayed in the QQ support card with one-click copy; leave empty to hide'
+                            )}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name='general_setting.qq_support_group_qr_code'
+                      render={({ field }) => {
+                        const previewSrc = isSafeQQSupportQRCodeUrl(field.value)
+                          ? field.value.trim()
+                          : ''
+                        return (
+                          <FormItem>
+                            <FormLabel>{t('QQ Support Group QR Code')}</FormLabel>
+                            <div className='flex flex-wrap items-center gap-2'>
+                              <FormControl>
+                                <Input
+                                  className='min-w-0 flex-1'
+                                  placeholder={DEFAULT_QQ_SUPPORT_GROUP_QR_CODE}
+                                  {...field}
+                                />
+                              </FormControl>
+                              <input
+                                ref={qrFileInputRef}
+                                type='file'
+                                accept='image/png,image/jpeg,image/webp,image/gif'
+                                className='hidden'
+                                onChange={handleQRCodeUpload}
+                              />
+                              <Button
+                                type='button'
+                                variant='outline'
+                                size='sm'
+                                disabled={isUploadingQRCode}
+                                onClick={() => qrFileInputRef.current?.click()}
+                              >
+                                <Upload className='size-3.5' aria-hidden='true' />
+                                {t('Upload image')}
+                              </Button>
+                              {field.value && (
+                                <Button
+                                  type='button'
+                                  variant='ghost'
+                                  size='sm'
+                                  onClick={() => field.onChange('')}
+                                >
+                                  {t('Clear')}
+                                </Button>
+                              )}
+                            </div>
+                            <FormDescription>
+                              {t(
+                                'Supports an image URL, a site path (e.g. /qq-support-group.png), or uploading a local QR code image'
+                              )}
+                            </FormDescription>
+                            {previewSrc && (
+                              <div className='pt-1'>
+                                <img
+                                  src={previewSrc}
+                                  alt={t('QQ support group QR code')}
+                                  width={112}
+                                  height={112}
+                                  className='border-border/60 size-28 rounded-md border bg-white object-contain p-1'
+                                />
+                              </div>
+                            )}
+                            <FormMessage />
+                          </FormItem>
+                        )
+                      }}
+                    />
+                  </SettingsFormGrid>
+                </SettingsControlChildren>
+              </SettingsControlGroup>
 
               <FormField
                 control={form.control}

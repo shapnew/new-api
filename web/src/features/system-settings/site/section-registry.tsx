@@ -45,6 +45,12 @@ const SITE_SECTIONS = [
           TaskPublicAddress: settings.TaskPublicAddress,
           general_setting: {
             docs_link: settings['general_setting.docs_link'],
+            qq_support_group_enabled:
+              settings['general_setting.qq_support_group_enabled'],
+            qq_support_group_number:
+              settings['general_setting.qq_support_group_number'],
+            qq_support_group_qr_code:
+              settings['general_setting.qq_support_group_qr_code'],
           },
           legal: {
             user_agreement: settings['legal.user_agreement'],

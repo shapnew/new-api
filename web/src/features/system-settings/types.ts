@@ -150,6 +150,9 @@ export type SiteSettings = {
   ServerAddress: string
   TaskPublicAddress: string
   'general_setting.docs_link': string
+  'general_setting.qq_support_group_enabled': boolean
+  'general_setting.qq_support_group_number': string
+  'general_setting.qq_support_group_qr_code': string
   'legal.user_agreement': string
   'legal.privacy_policy': string
   HeaderNavModules: string

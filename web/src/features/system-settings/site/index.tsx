@@ -16,6 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import {
+  DEFAULT_QQ_SUPPORT_GROUP_NUMBER,
+  DEFAULT_QQ_SUPPORT_GROUP_QR_CODE,
+} from '@/lib/qq-support-group'
+
 import { SettingsPage } from '../components/settings-page'
 import type { SiteSettings } from '../types'
 import {
@@ -34,6 +39,9 @@ const defaultSiteSettings: SiteSettings = {
   ServerAddress: '',
   TaskPublicAddress: '',
   'general_setting.docs_link': '',
+  'general_setting.qq_support_group_enabled': true,
+  'general_setting.qq_support_group_number': DEFAULT_QQ_SUPPORT_GROUP_NUMBER,
+  'general_setting.qq_support_group_qr_code': DEFAULT_QQ_SUPPORT_GROUP_QR_CODE,
   'legal.user_agreement': '',
   'legal.privacy_policy': '',
   HeaderNavModules: '',
