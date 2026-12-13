@@ -133,11 +133,27 @@ func GetStatus(c *gin.Context) {
 		"commission_enabled":       common.CommissionEnabled,
 		"commission_max_level":     common.CommissionMaxLevel,
 		"qq_support_group_enabled": operation_setting.GetGeneralSetting().QQSupportGroupEnabled,
+		"recharge_store_enabled":   operation_setting.GetGeneralSetting().RechargeStoreEnabled,
+		"refund_claim_enabled":     operation_setting.GetRefundClaimSetting().Enabled,
 	}
 
 	if generalSetting := operation_setting.GetGeneralSetting(); generalSetting.QQSupportGroupEnabled {
 		data["qq_support_group_number"] = strings.TrimSpace(generalSetting.QQSupportGroupNumber)
 		data["qq_support_group_qr_code"] = strings.TrimSpace(generalSetting.QQSupportGroupQRCode)
+	}
+
+	if generalSetting := operation_setting.GetGeneralSetting(); generalSetting.RechargeStoreEnabled {
+		data["recharge_store_title"] = strings.TrimSpace(generalSetting.RechargeStoreTitle)
+		data["recharge_store_url"] = strings.TrimSpace(generalSetting.RechargeStoreURL)
+		mode := strings.TrimSpace(generalSetting.RechargeStoreDisplayMode)
+		if mode != operation_setting.RechargeStoreDisplayModeExternal {
+			mode = operation_setting.RechargeStoreDisplayModeEmbed
+		}
+		data["recharge_store_display_mode"] = mode
+	}
+
+	if refundClaimSetting := operation_setting.GetRefundClaimSetting(); refundClaimSetting.Enabled {
+		data["refund_claim_tab_title"] = strings.TrimSpace(refundClaimSetting.TabTitle)
 	}
 
 	// 根据启用状态注入可选内容

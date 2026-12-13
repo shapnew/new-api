@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { normalizeRechargeStoreDisplayMode } from '@/lib/recharge-store'
+
 import { SystemInfoSection } from '../general/system-info-section'
 import {
   parseHeaderNavModules,
@@ -51,6 +53,15 @@ const SITE_SECTIONS = [
               settings['general_setting.qq_support_group_number'],
             qq_support_group_qr_code:
               settings['general_setting.qq_support_group_qr_code'],
+            recharge_store_enabled:
+              settings['general_setting.recharge_store_enabled'],
+            recharge_store_title:
+              settings['general_setting.recharge_store_title'],
+            recharge_store_url:
+              settings['general_setting.recharge_store_url'],
+            recharge_store_display_mode: normalizeRechargeStoreDisplayMode(
+              settings['general_setting.recharge_store_display_mode']
+            ),
           },
           legal: {
             user_agreement: settings['legal.user_agreement'],

@@ -345,6 +345,7 @@ export function RechargeFormCard({
                         ? `${t('Minimum:')} ${minTopup}`
                         : undefined
 
+                      const methodLabel = t(method.name)
                       const button = (
                         <Button
                           key={method.type}
@@ -354,8 +355,8 @@ export function RechargeFormCard({
                           title={disabledReason}
                           aria-label={
                             disabledReason
-                              ? `${method.name}. ${disabledReason}`
-                              : method.name
+                              ? `${methodLabel}. ${disabledReason}`
+                              : methodLabel
                           }
                           className='min-h-14 min-w-0 justify-start gap-2 rounded-lg px-3 py-2 text-left'
                         >
@@ -371,7 +372,7 @@ export function RechargeFormCard({
                           )}
                           <span className='flex min-w-0 flex-col items-start gap-0.5'>
                             <span className='max-w-full truncate'>
-                              {method.name}
+                              {methodLabel}
                             </span>
                             {disabledLabel && (
                               <span className='text-muted-foreground max-w-full truncate text-[11px] leading-4 font-normal'>

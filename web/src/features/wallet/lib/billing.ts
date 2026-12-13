@@ -42,6 +42,10 @@ export const STATUS_CONFIG: Record<TopupStatus, StatusConfig> = {
     variant: 'warning',
     label: 'Pending',
   },
+  failed: {
+    variant: 'danger',
+    label: 'Failed',
+  },
   expired: {
     variant: 'danger',
     label: 'Expired',
@@ -62,7 +66,11 @@ export const PAYMENT_METHOD_NAMES: Record<string, string> = {
   stripe: 'Stripe',
   alipay: 'Alipay',
   wxpay: 'WeChat Pay',
+  xunhu: 'WeChat (Xunhu)',
+  haozpay: 'HaozPay',
   waffo: 'Waffo',
+  waffo_pancake: 'Waffo Pancake',
+  creem: 'Creem',
 }
 
 /**
@@ -72,7 +80,8 @@ export function getPaymentMethodName(
   method: string,
   t?: (key: string) => string
 ): string {
-  const name = PAYMENT_METHOD_NAMES[method] || method
+  const normalized = method.trim().toLowerCase()
+  const name = PAYMENT_METHOD_NAMES[normalized] || method
   return t ? t(name) : name
 }
 

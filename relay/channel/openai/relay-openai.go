@@ -123,6 +123,8 @@ func OaiStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Re
 	seenStreamToolCalls := make(map[string]struct{})
 	var streamFunctionCallNames []string
 
+	info.ResetResponseObservation()
+
 	helper.StreamScannerHandler(c, resp, info, func(data string, sr *helper.StreamResult) {
 		if lastStreamData != "" {
 			if err := HandleStreamFormat(c, info, lastStreamData, info.ChannelSetting.ForceFormat, info.ChannelSetting.ThinkingToContent); err != nil {
@@ -206,9 +208,17 @@ func observeStreamChoices(info *relaycommon.RelayInfo, data string, seen map[str
 		return
 	}
 	for _, choice := range streamResponse.Choices {
+		if strings.TrimSpace(choice.Delta.GetContentString()) != "" || len(choice.Delta.ToolCalls) > 0 {
+			info.MarkVisibleOutput()
+		}
+		if strings.TrimSpace(choice.Delta.GetReasoningContent()) != "" {
+			info.MarkReasoningOutput()
+		}
 		if choice.FinishReason != nil && *choice.FinishReason != "" {
+			info.SetObservedFinishReason(*choice.FinishReason)
 			if *choice.FinishReason == constant.FinishReasonContentFilter {
 				info.PerformanceBusinessRejection = true
+				info.MarkSafetyBlocked("openai_finish_reason=content_filter")
 			}
 			info.StreamStatus.MarkCompleted()
 		}
@@ -285,11 +295,30 @@ func OpenaiHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Respo
 	}
 
 	info.ObserveResponseModel(simpleResponse.Model)
+	info.ResetResponseObservation()
 	for _, choice := range simpleResponse.Choices {
+		hasMediaPart := false
+		if !choice.Message.IsStringContent() {
+			for _, part := range choice.Message.ParseContent() {
+				if part.Type != dto.ContentTypeText || strings.TrimSpace(part.Text) != "" {
+					hasMediaPart = true
+					break
+				}
+			}
+		}
+		if strings.TrimSpace(choice.Message.StringContent()) != "" || hasMediaPart || len(choice.Message.ParseToolCalls()) > 0 {
+			info.MarkVisibleOutput()
+		}
+		if strings.TrimSpace(choice.Message.GetReasoningContent()) != "" {
+			info.MarkReasoningOutput()
+		}
+		if choice.FinishReason != "" {
+			info.SetObservedFinishReason(choice.FinishReason)
+		}
 		if choice.FinishReason == constant.FinishReasonContentFilter {
 			info.PerformanceBusinessRejection = true
+			info.MarkSafetyBlocked("openai_finish_reason=content_filter")
 			common.SetContextKey(c, constant.ContextKeyAdminRejectReason, "openai_finish_reason=content_filter")
-			break
 		}
 	}
 

@@ -135,6 +135,12 @@ export interface SystemStatus {
     password_login_encryption_enabled?: boolean
     password_register_enabled?: boolean
     custom_oauth_providers?: CustomOAuthProviderInfo[]
+    recharge_store_enabled?: boolean
+    recharge_store_title?: string
+    recharge_store_url?: string
+    recharge_store_display_mode?: string
+    refund_claim_enabled?: boolean
+    refund_claim_tab_title?: string
     [key: string]: unknown
   }
   // Allow direct access to common properties
@@ -187,6 +193,12 @@ export interface SystemStatus {
   quota_remind_enabled?: boolean
   /** Site default low balance reminder threshold, in quota units */
   quota_remind_threshold?: number
+  recharge_store_enabled?: boolean
+  recharge_store_title?: string
+  recharge_store_url?: string
+  recharge_store_display_mode?: string
+  refund_claim_enabled?: boolean
+  refund_claim_tab_title?: string
   [key: string]: unknown
 }
 

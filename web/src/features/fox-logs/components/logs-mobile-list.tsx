@@ -25,6 +25,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useUsageLogsContext } from '@/features/usage-logs/components/usage-logs-provider'
 import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
+import {
+  parseLogOther,
+  renderAuditContent,
+  renderLogContent,
+} from '@/features/usage-logs/lib/format'
 import { isDisplayableLogType } from '@/features/usage-logs/lib/utils'
 import dayjs from '@/lib/dayjs'
 import { formatLogQuota, formatUseTime } from '@/lib/format'
@@ -90,6 +95,9 @@ function LogMobileRow(props: {
     (log.prompt_tokens > 0 || log.completion_tokens > 0)
   const mask = (value: string) => (sensitiveVisible ? value : HIDDEN_VALUE)
   const cost = costText(log, sensitiveVisible, t('Not charged'))
+  const other = showModel ? null : parseLogOther(log.other)
+  const localizedContent =
+    renderAuditContent(other, t) ?? renderLogContent(other, t) ?? log.content
 
   return (
     <Button
@@ -109,7 +117,7 @@ function LogMobileRow(props: {
             <LogModelName log={log} />
           ) : (
             <span className='text-foreground line-clamp-2'>
-              {log.content || t('Log Details')}
+              {localizedContent || t('Log Details')}
             </span>
           )}
         </span>

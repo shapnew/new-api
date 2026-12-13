@@ -26,7 +26,50 @@ type ResponsesUsageAccumulator struct {
 }
 
 func NewResponsesUsageAccumulator(info *relaycommon.RelayInfo) *ResponsesUsageAccumulator {
+	info.ResetResponseObservation()
 	return &ResponsesUsageAccumulator{info: info, usage: &dto.Usage{}}
+}
+
+// ObserveResponsesFinalResponse records content-free output/safety flags from a
+// final OpenAI Responses payload for both streaming and non-streaming paths.
+func ObserveResponsesFinalResponse(info *relaycommon.RelayInfo, resp *dto.OpenAIResponsesResponse) {
+	if info == nil || resp == nil {
+		return
+	}
+	for i := range resp.Output {
+		item := &resp.Output[i]
+		switch item.Type {
+		case "reasoning":
+			info.MarkReasoningOutput()
+		case "message":
+			for j := range item.Content {
+				part := &item.Content[j]
+				switch part.Type {
+				case "output_text", "text":
+					if strings.TrimSpace(part.Text) != "" {
+						info.MarkVisibleOutput()
+					}
+				case "refusal":
+					info.MarkSafetyBlocked("openai_responses_refusal")
+				default:
+					if strings.TrimSpace(part.Text) != "" {
+						info.MarkVisibleOutput()
+					}
+				}
+			}
+		case dto.BuildInCallFunctionCall, dto.BuildInCallWebSearchCall, dto.BuildInCallFileSearchCall,
+			dto.ResponsesOutputTypeImageGenerationCall, "custom_tool_call", "code_interpreter_call", "mcp_call":
+			info.MarkVisibleOutput()
+		}
+	}
+	if resp.IncompleteDetails != nil && resp.IncompleteDetails.Reason != "" {
+		reason := strings.TrimSpace(resp.IncompleteDetails.Reason)
+		info.SetObservedFinishReason(reason)
+		if strings.EqualFold(reason, "content_filter") {
+			info.PerformanceBusinessRejection = true
+			info.MarkSafetyBlocked("openai_responses_content_filter")
+		}
+	}
 }
 
 // Observe feeds one decoded stream event. raw is the same event's wire bytes;
@@ -43,6 +86,7 @@ func (a *ResponsesUsageAccumulator) Observe(event *dto.ResponsesStreamResponse, 
 	switch event.Type {
 	case "response.completed", "response.done", "response.failed", "response.incomplete", "response.cancelled", "response.canceled":
 		if event.Response != nil {
+			ObserveResponsesFinalResponse(a.info, event.Response)
 			ApplyResponsesUsage(a.usage, event.Response.Usage)
 			if a.outputText.Len() == 0 {
 				// Some upstreams carry the output only on the terminal event.
@@ -65,19 +109,33 @@ func (a *ResponsesUsageAccumulator) Observe(event *dto.ResponsesStreamResponse, 
 		}
 		a.imageCounter.Commit(a.info)
 		a.imageCommitted = true
-	case "response.output_text.delta", "response.function_call_arguments.delta",
-		"response.reasoning_summary_text.delta", "response.reasoning_text.delta", "response.refusal.delta":
-		// Every delta kind here is generated output that upstream bills as
-		// output tokens, so all of them feed the missing-usage estimate.
+	case "response.output_text.delta", "response.function_call_arguments.delta":
+		if strings.TrimSpace(event.Delta) != "" {
+			a.info.MarkVisibleOutput()
+		}
+		a.outputText.WriteString(event.Delta)
+	case "response.reasoning_summary_text.delta", "response.reasoning_text.delta":
+		if strings.TrimSpace(event.Delta) != "" {
+			a.info.MarkReasoningOutput()
+		}
+		a.outputText.WriteString(event.Delta)
+	case "response.refusal.delta":
+		if strings.TrimSpace(event.Delta) != "" {
+			a.info.MarkSafetyBlocked("openai_responses_refusal")
+		}
 		a.outputText.WriteString(event.Delta)
 	case dto.ResponsesOutputTypeItemDone:
 		if event.Item == nil {
 			return
 		}
 		switch event.Item.Type {
+		case "reasoning":
+			a.info.MarkReasoningOutput()
 		case dto.BuildInCallWebSearchCall, dto.BuildInCallFileSearchCall, dto.BuildInCallFunctionCall:
+			a.info.MarkVisibleOutput()
 			a.info.CountBillableToolCall(event.Item.Type, event.Item.Name)
 		case dto.ResponsesOutputTypeImageGenerationCall:
+			a.info.MarkVisibleOutput()
 			if !a.imageCommitted {
 				a.imageCounter.Observe(event.Item, event.OutputIndex)
 			}

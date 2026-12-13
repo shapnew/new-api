@@ -25,10 +25,15 @@ import {
   type CurrencyConfig,
   type CurrencyDisplayType,
   type QQSupportGroupConfig,
+  type RechargeStoreConfig,
+  type RefundClaimConfig,
   type SystemConfig,
   DEFAULT_CURRENCY_CONFIG,
   DEFAULT_QQ_SUPPORT_GROUP_CONFIG,
+  DEFAULT_RECHARGE_STORE_CONFIG,
+  DEFAULT_REFUND_CLAIM_CONFIG,
 } from '@/stores/system-config-store'
+import { normalizeRechargeStoreDisplayMode } from '@/lib/recharge-store'
 
 /**
  * Single source of truth for `/api/status`.
@@ -108,6 +113,37 @@ export function mapStatusDataToConfig(
         : DEFAULT_QQ_SUPPORT_GROUP_CONFIG.qrCodeUrl,
   }
 
+  const rechargeStore: RechargeStoreConfig = {
+    enabled:
+      typeof data.recharge_store_enabled === 'boolean'
+        ? data.recharge_store_enabled
+        : DEFAULT_RECHARGE_STORE_CONFIG.enabled,
+    title:
+      typeof data.recharge_store_title === 'string'
+        ? data.recharge_store_title.trim()
+        : DEFAULT_RECHARGE_STORE_CONFIG.title,
+    url:
+      typeof data.recharge_store_url === 'string'
+        ? data.recharge_store_url.trim()
+        : DEFAULT_RECHARGE_STORE_CONFIG.url,
+    displayMode: normalizeRechargeStoreDisplayMode(
+      typeof data.recharge_store_display_mode === 'string'
+        ? data.recharge_store_display_mode
+        : DEFAULT_RECHARGE_STORE_CONFIG.displayMode
+    ),
+  }
+
+  const refundClaim: RefundClaimConfig = {
+    enabled:
+      typeof data.refund_claim_enabled === 'boolean'
+        ? data.refund_claim_enabled
+        : DEFAULT_REFUND_CLAIM_CONFIG.enabled,
+    tabTitle:
+      typeof data.refund_claim_tab_title === 'string'
+        ? data.refund_claim_tab_title.trim()
+        : DEFAULT_REFUND_CLAIM_CONFIG.tabTitle,
+  }
+
   return {
     systemName: (data.system_name as string | undefined) || DEFAULT_SYSTEM_NAME,
     logo: (data.logo as string | undefined) || DEFAULT_LOGO,
@@ -120,6 +156,8 @@ export function mapStatusDataToConfig(
     commissionEnabled: (data.commission_enabled as boolean | undefined) ?? false,
     commissionMaxLevel: toNumber(data.commission_max_level, 3),
     qqSupportGroup,
+    rechargeStore,
+    refundClaim,
   }
 }
 

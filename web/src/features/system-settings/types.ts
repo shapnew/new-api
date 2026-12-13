@@ -153,6 +153,10 @@ export type SiteSettings = {
   'general_setting.qq_support_group_enabled': boolean
   'general_setting.qq_support_group_number': string
   'general_setting.qq_support_group_qr_code': string
+  'general_setting.recharge_store_enabled': boolean
+  'general_setting.recharge_store_title': string
+  'general_setting.recharge_store_url': string
+  'general_setting.recharge_store_display_mode': string
   'legal.user_agreement': string
   'legal.privacy_policy': string
   HeaderNavModules: string
@@ -369,6 +373,13 @@ export type BillingSettings = {
   'checkin_setting.enabled': boolean
   'checkin_setting.min_quota': number
   'checkin_setting.max_quota': number
+  'refund_claim_setting.enabled': boolean
+  'refund_claim_setting.tab_title': string
+  'refund_claim_setting.daily_limit': number
+  'refund_claim_setting.lookback_days': number
+  'refund_claim_setting.allow_empty_reply': boolean
+  'refund_claim_setting.allow_safety_blocked': boolean
+  'refund_claim_setting.allow_truncated': boolean
 }
 
 export type OperationsSettings = {

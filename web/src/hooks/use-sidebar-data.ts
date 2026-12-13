@@ -32,9 +32,11 @@ import {
   Network,
   PlugZap,
   Radio,
+  RotateCcw,
   ServerCog,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Store,
   Ticket,
   User,
@@ -48,7 +50,13 @@ import type { SidebarBadges, SidebarData } from '@/components/layout/types'
 import { useCommissionConfig } from '@/features/commission/hooks'
 import { useStatus } from '@/hooks/use-status'
 import { getModuleAccessFromStatus } from '@/lib/nav-modules'
+import {
+  isSafeRechargeStoreUrl,
+  resolveRechargeStoreConfig,
+} from '@/lib/recharge-store'
+import { resolveRefundClaimConfig } from '@/lib/refund-claims'
 import { ROLE } from '@/lib/roles'
+import { useSystemConfigStore } from '@/stores/system-config-store'
 
 /**
  * Root navigation groups for the application sidebar.
@@ -66,6 +74,41 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { commissionEnabled } = useCommissionConfig()
   const { status } = useStatus()
   const pricing = getModuleAccessFromStatus(status, 'pricing')
+
+  const storedRechargeStore = useSystemConfigStore(
+    (state) => state.config.rechargeStore
+  )
+  const storedRefundClaim = useSystemConfigStore(
+    (state) => state.config.refundClaim
+  )
+  const rechargeStore = resolveRechargeStoreConfig(status, storedRechargeStore)
+  const refundClaim = resolveRefundClaimConfig(status, storedRefundClaim)
+  const refundClaimTitle = refundClaim.tabTitle.trim() || t('Refund Claims')
+
+  const rechargeStoreTitle = rechargeStore.title.trim() || t('Membership Recharge')
+  let rechargeStoreItem:
+    | {
+        title: string
+        url: string
+        external?: boolean
+        icon: typeof ShoppingBag
+      }
+    | null = null
+  if (rechargeStore.enabled && isSafeRechargeStoreUrl(rechargeStore.url)) {
+    rechargeStoreItem =
+      rechargeStore.displayMode === 'external'
+        ? {
+            title: rechargeStoreTitle,
+            url: rechargeStore.url.trim(),
+            external: true,
+            icon: ShoppingBag,
+          }
+        : {
+            title: rechargeStoreTitle,
+            url: '/recharge-store',
+            icon: ShoppingBag,
+          }
+  }
 
   return {
     navGroups: [
@@ -88,11 +131,21 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/wallet',
             icon: Wallet,
           },
+          ...(rechargeStoreItem ? [rechargeStoreItem] : []),
           {
             title: t('Usage Logs'),
             url: '/usage-logs/common',
             icon: FileText,
           },
+          ...(refundClaim.enabled
+            ? [
+                {
+                  title: refundClaimTitle,
+                  url: '/refund-claims',
+                  icon: RotateCcw,
+                },
+              ]
+            : []),
           ...(pricing.enabled
             ? [
                 {

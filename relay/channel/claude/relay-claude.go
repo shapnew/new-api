@@ -26,12 +26,15 @@ func stopReasonClaude2OpenAI(reason string) string {
 }
 
 func maybeMarkClaudeRefusal(c *gin.Context, info *relaycommon.RelayInfo, stopReason string) {
-	if c == nil {
-		return
+	if stopReason != "" {
+		info.SetObservedFinishReason(stopReason)
 	}
 	if strings.EqualFold(stopReason, "refusal") {
 		info.PerformanceBusinessRejection = true
-		common.SetContextKey(c, constant.ContextKeyAdminRejectReason, "claude_stop_reason=refusal")
+		info.MarkSafetyBlocked("claude_stop_reason=refusal")
+		if c != nil {
+			common.SetContextKey(c, constant.ContextKeyAdminRejectReason, "claude_stop_reason=refusal")
+		}
 	}
 }
 
@@ -107,6 +110,38 @@ func HandleStreamResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 	}
 	if claudeResponse.Type == "message_stop" {
 		info.StreamStatus.MarkCompleted()
+	}
+	switch claudeResponse.Type {
+	case "content_block_start":
+		if claudeResponse.ContentBlock != nil {
+			switch claudeResponse.ContentBlock.Type {
+			case "thinking", "redacted_thinking":
+				info.MarkReasoningOutput()
+			case "tool_use", "server_tool_use", "web_search_tool_result", "image":
+				info.MarkVisibleOutput()
+			case "text":
+				if claudeResponse.ContentBlock.Text != nil && strings.TrimSpace(*claudeResponse.ContentBlock.Text) != "" {
+					info.MarkVisibleOutput()
+				}
+			}
+		}
+	case "content_block_delta":
+		if claudeResponse.Delta != nil {
+			switch claudeResponse.Delta.Type {
+			case "thinking_delta":
+				if claudeResponse.Delta.Thinking != nil && strings.TrimSpace(*claudeResponse.Delta.Thinking) != "" {
+					info.MarkReasoningOutput()
+				}
+			case "text_delta":
+				if claudeResponse.Delta.Text != nil && strings.TrimSpace(*claudeResponse.Delta.Text) != "" {
+					info.MarkVisibleOutput()
+				}
+			case "input_json_delta":
+				if claudeResponse.Delta.PartialJson != nil && strings.TrimSpace(*claudeResponse.Delta.PartialJson) != "" {
+					info.MarkVisibleOutput()
+				}
+			}
+		}
 	}
 	if info.RelayFormat == types.RelayFormatClaude {
 		FormatClaudeResponseInfo(&claudeResponse, nil, claudeInfo)
@@ -332,6 +367,7 @@ func HandleStreamFinalResponse(c *gin.Context, info *relaycommon.RelayInfo, clau
 }
 
 func ClaudeStreamHandler(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo) (*dto.Usage, *types.NewAPIError) {
+	info.ResetResponseObservation()
 	claudeInfo := &ClaudeResponseInfo{
 		ResponseId:   helper.GetResponseID(c),
 		Created:      common.GetTimestamp(),
@@ -365,7 +401,23 @@ func HandleClaudeResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 		return types.WithClaudeError(*claudeError, http.StatusInternalServerError)
 	}
 	info.ObserveResponseModel(claudeResponse.Model)
+	info.ResetResponseObservation()
 	maybeMarkClaudeRefusal(c, info, claudeResponse.StopReason)
+	for i := range claudeResponse.Content {
+		block := &claudeResponse.Content[i]
+		switch block.Type {
+		case "thinking", "redacted_thinking":
+			info.MarkReasoningOutput()
+		case "text":
+			if block.Text != nil && strings.TrimSpace(*block.Text) != "" {
+				info.MarkVisibleOutput()
+			}
+		default:
+			if block.Type != "" {
+				info.MarkVisibleOutput()
+			}
+		}
+	}
 	if claudeInfo.Usage == nil {
 		claudeInfo.Usage = &dto.Usage{}
 	}

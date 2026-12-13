@@ -41,6 +41,7 @@ import {
   isViolationFeeLog,
   parseLogOther,
   renderAuditContent,
+  renderLogContent,
 } from '@/features/usage-logs/lib/format'
 import {
   buildBillingRows,
@@ -358,12 +359,19 @@ function ReceiptBody(props: {
   const siteName = (status?.system_name as string | undefined) || 'New API'
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const auditText = renderAuditContent(other, t)
+  const localizedContent = renderLogContent(other, t)
   // Same text the details body prints under "Content".
   const contentText =
-    (log.type === LOG_TYPE_ENUM.TOPUP ? auditText : null) ?? log.content ?? ''
+    (log.type === LOG_TYPE_ENUM.TOPUP ? auditText : null) ??
+    localizedContent ??
+    log.content ??
+    ''
   const showModel = isDisplayableLogType(log.type) && !!log.model_name
   const headline =
-    auditText || log.content || t(getLogTypeConfig(log.type).label)
+    auditText ||
+    localizedContent ||
+    log.content ||
+    t(getLogTypeConfig(log.type).label)
   const omitContent = failed || (!showModel && headline === contentText)
   const showBilling =
     log.type === LOG_TYPE_ENUM.CONSUME &&

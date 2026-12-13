@@ -35,6 +35,14 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -45,6 +53,14 @@ import {
   isSafeQQSupportQRCodeUrl,
   isValidQQSupportQRCodeInput,
 } from '@/lib/qq-support-group'
+import {
+  DEFAULT_RECHARGE_STORE_URL,
+  MAX_RECHARGE_STORE_TITLE_LENGTH,
+  MAX_RECHARGE_STORE_URL_LENGTH,
+  isSafeRechargeStoreUrl,
+  isValidRechargeStoreUrlInput,
+  normalizeRechargeStoreDisplayMode,
+} from '@/lib/recharge-store'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
 import { FormNavigationGuard } from '../components/form-navigation-guard'
@@ -76,6 +92,10 @@ const _systemInfoSchema = z.object({
     qq_support_group_enabled: z.boolean(),
     qq_support_group_number: z.string().max(MAX_QQ_SUPPORT_GROUP_NUMBER_LENGTH),
     qq_support_group_qr_code: z.string().refine(isValidQQSupportQRCodeInput),
+    recharge_store_enabled: z.boolean(),
+    recharge_store_title: z.string().max(MAX_RECHARGE_STORE_TITLE_LENGTH),
+    recharge_store_url: z.string().max(MAX_RECHARGE_STORE_URL_LENGTH),
+    recharge_store_display_mode: z.enum(['embed', 'external']),
   }),
   legal: z.object({
     user_agreement: z.string().optional(),
@@ -130,6 +150,19 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
       qq_support_group_qr_code: normalizeValue(
         defaultValues.general_setting?.qq_support_group_qr_code
       ),
+      recharge_store_enabled: normalizeBoolean(
+        defaultValues.general_setting?.recharge_store_enabled,
+        false
+      ),
+      recharge_store_title: normalizeValue(
+        defaultValues.general_setting?.recharge_store_title
+      ),
+      recharge_store_url: normalizeValue(
+        defaultValues.general_setting?.recharge_store_url
+      ),
+      recharge_store_display_mode: normalizeRechargeStoreDisplayMode(
+        defaultValues.general_setting?.recharge_store_display_mode
+      ),
     },
     legal: {
       user_agreement: normalizeValue(defaultValues.legal?.user_agreement),
@@ -168,11 +201,36 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
               'Enter a valid HTTP(S) URL, site path (e.g. /qq-support-group.png), or upload a PNG/JPEG/WebP/GIF image'
             ),
         }),
+      recharge_store_enabled: z.boolean(),
+      recharge_store_title: z
+        .string()
+        .max(MAX_RECHARGE_STORE_TITLE_LENGTH, {
+          error: () => t('Recharge store tab title is too long'),
+        }),
+      recharge_store_url: z.string().max(MAX_RECHARGE_STORE_URL_LENGTH, {
+        error: () => t('Recharge store URL is too long'),
+      }),
+      recharge_store_display_mode: z.enum(['embed', 'external']),
     }),
     legal: z.object({
       user_agreement: z.string().optional(),
       privacy_policy: z.string().optional(),
     }),
+  }).superRefine((value, ctx) => {
+    const enabled = value.general_setting.recharge_store_enabled
+    const rawUrl = value.general_setting.recharge_store_url
+    const valid = enabled
+      ? isSafeRechargeStoreUrl(rawUrl)
+      : isValidRechargeStoreUrlInput(rawUrl)
+    if (!valid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['general_setting', 'recharge_store_url'],
+        message: t(
+          'Enter a valid HTTP(S) recharge store URL without credentials'
+        ),
+      })
+    }
   })
 
   const { form, handleSubmit, handleReset, isDirty, isSubmitting } =
@@ -194,7 +252,9 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
             v = v.replace(/\/+$/, '')
           } else if (
             key === 'general_setting.qq_support_group_number' ||
-            key === 'general_setting.qq_support_group_qr_code'
+            key === 'general_setting.qq_support_group_qr_code' ||
+            key === 'general_setting.recharge_store_title' ||
+            key === 'general_setting.recharge_store_url'
           ) {
             v = v.trim()
           }
@@ -455,6 +515,129 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                         )
                       }}
                     />
+                  </SettingsFormGrid>
+                </SettingsControlChildren>
+              </SettingsControlGroup>
+
+              <SettingsControlGroup>
+                <FormField
+                  control={form.control}
+                  name='general_setting.recharge_store_enabled'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>
+                          {t('Show Membership Recharge Tab')}
+                        </FormLabel>
+                        <FormDescription>
+                          {t(
+                            'Display a customizable recharge webpage tab next to Wallet in the sidebar'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+
+                <SettingsControlChildren className='space-y-4'>
+                  <SettingsFormGrid>
+                    <FormField
+                      control={form.control}
+                      name='general_setting.recharge_store_title'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Tab Title')}</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder={t('Membership Recharge')}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            {t(
+                              'Custom label shown in the sidebar; leave empty to use the default localized name'
+                            )}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name='general_setting.recharge_store_display_mode'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Open Mode')}</FormLabel>
+                          <Select
+                            items={[
+                              {
+                                value: 'embed',
+                                label: t('Embed in page (iframe)'),
+                              },
+                              {
+                                value: 'external',
+                                label: t('Open in new tab'),
+                              },
+                            ]}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <FormControl>
+                              <SelectTrigger className='w-full'>
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent alignItemWithTrigger={false}>
+                              <SelectGroup>
+                                <SelectItem value='embed'>
+                                  {t('Embed in page (iframe)')}
+                                </SelectItem>
+                                <SelectItem value='external'>
+                                  {t('Open in new tab')}
+                                </SelectItem>
+                              </SelectGroup>
+                            </SelectContent>
+                          </Select>
+                          <FormDescription>
+                            {t(
+                              'If the target site blocks iframe embedding (X-Frame-Options / CSP), choose Open in new tab'
+                            )}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <SettingsFormGridItem span='full'>
+                      <FormField
+                        control={form.control}
+                        name='general_setting.recharge_store_url'
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t('Recharge Webpage URL')}</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder={DEFAULT_RECHARGE_STORE_URL}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              {t(
+                                'Full HTTP(S) URL of your membership recharge store or custom sub-site domain'
+                              )}
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </SettingsFormGridItem>
                   </SettingsFormGrid>
                 </SettingsControlChildren>
               </SettingsControlGroup>

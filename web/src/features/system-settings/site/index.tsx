@@ -20,6 +20,7 @@ import {
   DEFAULT_QQ_SUPPORT_GROUP_NUMBER,
   DEFAULT_QQ_SUPPORT_GROUP_QR_CODE,
 } from '@/lib/qq-support-group'
+import { DEFAULT_RECHARGE_STORE_URL } from '@/lib/recharge-store'
 
 import { SettingsPage } from '../components/settings-page'
 import type { SiteSettings } from '../types'
@@ -42,6 +43,10 @@ const defaultSiteSettings: SiteSettings = {
   'general_setting.qq_support_group_enabled': true,
   'general_setting.qq_support_group_number': DEFAULT_QQ_SUPPORT_GROUP_NUMBER,
   'general_setting.qq_support_group_qr_code': DEFAULT_QQ_SUPPORT_GROUP_QR_CODE,
+  'general_setting.recharge_store_enabled': false,
+  'general_setting.recharge_store_title': '',
+  'general_setting.recharge_store_url': DEFAULT_RECHARGE_STORE_URL,
+  'general_setting.recharge_store_display_mode': 'embed',
   'legal.user_agreement': '',
   'legal.privacy_policy': '',
   HeaderNavModules: '',

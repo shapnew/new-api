@@ -36,6 +36,8 @@ func GeminiTextGenerationHandler(c *gin.Context, info *relaycommon.RelayInfo, re
 		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
 	}
 	info.ObserveResponseModel(ojson.GetBytes(responseBody, "modelVersion").Str)
+	info.ResetResponseObservation()
+	observeGeminiResponse(c, info, &geminiResponse)
 	var grounding geminiGroundingCounter
 	grounding.observe(&geminiResponse)
 	grounding.commit(info)

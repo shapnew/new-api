@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"net/url"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/config"
@@ -23,8 +25,21 @@ const (
 	DefaultQQSupportGroupNumber = "1104376762"
 	DefaultQQSupportGroupQRCode = "/qq-support-group.png"
 
+	RechargeStoreEnabledOptionKey     = "general_setting.recharge_store_enabled"
+	RechargeStoreTitleOptionKey       = "general_setting.recharge_store_title"
+	RechargeStoreURLOptionKey         = "general_setting.recharge_store_url"
+	RechargeStoreDisplayModeOptionKey = "general_setting.recharge_store_display_mode"
+
+	DefaultRechargeStoreURL = "https://aicharge.vip?from=31291"
+
+	RechargeStoreDisplayModeEmbed    = "embed"
+	RechargeStoreDisplayModeExternal = "external"
+
 	maxQQSupportGroupNumberLen = 64
 	maxQQSupportGroupQRCodeLen = 256 * 1024
+
+	maxRechargeStoreTitleRunes = 64
+	maxRechargeStoreURLLen     = 2048
 )
 
 type GeneralSetting struct {
@@ -41,6 +56,11 @@ type GeneralSetting struct {
 	QQSupportGroupEnabled bool   `json:"qq_support_group_enabled"`
 	QQSupportGroupNumber  string `json:"qq_support_group_number"`
 	QQSupportGroupQRCode  string `json:"qq_support_group_qr_code"`
+	// 会员充值侧边栏配置
+	RechargeStoreEnabled     bool   `json:"recharge_store_enabled"`
+	RechargeStoreTitle       string `json:"recharge_store_title"`
+	RechargeStoreURL         string `json:"recharge_store_url"`
+	RechargeStoreDisplayMode string `json:"recharge_store_display_mode"`
 }
 
 // 默认配置
@@ -54,6 +74,10 @@ var generalSetting = GeneralSetting{
 	QQSupportGroupEnabled:      true,
 	QQSupportGroupNumber:       DefaultQQSupportGroupNumber,
 	QQSupportGroupQRCode:       DefaultQQSupportGroupQRCode,
+	RechargeStoreEnabled:       false,
+	RechargeStoreTitle:         "",
+	RechargeStoreURL:           DefaultRechargeStoreURL,
+	RechargeStoreDisplayMode:   RechargeStoreDisplayModeEmbed,
 }
 
 func init() {
@@ -160,4 +184,41 @@ func ValidateQQSupportGroupQRCode(value string) error {
 		return common.NewMessage("Invalid QR code image URL or format")
 	}
 	return nil
+}
+
+func ValidateRechargeStoreTitle(value string) error {
+	trimmed := strings.TrimSpace(value)
+	if utf8.RuneCountInString(trimmed) > maxRechargeStoreTitleRunes {
+		return common.NewMessage("Recharge store title is too long")
+	}
+	if strings.ContainsAny(trimmed, "\r\n\t") {
+		return common.NewMessage("Recharge store title contains invalid characters")
+	}
+	return nil
+}
+
+func ValidateRechargeStoreURL(value string) error {
+	trimmed := strings.Trim(value, " ")
+	if trimmed == "" {
+		return nil
+	}
+	if len(trimmed) > maxRechargeStoreURLLen {
+		return common.NewMessage("Recharge store URL is too long")
+	}
+	if strings.IndexFunc(trimmed, unicode.IsSpace) >= 0 {
+		return common.NewMessage("Enter a valid HTTP(S) URL for the recharge store")
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" || parsed.User != nil {
+		return common.NewMessage("Enter a valid HTTP(S) URL for the recharge store")
+	}
+	return nil
+}
+
+func ValidateRechargeStoreDisplayMode(value string) error {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" || trimmed == RechargeStoreDisplayModeEmbed || trimmed == RechargeStoreDisplayModeExternal {
+		return nil
+	}
+	return common.NewMessage("Invalid recharge store open mode")
 }

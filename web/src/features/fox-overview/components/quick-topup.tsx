@@ -165,7 +165,7 @@ export function QuickTopup(props: QuickTopupProps) {
                   method.icon,
                   method.name
                 )}
-                <span className='truncate'>{method.name}</span>
+                <span className='truncate'>{t(method.name)}</span>
               </ToggleGroupItem>
             )
           })}

@@ -305,6 +305,45 @@ func handleStream(c *gin.Context, info *relaycommon.RelayInfo, resp *dto.ChatCom
 	return nil
 }
 
+func observeGeminiResponse(c *gin.Context, info *relaycommon.RelayInfo, geminiResponse *dto.GeminiChatResponse) {
+	if info == nil || geminiResponse == nil {
+		return
+	}
+	if geminiResponse.PromptFeedback != nil && geminiResponse.PromptFeedback.BlockReason != nil && *geminiResponse.PromptFeedback.BlockReason != "" {
+		reason := fmt.Sprintf("gemini_block_reason=%s", *geminiResponse.PromptFeedback.BlockReason)
+		info.PerformanceBusinessRejection = true
+		info.MarkSafetyBlocked(reason)
+		if c != nil {
+			common.SetContextKey(c, constant.ContextKeyAdminRejectReason, reason)
+		}
+	}
+	for _, candidate := range geminiResponse.Candidates {
+		if candidate.FinishReason != nil && *candidate.FinishReason != "" && *candidate.FinishReason != "FINISH_REASON_UNSPECIFIED" {
+			info.SetObservedFinishReason(*candidate.FinishReason)
+			switch *candidate.FinishReason {
+			case "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION":
+				reason := fmt.Sprintf("gemini_finish_reason=%s", *candidate.FinishReason)
+				info.PerformanceBusinessRejection = true
+				info.MarkSafetyBlocked(reason)
+				if c != nil {
+					common.SetContextKey(c, constant.ContextKeyAdminRejectReason, reason)
+				}
+			}
+		}
+		for _, part := range candidate.Content.Parts {
+			if part.Thought {
+				if strings.TrimSpace(part.Text) != "" {
+					info.MarkReasoningOutput()
+				}
+				continue
+			}
+			if strings.TrimSpace(part.Text) != "" || part.FunctionCall != nil || part.InlineData != nil || part.FileData != nil || part.ExecutableCode != nil || part.CodeExecutionResult != nil {
+				info.MarkVisibleOutput()
+			}
+		}
+	}
+}
+
 func handleFinalStream(c *gin.Context, info *relaycommon.RelayInfo, resp *dto.ChatCompletionsStreamResponse) error {
 	streamData, err := common.Marshal(resp)
 	if err != nil {
@@ -323,6 +362,7 @@ func geminiStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http
 	var grounding geminiGroundingCounter
 	responseText := strings.Builder{}
 
+	info.ResetResponseObservation()
 	helper.StreamScannerHandler(c, resp, info, func(data string, sr *helper.StreamResult) {
 		var geminiResponse dto.GeminiChatResponse
 		if err := common.UnmarshalJsonStr(data, &geminiResponse); err != nil {
@@ -331,18 +371,11 @@ func geminiStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http
 			return
 		}
 
-		if len(geminiResponse.Candidates) == 0 && geminiResponse.PromptFeedback != nil && geminiResponse.PromptFeedback.BlockReason != nil {
-			info.PerformanceBusinessRejection = true
-			common.SetContextKey(c, constant.ContextKeyAdminRejectReason, fmt.Sprintf("gemini_block_reason=%s", *geminiResponse.PromptFeedback.BlockReason))
-		}
+		observeGeminiResponse(c, info, &geminiResponse)
 		info.ObserveResponseModel(ojson.Get(data, "modelVersion").Str)
 		for _, candidate := range geminiResponse.Candidates {
 			if candidate.FinishReason == nil || *candidate.FinishReason == "" || *candidate.FinishReason == "FINISH_REASON_UNSPECIFIED" {
 				continue
-			}
-			switch *candidate.FinishReason {
-			case "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION":
-				info.PerformanceBusinessRejection = true
 			}
 			info.StreamStatus.MarkCompleted()
 		}
@@ -528,6 +561,8 @@ func GeminiChatHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.R
 		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
 	}
 	info.ObserveResponseModel(ojson.GetBytes(responseBody, "modelVersion").Str)
+	info.ResetResponseObservation()
+	observeGeminiResponse(c, info, &geminiResponse)
 	var grounding geminiGroundingCounter
 	grounding.observe(&geminiResponse)
 	grounding.commit(info)

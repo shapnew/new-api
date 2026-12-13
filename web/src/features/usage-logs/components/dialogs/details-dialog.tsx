@@ -49,6 +49,7 @@ import {
 } from '@/features/pricing/lib/cache-pricing'
 import { pluginUsageSchema } from '@/features/pricing/lib/plugin-pricing'
 import { PolicyDecisionRecord } from '@/features/system-settings/request-policies/decision-record'
+import { getPaymentMethodName } from '@/features/wallet/lib/billing'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { formatLogQuota, formatTokens, formatUseTime } from '@/lib/format'
 import { translateServerText } from '@/lib/server-error-message'
@@ -263,11 +264,11 @@ export function DetailsDialog(props: DetailsDialogProps) {
       ? ([
           adminInfo.payment_method && {
             label: t('Order Payment Method'),
-            value: adminInfo.payment_method,
+            value: getPaymentMethodName(adminInfo.payment_method, t),
           },
           adminInfo.callback_payment_method && {
             label: t('Callback Payment Method'),
-            value: adminInfo.callback_payment_method,
+            value: getPaymentMethodName(adminInfo.callback_payment_method, t),
           },
           adminInfo.caller_ip && {
             label: t('Callback Caller IP'),

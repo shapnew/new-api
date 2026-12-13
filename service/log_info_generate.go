@@ -141,6 +141,7 @@ func GenerateTextOtherInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, m
 	appendParamOverrideInfo(relayInfo, other)
 	appendRequestPluginRecord(relayInfo, other)
 	appendStreamStatus(relayInfo, other)
+	appendResponseQuality(relayInfo, other)
 	return other
 }
 
@@ -190,6 +191,9 @@ func appendStreamStatus(relayInfo *relaycommon.RelayInfo, other *model.LogOther)
 	if outcome := ss.ResponseOutcome(); outcome != "" {
 		streamInfo["response_status"] = outcome
 	}
+	if incompleteReason := ss.OutcomeSnapshot().IncompleteReason; incompleteReason != "" {
+		streamInfo["incomplete_reason"] = incompleteReason
+	}
 	if ss.EndError != nil {
 		streamInfo["end_error"] = ss.EndError.Error()
 	}
@@ -202,6 +206,38 @@ func appendStreamStatus(relayInfo *relaycommon.RelayInfo, other *model.LogOther)
 		streamInfo["errors"] = messages
 	}
 	other.SetPublic("stream_status", streamInfo)
+}
+
+func appendResponseQuality(relayInfo *relaycommon.RelayInfo, other *model.LogOther) {
+	if relayInfo == nil || other == nil {
+		return
+	}
+	obs := relayInfo.GetResponseObservation()
+	if obs == nil || !obs.Observed {
+		return
+	}
+	quality := make(map[string]any)
+	if obs.SafetyBlocked {
+		quality["safety_blocked"] = true
+		if obs.SafetyReason != "" {
+			quality["safety_reason"] = obs.SafetyReason
+		}
+	}
+	if !obs.HasVisibleOutput {
+		quality["empty"] = true
+		if obs.HasReasoningOutput {
+			quality["reasoning_only"] = true
+		}
+	}
+	isLengthFinish := strings.EqualFold(obs.FinishReason, "length") ||
+		strings.EqualFold(obs.FinishReason, "max_tokens") ||
+		strings.EqualFold(obs.FinishReason, "max_output_tokens")
+	if obs.FinishReason != "" && (len(quality) > 0 || isLengthFinish) {
+		quality["finish_reason"] = obs.FinishReason
+	}
+	if len(quality) > 0 {
+		other.SetPublic("response_quality", quality)
+	}
 }
 
 func appendBillingInfo(relayInfo *relaycommon.RelayInfo, other *model.LogOther) {

@@ -17,7 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, ChevronRight, Laptop, Moon, Sun } from 'lucide-react'
+import {
+  ArrowRight,
+  ChevronRight,
+  ExternalLink,
+  Laptop,
+  Moon,
+  Sun,
+} from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -65,6 +72,29 @@ export function CommandMenu() {
               <CommandGroup key={group.id || group.title} heading={group.title}>
                 {group.items.map((navItem) => {
                   if (navItem.url) {
+                    if (navItem.external) {
+                      return (
+                        <CommandItem
+                          key={`${navItem.title}-${navItem.url}`}
+                          value={navItem.title}
+                          onSelect={() => {
+                            runCommand(() =>
+                              window.open(
+                                String(navItem.url),
+                                '_blank',
+                                'noopener,noreferrer'
+                              )
+                            )
+                          }}
+                        >
+                          <div className='flex size-4 items-center justify-center'>
+                            <ExternalLink className='text-muted-foreground/80 size-3' />
+                          </div>
+                          {navItem.title}
+                        </CommandItem>
+                      )
+                    }
+
                     return (
                       <CommandItem
                         key={`${navItem.title}-${navItem.url}`}

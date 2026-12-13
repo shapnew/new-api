@@ -1,3 +1,21 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -6,6 +24,22 @@ import {
   DEFAULT_QQ_SUPPORT_GROUP_NUMBER,
   DEFAULT_QQ_SUPPORT_GROUP_QR_CODE,
 } from '@/lib/qq-support-group'
+import {
+  DEFAULT_RECHARGE_STORE_CONFIG,
+  normalizeRechargeStoreDisplayMode,
+  type RechargeStoreConfig,
+} from '@/lib/recharge-store'
+import {
+  DEFAULT_REFUND_CLAIM_CONFIG,
+  type RefundClaimConfig,
+} from '@/lib/refund-claims'
+
+export {
+  DEFAULT_RECHARGE_STORE_CONFIG,
+  DEFAULT_REFUND_CLAIM_CONFIG,
+  type RechargeStoreConfig,
+  type RefundClaimConfig,
+}
 
 export type CurrencyDisplayType = 'USD' | 'CNY' | 'TOKENS' | 'CUSTOM'
 
@@ -40,6 +74,8 @@ export interface SystemConfig {
   commissionEnabled?: boolean
   commissionMaxLevel?: number
   qqSupportGroup?: QQSupportGroupConfig
+  rechargeStore?: RechargeStoreConfig
+  refundClaim?: RefundClaimConfig
 }
 
 export const DEFAULT_CURRENCY_CONFIG: CurrencyConfig = {
@@ -78,6 +114,8 @@ export const useSystemConfigStore = create<SystemConfigState>()(
         logo: DEFAULT_LOGO,
         currency: { ...DEFAULT_CURRENCY_CONFIG },
         qqSupportGroup: { ...DEFAULT_QQ_SUPPORT_GROUP_CONFIG },
+        rechargeStore: { ...DEFAULT_RECHARGE_STORE_CONFIG },
+        refundClaim: { ...DEFAULT_REFUND_CLAIM_CONFIG },
       },
       loading: true,
       loadedLogoUrl: DEFAULT_LOGO,
@@ -94,6 +132,19 @@ export const useSystemConfigStore = create<SystemConfigState>()(
               ...(state.config.qqSupportGroup ??
                 DEFAULT_QQ_SUPPORT_GROUP_CONFIG),
               ...newConfig.qqSupportGroup,
+            },
+            rechargeStore: {
+              ...(state.config.rechargeStore ??
+                DEFAULT_RECHARGE_STORE_CONFIG),
+              ...newConfig.rechargeStore,
+              displayMode: normalizeRechargeStoreDisplayMode(
+                newConfig.rechargeStore?.displayMode ??
+                  state.config.rechargeStore?.displayMode
+              ),
+            },
+            refundClaim: {
+              ...(state.config.refundClaim ?? DEFAULT_REFUND_CLAIM_CONFIG),
+              ...newConfig.refundClaim,
             },
           },
         })),

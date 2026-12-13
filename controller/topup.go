@@ -110,7 +110,7 @@ func GetTopUpInfo(c *gin.Context) {
 
 		if !hasHaozPay {
 			payMethods = append(payMethods, map[string]string{
-				"name":      "皓臻支付",
+				"name":      "HaozPay",
 				"type":      model.PaymentMethodHaozPay,
 				"color":     "#0EA5E9",
 				"min_topup": strconv.Itoa(operation_setting.MinTopUp),

@@ -305,6 +305,18 @@ func validateOptionValue(key string, value string) error {
 	if key == operation_setting.QQSupportGroupQRCodeOptionKey {
 		return operation_setting.ValidateQQSupportGroupQRCode(value)
 	}
+	if key == operation_setting.RechargeStoreTitleOptionKey {
+		return operation_setting.ValidateRechargeStoreTitle(value)
+	}
+	if key == operation_setting.RechargeStoreURLOptionKey {
+		return operation_setting.ValidateRechargeStoreURL(value)
+	}
+	if key == operation_setting.RechargeStoreDisplayModeOptionKey {
+		return operation_setting.ValidateRechargeStoreDisplayMode(value)
+	}
+	if err := operation_setting.ValidateRefundClaimOption(key, value); err != nil {
+		return err
+	}
 	if key == "MaxTokenAutoGroups" {
 		return setting.ValidateMaxTokenAutoGroups(value)
 	}

@@ -152,6 +152,11 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.GET("/checkin", controller.GetCheckinStatus)
 				selfRoute.POST("/checkin", middleware.TurnstileCheck(), controller.DoCheckin)
 
+				// Self-service refund claim routes
+				selfRoute.GET("/refund-claims/eligible", controller.GetEligibleRefundClaims)
+				selfRoute.POST("/refund-claims", middleware.CriticalRateLimit(), controller.SubmitRefundClaim)
+				selfRoute.GET("/refund-claims/history", controller.GetUserRefundClaimsHistory)
+
 				// Custom OAuth bindings
 				selfRoute.GET("/oauth/bindings", controller.GetUserOAuthBindings)
 				selfRoute.DELETE("/oauth/bindings/:provider_id", controller.UnbindCustomOAuth)
@@ -164,6 +169,7 @@ func SetApiRouter(router *gin.Engine) {
 				adminRoute.GET("/ratio-override-tiers", controller.GetUserRatioOverrideTiers)
 				adminRoute.GET("/topup", controller.GetAllTopUps)
 				adminRoute.POST("/topup/complete", controller.AdminCompleteTopUp)
+				adminRoute.GET("/refund-claims", controller.GetAllRefundClaims)
 				adminRoute.GET("/search", controller.SearchUsers)
 				adminRoute.GET("/:id/oauth/bindings", controller.GetUserOAuthBindingsByAdmin)
 				adminRoute.DELETE("/:id/oauth/bindings/:provider_id", controller.UnbindCustomOAuthByAdmin)
