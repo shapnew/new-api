@@ -52,9 +52,12 @@ export function KeyGroupPicker(props: KeyGroupPickerProps) {
   const auto = props.options.find((option) => option.value === 'auto')
 
   if (props.options.length > MAX_CARDS) {
+    const comboboxOptions = props.options.some((option) => option.value === '')
+      ? props.options
+      : [{ value: '', label: t('Follow user group') }, ...props.options]
     return (
       <ApiKeyGroupCombobox
-        options={props.options}
+        options={comboboxOptions}
         value={props.value}
         onValueChange={props.onValueChange}
         placeholder={props.placeholder}

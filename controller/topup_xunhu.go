@@ -2,10 +2,11 @@ package controller
 
 import (
 	"crypto/md5"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -30,7 +31,7 @@ func xunhuSign(params map[string]string, appSecret string) string {
 		}
 		keys = append(keys, k)
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 	parts := make([]string, 0, len(keys))
 	for _, k := range keys {
 		parts = append(parts, k+"="+params[k])
@@ -48,23 +49,23 @@ func RequestXunhuPay(c *gin.Context) {
 
 	var req EpayRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "参数错误"})
+		paymentError(c, common.NewMessage("Invalid parameters"))
 		return
 	}
-	if req.Amount < getMinTopup() {
-		c.JSON(http.StatusOK, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getMinTopup())})
+	id := c.GetInt("id")
+	quantity, ok := checkedTopUpQuantity(c, id, req.Amount, minimumTopUp(operation_setting.MinTopUp))
+	if !ok {
 		return
 	}
 
-	id := c.GetInt("id")
 	group, err := model.GetUserGroup(id, true)
 	if err != nil {
-		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "获取用户分组失败"})
+		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	payMoney := getPayMoney(req.Amount, group)
+	payMoney := quantity.payMoney(operation_setting.Price, group)
 	if payMoney < 0.01 {
-		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "充值金额过低"})
+		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
 	}
 
@@ -112,23 +113,7 @@ func RequestXunhuPay(c *gin.Context) {
 		return
 	}
 
-	amount := req.Amount
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		dAmount := decimal.NewFromInt(int64(amount))
-		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-		amount = dAmount.Div(dQuotaPerUnit).IntPart()
-	}
-
-	topUp := &model.TopUp{
-		UserId:          id,
-		Amount:          amount,
-		Money:           payMoney,
-		TradeNo:         tradeNo,
-		PaymentMethod:   req.PaymentMethod,
-		PaymentProvider: model.PaymentProviderXunhu,
-		CreateTime:      time.Now().Unix(),
-		Status:          common.TopUpStatusPending,
-	}
+	topUp := quantity.pendingOrder(id, tradeNo, model.PaymentProviderXunhu, req.PaymentMethod, payMoney)
 	if err := topUp.Insert(); err != nil {
 		logger.LogError(c.Request.Context(), fmt.Sprintf("虎皮椒创建充值订单失败 user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "创建订单失败"})
@@ -169,52 +154,35 @@ func XunhuNotify(c *gin.Context) {
 	}
 
 	tradeNo := params["trade_order_id"]
+	callbackFee, err := decimal.NewFromString(params["total_fee"])
+	if err != nil || callbackFee.LessThanOrEqual(decimal.Zero) {
+		logger.LogWarn(c.Request.Context(), fmt.Sprintf("虎皮椒回调金额非法 trade_no=%s callback_fee=%s client_ip=%s", tradeNo, params["total_fee"], c.ClientIP()))
+		c.String(http.StatusOK, "success")
+		return
+	}
+
 	LockOrder(tradeNo)
 	defer UnlockOrder(tradeNo)
 
-	topUp := model.GetTopUpByTradeNo(tradeNo)
-	if topUp == nil {
-		logger.LogWarn(c.Request.Context(), fmt.Sprintf("虎皮椒回调订单不存在 trade_no=%s client_ip=%s", tradeNo, c.ClientIP()))
+	alreadyDone, err := model.RechargeXunhu(tradeNo, callbackFee, c.ClientIP())
+	if err != nil {
+		switch {
+		case errors.Is(err, model.ErrTopUpNotFound):
+			logger.LogWarn(c.Request.Context(), fmt.Sprintf("虎皮椒回调订单不存在 trade_no=%s client_ip=%s", tradeNo, c.ClientIP()))
+		case errors.Is(err, model.ErrPaymentMethodMismatch):
+			logger.LogWarn(c.Request.Context(), fmt.Sprintf("虎皮椒订单支付网关不匹配 trade_no=%s client_ip=%s", tradeNo, c.ClientIP()))
+		case errors.Is(err, model.ErrTopUpStatusInvalid):
+			logger.LogInfo(c.Request.Context(), fmt.Sprintf("虎皮椒订单已处理 trade_no=%s client_ip=%s", tradeNo, c.ClientIP()))
+		case errors.Is(err, model.ErrTopUpAmountMismatch):
+			logger.LogWarn(c.Request.Context(), fmt.Sprintf("虎皮椒回调金额不匹配 trade_no=%s callback_fee=%s client_ip=%s", tradeNo, params["total_fee"], c.ClientIP()))
+		default:
+			logger.LogError(c.Request.Context(), fmt.Sprintf("虎皮椒充值结算失败 trade_no=%s client_ip=%s error=%q", tradeNo, c.ClientIP(), err.Error()))
+		}
 		c.String(http.StatusOK, "success")
 		return
 	}
-	if topUp.PaymentProvider != model.PaymentProviderXunhu {
-		logger.LogWarn(c.Request.Context(), fmt.Sprintf("虎皮椒订单支付网关不匹配 trade_no=%s order_provider=%s client_ip=%s", tradeNo, topUp.PaymentProvider, c.ClientIP()))
-		c.String(http.StatusOK, "success")
-		return
+	if alreadyDone {
+		logger.LogInfo(c.Request.Context(), fmt.Sprintf("虎皮椒重复回调幂等忽略 trade_no=%s client_ip=%s", tradeNo, c.ClientIP()))
 	}
-	if topUp.Status != common.TopUpStatusPending {
-		logger.LogInfo(c.Request.Context(), fmt.Sprintf("虎皮椒订单已处理 trade_no=%s status=%s client_ip=%s", tradeNo, topUp.Status, c.ClientIP()))
-		c.String(http.StatusOK, "success")
-		return
-	}
-
-	// 金额校验防篡改
-	callbackFee, err := strconv.ParseFloat(params["total_fee"], 64)
-	if err != nil || callbackFee < 0 || callbackFee != topUp.Money {
-		logger.LogWarn(c.Request.Context(), fmt.Sprintf("虎皮椒回调金额不匹配 trade_no=%s callback_fee=%s order_money=%.2f client_ip=%s", tradeNo, params["total_fee"], topUp.Money, c.ClientIP()))
-		c.String(http.StatusOK, "success")
-		return
-	}
-
-	topUp.Status = common.TopUpStatusSuccess
-	if err := topUp.Update(); err != nil {
-		logger.LogError(c.Request.Context(), fmt.Sprintf("虎皮椒更新充值订单失败 trade_no=%s user_id=%d client_ip=%s error=%q", tradeNo, topUp.UserId, c.ClientIP(), err.Error()))
-		c.String(http.StatusOK, "success")
-		return
-	}
-
-	dAmount := decimal.NewFromInt(int64(topUp.Amount))
-	dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-	quotaToAdd := int(dAmount.Mul(dQuotaPerUnit).IntPart())
-	if err := model.IncreaseUserQuota(topUp.UserId, quotaToAdd, true); err != nil {
-		logger.LogError(c.Request.Context(), fmt.Sprintf("虎皮椒更新用户额度失败 trade_no=%s user_id=%d client_ip=%s quota_to_add=%d error=%q", tradeNo, topUp.UserId, c.ClientIP(), quotaToAdd, err.Error()))
-		c.String(http.StatusOK, "success")
-		return
-	}
-
-	logger.LogInfo(c.Request.Context(), fmt.Sprintf("虎皮椒充值成功 trade_no=%s user_id=%d client_ip=%s quota_to_add=%d money=%.2f", tradeNo, topUp.UserId, c.ClientIP(), quotaToAdd, topUp.Money))
-	model.RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", topUp.Money)}), c.ClientIP(), topUp.PaymentMethod, "xunhu")
-	model.TryAutoUpgradeUserGroupBestEffort(topUp.UserId, "xunhu topup")
 	c.String(http.StatusOK, "success")
 }

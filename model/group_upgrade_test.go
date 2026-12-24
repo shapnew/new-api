@@ -604,7 +604,38 @@ func TestAutoUpgradeUserGroupEndToEnd(t *testing.T) {
 	assert.Equal(t, "vip", stored.Group)
 	assert.Equal(t, manualAuthVersion, stored.AuthVersion)
 
-	// 7. Disabled feature returns nil progress.
+	// 7. Exact CreditQuota snapshot orders (including fractional token purchases with Amount=0) count accurately.
+	exactCreditUser := &User{
+		Username: "exact_credit_upgrade_user",
+		Password: "hashed-password-placeholder",
+		Status:   common.UserStatusEnabled,
+		Group:    "default",
+		AffCode:  "UPG7",
+	}
+	require.NoError(t, DB.Create(exactCreditUser).Error)
+	t.Cleanup(func() { _ = DB.Unscoped().Delete(&User{}, exactCreditUser.Id).Error })
+	exactQuota := 30_000_000 // $60 at 500,000 quota/USD -> qualifies for vip ($50)
+	fractionalUnits := 60.0
+	require.NoError(t, (&TopUp{
+		UserId:          exactCreditUser.Id,
+		Amount:          0,
+		CreditQuota:     &exactQuota,
+		FractionalUnits: &fractionalUnits,
+		Money:           420,
+		TradeNo:         "UPG_EXACT_CREDIT_60",
+		PaymentMethod:   "alipay",
+		PaymentProvider: PaymentProviderEpay,
+		CreateTime:      time.Now().Unix(),
+		Status:          common.TopUpStatusSuccess,
+	}).Insert())
+	exactProgress, err := GetUserGroupUpgradeProgress(exactCreditUser.Id)
+	require.NoError(t, err)
+	require.NotNil(t, exactProgress)
+	assert.Equal(t, int64(30_000_000), exactProgress.CumulativeQuota)
+	assert.True(t, exactProgress.CanUpgrade)
+	assert.Equal(t, "vip", exactProgress.UpgradeTargetGroup)
+
+	// 8. Disabled feature returns nil progress.
 	operation_setting.GetGroupUpgradeSetting().Enabled = false
 	nilProgress, err := GetUserGroupUpgradeProgress(user.Id)
 	require.NoError(t, err)

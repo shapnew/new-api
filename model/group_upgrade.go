@@ -74,16 +74,27 @@ func getUserCumulativeTopUpQuota(db *gorm.DB, userId int, includeRedemption bool
 	dQuotaPerUnit := decimal.NewFromFloat(quotaPerUnit)
 	maxInt64Dec := decimal.NewFromInt(math.MaxInt64)
 
+	var totalQuota int64
+	var exactCreditQuota int64
+	if err := db.Model(&TopUp{}).
+		Select("COALESCE(SUM(credit_quota), 0)").
+		Where("user_id = ? AND status = ? AND credit_quota IS NOT NULL AND credit_quota > 0", userId, common.TopUpStatusSuccess).
+		Scan(&exactCreditQuota).Error; err != nil {
+		return 0, err
+	}
+	if exactCreditQuota > 0 {
+		totalQuota = addInt64Saturating(totalQuota, exactCreditQuota)
+	}
+
 	var providerSums []topUpProviderSum
 	if err := db.Model(&TopUp{}).
 		Select("payment_provider, payment_method, COALESCE(SUM(amount), 0) AS sum_amount, COALESCE(SUM(money), 0) AS sum_money").
-		Where("user_id = ? AND status = ?", userId, common.TopUpStatusSuccess).
+		Where("user_id = ? AND status = ? AND credit_quota IS NULL", userId, common.TopUpStatusSuccess).
 		Group("payment_provider, payment_method").
 		Scan(&providerSums).Error; err != nil {
 		return 0, err
 	}
 
-	var totalQuota int64
 	for _, row := range providerSums {
 		provider := row.PaymentProvider
 		if provider == "" {

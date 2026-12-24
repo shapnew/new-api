@@ -267,6 +267,21 @@ describe('API keys mutate drawer Auto group integration', () => {
     }
   })
 
+  test('reverts a concrete group back to Follow user group and sends an empty group', async () => {
+    const createdPayloads: Array<Record<string, unknown>> = []
+    installApiFixtures(createdPayloads)
+    await renderCreateDrawer()
+
+    chooseGroup('vip')
+    chooseGroup('Follow your account group')
+    expect(isGroupChosen('Follow your account group')).toBe(true)
+
+    changeInput(getControlByLabel('Name'), 'inherit')
+    fireEvent.click(findButton('Create', true))
+    await waitFor(() => expect(createdPayloads).toHaveLength(1))
+    expect(createdPayloads[0]?.group).toBe('')
+  })
+
   test('preserves an unsaved custom order and mode after Auto to ordinary to Auto changes', async () => {
     const createdPayloads: Array<Record<string, unknown>> = []
     installApiFixtures(createdPayloads)
@@ -398,8 +413,8 @@ describe('API key expiry across editing sessions', () => {
       )
       expect(
         screen.getByRole('button', { name: 'Never expires' })
-      ).toBeVisible()
-      expect(screen.getByLabelText('Time')).toBeDisabled()
+      ).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.queryByLabelText('Time')).not.toBeInTheDocument()
       fireEvent.click(findButton('Save changes', true))
       await waitFor(() =>
         expect(put).toHaveBeenLastCalledWith(
@@ -410,21 +425,26 @@ describe('API key expiry across editing sessions', () => {
     }
   )
 
-  test.each(['Never', 'Clear'])(
-    'submits a non-expiring key when its date is cleared with %s',
-    async (action) => {
+  test.each([
+    { setup: '1 Month', action: 'Never expires' },
+    { setup: 'Custom', action: 'Clear' },
+  ])(
+    'submits a non-expiring key when its date is cleared with $action',
+    async ({ setup, action }) => {
       const payloads: Array<Record<string, unknown>> = []
       installApiFixtures(payloads)
       await renderCreateDrawer()
       changeInput(getControlByLabel('Name'), 'no-expiry')
-      fireEvent.click(screen.getByRole('button', { name: '1 Month' }))
-      expect(screen.getByLabelText('Time')).toBeEnabled()
+      fireEvent.click(screen.getByRole('button', { name: setup }))
+      if (setup === 'Custom') {
+        expect(screen.getByLabelText('Time')).toBeEnabled()
+      }
       fireEvent.click(screen.getByRole('button', { name: action }))
       expect(
         screen.getByRole('button', { name: 'Never expires' })
-      ).toBeVisible()
-      expect(screen.getByLabelText('Time')).toBeDisabled()
-      fireEvent.click(findButton('Save changes', true))
+      ).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.queryByLabelText('Time')).not.toBeInTheDocument()
+      fireEvent.click(findButton('Create', true))
       await waitFor(() => expect(payloads).toHaveLength(1))
       expect(payloads[0]?.expired_time).toBe(-1)
     }
@@ -446,7 +466,7 @@ describe('API keys mutate drawer user quota query switch', () => {
     expect(quotaQuerySwitch).not.toBeChecked()
 
     changeInput(getControlByLabel('Name'), 'no-user-quota')
-    fireEvent.click(findButton('Save changes', true))
+    fireEvent.click(findButton('Create', true))
     await waitFor(() => expect(createdPayloads).toHaveLength(1))
     expect(createdPayloads[0]?.allow_user_quota_query).toBe(false)
   })

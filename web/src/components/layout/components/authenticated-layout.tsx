@@ -60,6 +60,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
           <SkipToMain />
           <FoxAppSidebar />
           <SidebarInset
+            id='content'
             className={cn(
               '@container/content [--app-header-height:3.5rem]',
               'h-svh min-h-0 overflow-hidden',

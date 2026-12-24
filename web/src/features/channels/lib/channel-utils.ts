@@ -57,6 +57,8 @@ export function getChannelTypeIcon(type: number): string {
     62: 'Vllm', // vLLM
     63: 'SGLang', // SGLang
     64: 'OpenAI', // SiliEvo-compatible audio API
+    65: 'OpenAI', // NovelAI
+    66: 'OpenCode', // OpenCode
     3: 'Azure', // Azure
 
     // Anthropic

@@ -49,6 +49,7 @@ test.each(['invoke_model', 'mantle'] as const)(
       ...payload,
       other: '',
       remark: '',
+      embed_format: '',
       id: 7,
       status: 1,
       created_time: 1,

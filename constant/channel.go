@@ -63,6 +63,7 @@ const (
 	ChannelTypeSGLang         = 63
 	ChannelTypeSiliEvo        = 64
 	ChannelTypeNovelAI        = 65
+	ChannelTypeOpenCode       = 66
 	ChannelTypeDummy          // this one is only for count, do not add any channel after this
 
 )
@@ -136,6 +137,7 @@ var ChannelBaseURLs = []string{
 	"",                                          //63
 	"https://api.numspirit.com",                 //64 SiliEvo
 	"https://image.novelai.net",                 //65 NovelAI
+	"https://opencode.ai/inference/openai",      //66 OpenCode
 }
 
 func GetChannelBaseURL(channelType int) string {
@@ -208,6 +210,7 @@ var ChannelTypeNames = map[int]string{
 	ChannelTypeSGLang:         "SGLang",
 	ChannelTypeSiliEvo:        "SiliEvo",
 	ChannelTypeNovelAI:        "NovelAI",
+	ChannelTypeOpenCode:       "OpenCode",
 }
 
 func GetChannelTypeName(channelType int) string {
