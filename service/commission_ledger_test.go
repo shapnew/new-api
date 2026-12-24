@@ -91,3 +91,36 @@ func TestRefundPendingCommissionCancelsWithoutChangingBalances(t *testing.T) {
 	require.NoError(t, model.DB.Where("log_id = ?", 9103).First(&log).Error)
 	assert.Equal(t, "cancelled", log.Status)
 }
+
+func TestCommissionGuardHandlesNullRegisterIPAndRuleSeedIdempotency(t *testing.T) {
+	inviter, consumer := seedPair(t)
+	require.NoError(t, model.DB.Exec("UPDATE users SET register_ip = NULL WHERE id = ?", consumer).Error)
+
+	guard := NewCommissionGuard()
+	ip, err := guard.getUserRegisterIP(consumer)
+	require.NoError(t, err)
+	assert.Empty(t, ip)
+	assert.NoError(t, guard.checkSameIPDevice(consumer, inviter))
+
+	stats := guard.GetUserIPStats(consumer)
+	assert.Equal(t, "", stats["register_ip"])
+	assert.Equal(t, 0, stats["same_ip_count"])
+
+	require.NoError(t, model.DB.Unscoped().Where("1 = 1").Delete(&model.CommissionRule{}).Error)
+	model.SeedCommissionRules()
+	exists, err := model.CommissionRuleCodeExists("standard")
+	require.NoError(t, err)
+	assert.True(t, exists, "disabled seeded rule_code must be detected as existing")
+
+	// Soft-deleting every seeded rule must not cause SeedCommissionRules to
+	// re-insert conflicting rule_codes on the next startup.
+	require.NoError(t, model.DB.Where("1 = 1").Delete(&model.CommissionRule{}).Error)
+	exists, err = model.CommissionRuleCodeExists("standard")
+	require.NoError(t, err)
+	assert.True(t, exists, "soft-deleted rule_code must still be detected as existing")
+
+	model.SeedCommissionRules()
+	var activeCount int64
+	require.NoError(t, model.DB.Model(&model.CommissionRule{}).Count(&activeCount).Error)
+	assert.Zero(t, activeCount)
+}

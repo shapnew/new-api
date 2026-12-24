@@ -18,7 +18,7 @@ type ModelHealthSlot struct {
 	// PassProbeMs sums the probe time of passing rounds (average over PassCount).
 	PassProbeMs int64 `json:"pass_probe_ms" gorm:"default:0"`
 	LastCheckTs int64 `json:"last_check_ts" gorm:"default:0"`
-	LastPassed  bool  `json:"last_passed" gorm:"default:false"`
+	LastPassed  bool  `json:"last_passed"`
 }
 
 func (ModelHealthSlot) TableName() string {

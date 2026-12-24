@@ -9,36 +9,36 @@ import (
 
 // CommissionLog 返佣记录表
 type CommissionLog struct {
-	Id               int64          `json:"id" gorm:"primaryKey;autoIncrement"`
-	UserID           int            `json:"user_id" gorm:"index;not null"`           // 被邀请人（消费者）
-	InviterID        int            `json:"inviter_id" gorm:"index;not null;uniqueIndex:uk_source_inviter,priority:2"` // 邀请人（获得返佣）
-	Level            int            `json:"level" gorm:"not null;default:1"`         // 返佣层级（1=直接邀请，2=二级，3=三级）
+	Id        int64 `json:"id" gorm:"primaryKey;autoIncrement"`
+	UserID    int   `json:"user_id" gorm:"index;not null"`                                             // 被邀请人（消费者）
+	InviterID int   `json:"inviter_id" gorm:"index;not null;uniqueIndex:uk_source_inviter,priority:2"` // 邀请人（获得返佣）
+	Level     int   `json:"level" gorm:"not null;default:1"`                                           // 返佣层级（1=直接邀请，2=二级，3=三级）
 
 	// 来源键：保证幂等（消费日志 "log:{logId}" 或订单 "order:{orderId}"）
-	SourceKey        string         `json:"source_key" gorm:"size:80;not null;uniqueIndex:uk_source_inviter,priority:1"`
+	SourceKey string `json:"source_key" gorm:"size:80;not null;uniqueIndex:uk_source_inviter,priority:1"`
 
 	// 订单信息
-	OrderId          string         `json:"order_id" gorm:"index;size:64"`           // 关联订单ID
-	LogId            int64          `json:"log_id" gorm:"index"`                     // 关联消费日志ID
-	ModelName        string         `json:"model_name" gorm:"size:128"`              // 使用的模型
+	OrderId   string `json:"order_id" gorm:"index;size:64"` // 关联订单ID
+	LogId     int64  `json:"log_id" gorm:"index"`           // 关联消费日志ID
+	ModelName string `json:"model_name" gorm:"size:128"`    // 使用的模型
 
 	// 金额信息
-	ConsumptionQuota int            `json:"consumption_quota" gorm:"not null"`       // 消费金额（quota单位）
-	CommissionRate   float64        `json:"commission_rate" gorm:"not null"`         // 返佣比例（如0.1=10%）
-	CommissionQuota  int            `json:"commission_quota" gorm:"not null"`        // 返佣金额（quota单位）
+	ConsumptionQuota int     `json:"consumption_quota" gorm:"not null"` // 消费金额（quota单位）
+	CommissionRate   float64 `json:"commission_rate" gorm:"not null"`   // 返佣比例（如0.1=10%）
+	CommissionQuota  int     `json:"commission_quota" gorm:"not null"`  // 返佣金额（quota单位）
 
 	// 状态
-	Status           string         `json:"status" gorm:"size:20;index;not null;default:pending"` // pending/settled/cancelled/refunded
-	SettledAt        *time.Time     `json:"settled_at"`                              // 结算时间
+	Status    string     `json:"status" gorm:"size:20;index;not null;default:pending"` // pending/settled/cancelled/refunded
+	SettledAt *time.Time `json:"settled_at"`                                           // 结算时间
 
 	// 时间
-	CreatedAt        time.Time      `json:"created_at"`
-	UpdatedAt        time.Time      `json:"updated_at"`
-	DeletedAt        gorm.DeletedAt `json:"-" gorm:"index"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+	DeletedAt gorm.DeletedAt `json:"-" gorm:"index"`
 
 	// D2: 关联字段不序列化，防止泄露敏感信息
-	User             User           `json:"-" gorm:"foreignKey:UserID"`
-	Inviter          User           `json:"-" gorm:"foreignKey:InviterID"`
+	User    User `json:"-" gorm:"foreignKey:UserID"`
+	Inviter User `json:"-" gorm:"foreignKey:InviterID"`
 }
 
 func (CommissionLog) TableName() string {
@@ -68,7 +68,9 @@ func GetUserCommissionLogs(userId int, status string, page, pageSize int) ([]Com
 	}
 
 	// 统计总数
-	query.Count(&total)
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
 
 	// 分页查询
 	offset := (page - 1) * pageSize
@@ -88,7 +90,9 @@ func GetUserConsumptionLogs(userId int, page, pageSize int) ([]CommissionLog, in
 	query := DB.Model(&CommissionLog{}).Where("user_id = ?", userId)
 
 	// 统计总数
-	query.Count(&total)
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
 
 	// 分页查询
 	offset := (page - 1) * pageSize
@@ -135,9 +139,9 @@ func SettleCommissionLog(id int64) error {
 // GetUserCommissionSummary 获取用户返佣汇总
 func GetUserCommissionSummary(userId int) (map[string]interface{}, error) {
 	var result struct {
-		TotalCommission  int64 `json:"total_commission"`
-		SettledCommission int64 `json:"settled_commission"`
-		PendingCommission int64 `json:"pending_commission"`
+		TotalCommission    int64 `json:"total_commission"`
+		SettledCommission  int64 `json:"settled_commission"`
+		PendingCommission  int64 `json:"pending_commission"`
 		RefundedCommission int64 `json:"refunded_commission"`
 	}
 

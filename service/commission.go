@@ -220,14 +220,22 @@ func (s *CommissionService) CalculateCommission(req CommissionRequest) (*Commiss
 			commissionQuota = rule.MaxCommission
 		}
 
-		// 检查每日限额（使用 Tx 版本，Unix 秒范围）
-		if !s.checkDailyLimitTx(model.DB, inviterID, commissionQuota, rule.DailyLimit) {
+		// 检查每日限额（使用 Tx 版本，time.Time 范围）
+		withinDaily, err := s.checkDailyLimitTx(model.DB, inviterID, commissionQuota, rule.DailyLimit)
+		if err != nil {
+			return nil, err
+		}
+		if !withinDaily {
 			common.SysLog(fmt.Sprintf("返佣每日限额: inviter=%d, commission=%d, limit=%d", inviterID, commissionQuota, rule.DailyLimit))
 			continue
 		}
 
-		// 检查每月限额（使用 Tx 版本，Unix 秒范围）
-		if !s.checkMonthlyLimitTx(model.DB, inviterID, commissionQuota, rule.MonthlyLimit) {
+		// 检查每月限额（使用 Tx 版本，time.Time 范围）
+		withinMonthly, err := s.checkMonthlyLimitTx(model.DB, inviterID, commissionQuota, rule.MonthlyLimit)
+		if err != nil {
+			return nil, err
+		}
+		if !withinMonthly {
 			common.SysLog(fmt.Sprintf("返佣每月限额: inviter=%d, commission=%d, limit=%d", inviterID, commissionQuota, rule.MonthlyLimit))
 			continue
 		}
@@ -275,16 +283,27 @@ func (s *CommissionService) ProcessCommission(req CommissionRequest) (*Commissio
 		for i, detail := range result.Details {
 			// 1. 行锁串行化同一邀请人（按 InviterID 升序处理避免死锁）
 			if _, err := model.LockUserForUpdate(tx, detail.InviterID); err != nil {
-				common.SysLog(fmt.Sprintf("行锁邀请人失败: inviter=%d, err=%v", detail.InviterID, err))
-				continue
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					common.SysLog(fmt.Sprintf("邀请人不存在，跳过返佣: inviter=%d", detail.InviterID))
+					continue
+				}
+				return fmt.Errorf("行锁邀请人失败: inviter=%d: %w", detail.InviterID, err)
 			}
 
 			// 2. 事务内复核限额（使用 tx 而非 model.DB，使用事务前获取的规则）
-			if !s.checkDailyLimitTx(tx, detail.InviterID, detail.CommissionQuota, rule.DailyLimit) {
+			withinDaily, err := s.checkDailyLimitTx(tx, detail.InviterID, detail.CommissionQuota, rule.DailyLimit)
+			if err != nil {
+				return err
+			}
+			if !withinDaily {
 				common.SysLog(fmt.Sprintf("返佣每日限额(事务内): inviter=%d, commission=%d, limit=%d", detail.InviterID, detail.CommissionQuota, rule.DailyLimit))
 				continue
 			}
-			if !s.checkMonthlyLimitTx(tx, detail.InviterID, detail.CommissionQuota, rule.MonthlyLimit) {
+			withinMonthly, err := s.checkMonthlyLimitTx(tx, detail.InviterID, detail.CommissionQuota, rule.MonthlyLimit)
+			if err != nil {
+				return err
+			}
+			if !withinMonthly {
 				common.SysLog(fmt.Sprintf("返佣每月限额(事务内): inviter=%d, commission=%d, limit=%d", detail.InviterID, detail.CommissionQuota, rule.MonthlyLimit))
 				continue
 			}
@@ -319,12 +338,12 @@ func (s *CommissionService) ProcessCommission(req CommissionRequest) (*Commissio
 				SettledAt:        settledAt,
 			}
 
-			// 使用 OnConflict DoNothing，RowsAffected=0 表示已存在（重复触发）
+			// 使用 OnConflict DoNothing；同时检查 log.Id == 0 防止 MySQL clientFoundRows=true 误判
 			res := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(log)
 			if res.Error != nil {
 				return res.Error
 			}
-			if res.RowsAffected == 0 {
+			if res.RowsAffected == 0 || log.Id == 0 {
 				// 已存在（重复触发），跳过该级，绝不加钱
 				result.Details[i].Status = "skipped"
 				continue
@@ -496,9 +515,9 @@ func (s *CommissionService) getInviterChain(userID int, maxLevel int) ([]int, er
 // checkDailyLimitTx 事务内检查每日限额（使用 tx 查询，time.Time 范围）
 // 注意：commission_logs.created_at 是 time.Time 类型，必须用 time.Time 参数比较
 // （users.created_at 才是 Unix 秒，两者不可混淆）
-func (s *CommissionService) checkDailyLimitTx(tx *gorm.DB, inviterID int, newCommission int, dailyLimit int) bool {
+func (s *CommissionService) checkDailyLimitTx(tx *gorm.DB, inviterID int, newCommission int, dailyLimit int) (bool, error) {
 	if dailyLimit <= 0 {
-		return true // 不限制
+		return true, nil // 不限制
 	}
 
 	// 计算今日已返佣总额（time.Time 范围，适配 datetime 列）
@@ -514,17 +533,17 @@ func (s *CommissionService) checkDailyLimitTx(tx *gorm.DB, inviterID int, newCom
 
 	if err != nil {
 		common.SysLog(fmt.Sprintf("检查每日限额失败: %v", err))
-		return false // 查询失败，拒绝返佣
+		return false, fmt.Errorf("检查每日限额失败: %w", err)
 	}
 
-	return int(totalToday)+newCommission <= dailyLimit
+	return int(totalToday)+newCommission <= dailyLimit, nil
 }
 
 // checkMonthlyLimitTx 事务内检查每月限额（使用 tx 查询，time.Time 范围）
 // 注意：commission_logs.created_at 是 time.Time 类型，必须用 time.Time 参数比较
-func (s *CommissionService) checkMonthlyLimitTx(tx *gorm.DB, inviterID int, newCommission int, monthlyLimit int) bool {
+func (s *CommissionService) checkMonthlyLimitTx(tx *gorm.DB, inviterID int, newCommission int, monthlyLimit int) (bool, error) {
 	if monthlyLimit <= 0 {
-		return true // 不限制
+		return true, nil // 不限制
 	}
 
 	// 计算本月已返佣总额（time.Time 范围，适配 datetime 列）
@@ -539,10 +558,10 @@ func (s *CommissionService) checkMonthlyLimitTx(tx *gorm.DB, inviterID int, newC
 
 	if err != nil {
 		common.SysLog(fmt.Sprintf("检查每月限额失败: %v", err))
-		return false // 查询失败，拒绝返佣
+		return false, fmt.Errorf("检查每月限额失败: %w", err)
 	}
 
-	return int(totalMonth)+newCommission <= monthlyLimit
+	return int(totalMonth)+newCommission <= monthlyLimit, nil
 }
 
 // TransferAffQuotaToQuota 转移邀请额度到余额

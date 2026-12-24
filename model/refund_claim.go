@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -169,12 +170,15 @@ func CreateRefundClaimAndCreditQuota(claim *RefundClaim, dailyLimit int) error {
 			return ErrRefundClaimDailyLimitExceeded
 		}
 
-		if err := tx.Create(claim).Error; err != nil {
-			var dup int64
-			if tx.Model(&RefundClaim{}).Where("request_id = ?", claim.RequestId).Count(&dup).Error == nil && dup > 0 {
+		res := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(claim)
+		if res.Error != nil {
+			if common.IsUniqueConstraintError(res.Error) {
 				return ErrRefundClaimAlreadyExists
 			}
-			return err
+			return res.Error
+		}
+		if res.RowsAffected == 0 || claim.Id == 0 {
+			return ErrRefundClaimAlreadyExists
 		}
 
 		return creditTopUpQuota(tx, claim.UserId, claim.QuotaRefunded, nil)

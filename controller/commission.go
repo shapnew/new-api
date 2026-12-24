@@ -266,14 +266,22 @@ func AdminCreateCommissionRule(c *gin.Context) {
 		return
 	}
 
-	// 检查代码是否重复
-	existing, _ := model.GetCommissionRuleByCode(rule.RuleCode)
-	if existing != nil && existing.Id > 0 {
+	// 检查代码是否重复（包含未启用与软删除记录，避免撞 rule_code 唯一索引）
+	exists, err := model.CommissionRuleCodeExists(rule.RuleCode)
+	if err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
+	if exists {
 		common.ApiErrorI18n(c, i18n.MsgOperationFailed, map[string]any{"Error": "规则代码已存在"})
 		return
 	}
 
 	if err := model.CreateCommissionRule(&rule); err != nil {
+		if common.IsUniqueConstraintError(err) {
+			common.ApiErrorI18n(c, i18n.MsgOperationFailed, map[string]any{"Error": "规则代码已存在"})
+			return
+		}
 		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
 		return
 	}
@@ -552,28 +560,40 @@ func AdminGetCommissionStatistics(c *gin.Context) {
 	}
 
 	// 总返佣金额
-	model.DB.Model(&model.CommissionLog{}).
+	if err := model.DB.Model(&model.CommissionLog{}).
 		Where("status = ? AND created_at BETWEEN ? AND ?", "settled", start, end).
 		Select("COALESCE(SUM(commission_quota), 0)").
-		Scan(&summary.TotalCommission)
+		Scan(&summary.TotalCommission).Error; err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
 
 	// 参与用户数
-	model.DB.Model(&model.CommissionLog{}).
+	if err := model.DB.Model(&model.CommissionLog{}).
 		Where("created_at BETWEEN ? AND ?", start, end).
 		Distinct("inviter_id").
-		Count(&summary.TotalUsers)
+		Count(&summary.TotalUsers).Error; err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
 
 	// 活跃邀请人数
-	model.DB.Model(&model.CommissionLog{}).
+	if err := model.DB.Model(&model.CommissionLog{}).
 		Where("status = ? AND created_at BETWEEN ? AND ?", "settled", start, end).
 		Distinct("inviter_id").
-		Count(&summary.ActiveInviters)
+		Count(&summary.ActiveInviters).Error; err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
 
 	// 平均返佣比例
-	model.DB.Model(&model.CommissionLog{}).
+	if err := model.DB.Model(&model.CommissionLog{}).
 		Where("created_at BETWEEN ? AND ?", start, end).
 		Select("COALESCE(AVG(commission_rate), 0)").
-		Scan(&summary.AvgCommissionRate)
+		Scan(&summary.AvgCommissionRate).Error; err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
 
 	// 查询每日统计
 	type DailyStats struct {
@@ -582,12 +602,15 @@ func AdminGetCommissionStatistics(c *gin.Context) {
 		Transactions int64  `json:"transactions"`
 	}
 	var dailyStats []DailyStats
-	model.DB.Model(&model.CommissionLog{}).
+	if err := model.DB.Model(&model.CommissionLog{}).
 		Where("status = ? AND created_at BETWEEN ? AND ?", "settled", start, end).
 		Select("DATE(created_at) as date, SUM(commission_quota) as commission, COUNT(*) as transactions").
 		Group("DATE(created_at)").
 		Order("date ASC").
-		Scan(&dailyStats)
+		Scan(&dailyStats).Error; err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
 
 	// 查询TOP邀请人
 	type TopInviter struct {
@@ -597,14 +620,17 @@ func AdminGetCommissionStatistics(c *gin.Context) {
 		InviteCount     int64  `json:"invite_count"`
 	}
 	var topInviters []TopInviter
-	model.DB.Table("commission_logs cl").
+	if err := model.DB.Table("commission_logs cl").
 		Select("cl.inviter_id as user_id, u.username, SUM(cl.commission_quota) as total_commission, COUNT(DISTINCT cl.user_id) as invite_count").
 		Joins("LEFT JOIN users u ON cl.inviter_id = u.id").
-		Where("cl.status = ? AND cl.created_at BETWEEN ? AND ?", "settled", start, end).
+		Where("cl.deleted_at IS NULL AND cl.status = ? AND cl.created_at BETWEEN ? AND ?", "settled", start, end).
 		Group("cl.inviter_id, u.username").
 		Order("total_commission DESC").
 		Limit(10).
-		Scan(&topInviters)
+		Scan(&topInviters).Error; err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
@@ -643,15 +669,21 @@ func AdminGetCommissionLogs(c *gin.Context) {
 
 	// 统计总数
 	var total int64
-	query.Count(&total)
+	if err := query.Count(&total).Error; err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
 
 	// 分页查询
 	var logs []model.CommissionLog
 	offset := (page - 1) * pageSize
-	query.Order("created_at DESC").
+	if err := query.Order("created_at DESC").
 		Offset(offset).
 		Limit(pageSize).
-		Find(&logs)
+		Find(&logs).Error; err != nil {
+		common.ApiErrorI18n(c, i18n.MsgDatabaseError)
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,

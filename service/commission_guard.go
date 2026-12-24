@@ -1,6 +1,7 @@
 package service
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
@@ -105,11 +106,21 @@ func (g *CommissionGuard) checkInvitationFrequency(inviterID int) error {
 	return nil
 }
 
+func (g *CommissionGuard) getUserRegisterIP(userID int) (string, error) {
+	var registerIP sql.NullString
+	if err := model.DB.Model(&model.User{}).
+		Select("register_ip").
+		Where("id = ?", userID).
+		Scan(&registerIP).Error; err != nil {
+		return "", err
+	}
+	return registerIP.String, nil
+}
+
 // checkSameIPDevice 检查同IP注册用户数（持久化版本）
 func (g *CommissionGuard) checkSameIPDevice(userID int, inviterID int) error {
-	// 获取当前用户的注册IP（直接查列，User struct 可能不含此字段）
-	var registerIP string
-	if err := model.DB.Raw("SELECT register_ip FROM users WHERE id = ?", userID).Scan(&registerIP).Error; err != nil {
+	registerIP, err := g.getUserRegisterIP(userID)
+	if err != nil {
 		return nil // 查询失败，放行
 	}
 
@@ -119,7 +130,7 @@ func (g *CommissionGuard) checkSameIPDevice(userID int, inviterID int) error {
 
 	// 查询同IP下与该邀请人关联的用户数
 	var count int64
-	err := model.DB.Model(&model.User{}).
+	err = model.DB.Model(&model.User{}).
 		Where("register_ip = ? AND inviter_id = ? AND id != ?", registerIP, inviterID, userID).
 		Count(&count).Error
 
@@ -150,9 +161,8 @@ func (g *CommissionGuard) checkSameIPDevice(userID int, inviterID int) error {
 func (g *CommissionGuard) GetUserIPStats(userID int) map[string]interface{} {
 	stats := make(map[string]interface{})
 
-	// 查询用户的 register_ip（直接查列）
-	var registerIP string
-	if err := model.DB.Raw("SELECT register_ip FROM users WHERE id = ?", userID).Scan(&registerIP).Error; err != nil {
+	registerIP, err := g.getUserRegisterIP(userID)
+	if err != nil {
 		stats["register_ip"] = ""
 		stats["same_ip_count"] = 0
 		return stats
@@ -209,8 +219,7 @@ func (g *CommissionGuard) DetectSuspiciousActivity(userID int) (bool, []string) 
 	}
 
 	// 3. 检查IP聚集（B3: 改为查库实现）
-	var registerIP string
-	if err := model.DB.Raw("SELECT register_ip FROM users WHERE id = ?", userID).Scan(&registerIP).Error; err == nil && registerIP != "" {
+	if registerIP, err := g.getUserRegisterIP(userID); err == nil && registerIP != "" {
 		var ipCount int64
 		model.DB.Model(&model.User{}).
 			Where("register_ip = ?", registerIP).
