@@ -68,6 +68,15 @@ func TestDetectRefundAnomaly(t *testing.T) {
 			wantEligible: true, wantType: service.RefundAnomalyEmptyReply, wantReasoningOnly: true,
 		},
 		{
+			name: "upstream empty_failure stream eligible as empty reply",
+			log: &model.Log{
+				Type: model.LogTypeConsume, Quota: 5000, RequestId: "req-empty-failure",
+				CompletionTokens: 10, IsStream: true, CreatedAt: now - 60,
+				Other: `{"empty_failure":true,"stream_status":{"status":"error","end_reason":"eof"}}`,
+			},
+			wantEligible: true, wantType: service.RefundAnomalyEmptyReply,
+		},
+		{
 			name: "safety blocked via response_quality eligible",
 			log: &model.Log{
 				Type: model.LogTypeConsume, Quota: 5000, RequestId: "req-safety",

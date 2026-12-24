@@ -28,6 +28,7 @@ type refundLogOtherView struct {
 	RequestPath     string                  `json:"request_path"`
 	TaskId          string                  `json:"task_id"`
 	ViolationFee    bool                    `json:"violation_fee"`
+	EmptyFailure    bool                    `json:"empty_failure"`
 	Image           bool                    `json:"image"`
 	Audio           bool                    `json:"audio"`
 	ResponseQuality *refundResponseQuality  `json:"response_quality"`
@@ -159,6 +160,9 @@ func detectSafetyBlocked(other *refundLogOtherView, rejectReason string) (bool, 
 }
 
 func detectEmptyReply(logEntry *model.Log, other *refundLogOtherView, rejectReason string) (bool, bool, string) {
+	if other.EmptyFailure {
+		return true, false, "empty_output"
+	}
 	if other.ResponseQuality != nil {
 		if other.ResponseQuality.Empty {
 			if other.ResponseQuality.ReasoningOnly {

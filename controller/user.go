@@ -227,6 +227,9 @@ func writeLoginResponse(c *gin.Context, user *model.User, bundle *service.AuthBu
 
 // CheckIPRegistrationLimit 检查同IP注册数量限制，超过限制返回 true
 func CheckIPRegistrationLimit(c *gin.Context) bool {
+	if c == nil || c.Request == nil {
+		return false
+	}
 	clientIP := c.ClientIP()
 	if clientIP == "" {
 		return false

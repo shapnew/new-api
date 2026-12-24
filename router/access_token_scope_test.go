@@ -69,6 +69,11 @@ var accessTokenExemptRoutes = []string{
 	"POST /api/subscription/epay/notify",
 	"GET /api/subscription/epay/return",
 	"POST /api/subscription/epay/return",
+	"GET /api/user/xunhu/notify",
+	"POST /api/user/xunhu/notify",
+	"POST /api/user/haozpay/notify",
+	"POST /api/subscription/haozpay/notify",
+	"GET /api/images/generated/:token",
 
 	// API key authentication (TokenAuthReadOnly).
 	"GET /api/usage/token/",

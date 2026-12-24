@@ -31,6 +31,7 @@ func GetTopUpInfo(c *gin.Context) {
 
 	// 获取支付方式
 	payMethods := slices.Clone(operation_setting.PayMethods)
+	epayMin := minimumTopUp(operation_setting.MinTopUp)
 	stripeMin := minimumTopUp(setting.StripeMinTopUp)
 	if !complianceConfirmed {
 		payMethods = []map[string]string{}
@@ -121,7 +122,7 @@ func GetTopUpInfo(c *gin.Context) {
 				"name":      "HaozPay",
 				"type":      model.PaymentMethodHaozPay,
 				"color":     "#0EA5E9",
-				"min_topup": strconv.Itoa(operation_setting.MinTopUp),
+				"min_topup": strconv.FormatInt(epayMin, 10),
 			})
 		}
 	}
@@ -144,7 +145,7 @@ func GetTopUpInfo(c *gin.Context) {
 		}(),
 		"creem_products":          setting.CreemProducts,
 		"pay_methods":             payMethods,
-		"min_topup":               minimumTopUp(operation_setting.MinTopUp),
+		"min_topup":               epayMin,
 		"stripe_min_topup":        stripeMin,
 		"waffo_min_topup":         setting.WaffoMinTopUp,
 		"waffo_pancake_min_topup": setting.WaffoPancakeMinTopUp,

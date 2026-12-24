@@ -63,11 +63,13 @@ func RequestXunhuPay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	payMoney := quantity.payMoney(operation_setting.Price, group)
-	if payMoney < 0.01 {
+	_, total := quantity.paymentTerms(operation_setting.Price, group)
+	total = total.Round(2)
+	if total.LessThan(decimal.New(1, -2)) {
 		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
 	}
+	payMoney := total.InexactFloat64()
 
 	callBackAddress := service.GetCallbackAddress()
 	tradeNo := fmt.Sprintf("USR%dNO%s%d", id, common.GetRandomString(6), time.Now().Unix())
@@ -76,7 +78,7 @@ func RequestXunhuPay(c *gin.Context) {
 		"version":        "1.1",
 		"appid":          operation_setting.XunhuAppId,
 		"trade_order_id": tradeNo,
-		"total_fee":      strconv.FormatFloat(payMoney, 'f', 2, 64),
+		"total_fee":      total.StringFixed(2),
 		"title":          fmt.Sprintf("TUC%d", req.Amount),
 		"time":           strconv.FormatInt(time.Now().Unix(), 10),
 		"notify_url":     callBackAddress + "/api/user/xunhu/notify",

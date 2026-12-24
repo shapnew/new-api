@@ -79,8 +79,12 @@ interface LogReceiptSheetProps {
 
 function receiptStamp(
   log: UsageLog,
+  other: ReturnType<typeof parseLogOther>,
   t: TFn
 ): { text: string; tone: StampTone } {
+  if (other?.empty_failure) {
+    return { text: t(getLogTypeConfig(log.type, other).label), tone: 'kraft' }
+  }
   if (log.type === LOG_TYPE_ENUM.CONSUME) {
     return { text: t('Settled'), tone: 'olive' }
   }
@@ -94,7 +98,7 @@ function receiptStamp(
   if (log.type === LOG_TYPE_ENUM.TOPUP) {
     return { text: t('Credited'), tone: 'olive' }
   }
-  return { text: t(getLogTypeConfig(log.type).label), tone: 'gray' }
+  return { text: t(getLogTypeConfig(log.type, other).label), tone: 'gray' }
 }
 
 /** One "label ······ value" line of the receipt. */
@@ -355,7 +359,7 @@ function ReceiptBody(props: {
   const other = parseLogOther(log.other)
   const failed = log.type === LOG_TYPE_ENUM.ERROR
   const isCall = log.type === LOG_TYPE_ENUM.CONSUME || failed
-  const stamp = receiptStamp(log, t)
+  const stamp = receiptStamp(log, other, t)
   const siteName = (status?.system_name as string | undefined) || 'New API'
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const auditText = renderAuditContent(other, t)
@@ -371,7 +375,7 @@ function ReceiptBody(props: {
     auditText ||
     localizedContent ||
     log.content ||
-    t(getLogTypeConfig(log.type).label)
+    t(getLogTypeConfig(log.type, other).label)
   const omitContent = failed || (!showModel && headline === contentText)
   const showBilling =
     log.type === LOG_TYPE_ENUM.CONSUME &&

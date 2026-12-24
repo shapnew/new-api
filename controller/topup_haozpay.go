@@ -276,11 +276,13 @@ func RequestHaozPay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	payMoney := quantity.payMoney(operation_setting.Price, group)
-	if payMoney < 0.01 {
+	_, total := quantity.paymentTerms(operation_setting.Price, group)
+	total = total.Round(2)
+	if total.LessThan(decimal.New(1, -2)) {
 		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
 	}
+	payMoney := total.InexactFloat64()
 
 	callBackAddress := service.GetCallbackAddress()
 	notifyURL := callBackAddress + "/api/user/haozpay/notify"
