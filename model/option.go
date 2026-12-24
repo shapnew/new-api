@@ -317,6 +317,9 @@ func validateOptionValue(key string, value string) error {
 	if err := operation_setting.ValidateRefundClaimOption(key, value); err != nil {
 		return err
 	}
+	if err := operation_setting.ValidateGroupUpgradeOption(key, value); err != nil {
+		return err
+	}
 	if key == "MaxTokenAutoGroups" {
 		return setting.ValidateMaxTokenAutoGroups(value)
 	}
@@ -389,7 +392,13 @@ func UpdateOption(key string, value string) error {
 	}
 	BumpSyncTopic(SyncTopicOptions)
 	// Update OptionMap only after DB success
-	return updateOptionMap(key, value)
+	if err := updateOptionMap(key, value); err != nil {
+		return err
+	}
+	if strings.HasPrefix(key, "group_upgrade_setting.") {
+		TriggerAsyncGroupUpgradeSync()
+	}
+	return nil
 }
 
 // UpdateOptionsBulk persists multiple key/value pairs in a single database
@@ -449,10 +458,17 @@ func UpdateOptionsBulk(values map[string]string) error {
 		return err
 	}
 	BumpSyncTopic(SyncTopicOptions)
+	triggerGroupUpgradeSync := false
 	for k, v := range values {
 		if err := updateOptionMap(k, v); err != nil {
 			return err
 		}
+		if strings.HasPrefix(k, "group_upgrade_setting.") {
+			triggerGroupUpgradeSync = true
+		}
+	}
+	if triggerGroupUpgradeSync {
+		TriggerAsyncGroupUpgradeSync()
 	}
 	if policySnapshot != nil {
 		requestPolicySnapshot.Store(policySnapshot)

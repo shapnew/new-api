@@ -416,6 +416,9 @@ func InitResources() error {
 	}
 
 	service.StartAuthArtifactCleanup()
+	if common.IsMasterNode {
+		model.TriggerAsyncGroupUpgradeSync()
+	}
 
 	return nil
 }

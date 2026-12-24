@@ -144,7 +144,29 @@ func GetTopUpInfo(c *gin.Context) {
 		"discount":                operation_setting.GetPaymentSetting().AmountDiscount,
 		"topup_link":              common.TopUpLink,
 	}
+	if userId := c.GetInt("id"); userId > 0 {
+		if progress, err := model.GetUserGroupUpgradeProgress(userId); err != nil {
+			logger.LogError(c.Request.Context(), common.LogText("failed to get group upgrade progress user_id=%d error=%q", userId, err.Error()))
+		} else if progress != nil {
+			data["group_upgrade_progress"] = progress
+		}
+	}
 	common.ApiSuccess(c, data)
+}
+
+func ClaimUserGroupUpgrade(c *gin.Context) {
+	userId := c.GetInt("id")
+	progress, err := model.ClaimUserGroupUpgrade(userId)
+	if err != nil {
+		logger.LogError(c.Request.Context(), common.LogText("failed to claim user group upgrade user_id=%d error=%q", userId, err.Error()))
+		common.ApiErrorT(c, "Failed to upgrade user group")
+		return
+	}
+	if progress == nil {
+		common.ApiErrorT(c, "Group auto-upgrade is not enabled")
+		return
+	}
+	common.ApiSuccess(c, progress)
 }
 
 type EpayRequest struct {

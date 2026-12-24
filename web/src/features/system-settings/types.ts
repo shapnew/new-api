@@ -380,6 +380,10 @@ export type BillingSettings = {
   'refund_claim_setting.allow_empty_reply': boolean
   'refund_claim_setting.allow_safety_blocked': boolean
   'refund_claim_setting.allow_truncated': boolean
+  'group_upgrade_setting.enabled': boolean
+  'group_upgrade_setting.include_redemption': boolean
+  'group_upgrade_setting.upgrade_mode': string
+  'group_upgrade_setting.rules': string
 }
 
 export type OperationsSettings = {

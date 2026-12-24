@@ -43,6 +43,7 @@ export interface AccountSnapshot {
   usedQuota: number
   requestCount: number
   displayName: string
+  group: string
 }
 
 function toSnapshot(
@@ -53,6 +54,7 @@ function toSnapshot(
     usedQuota: Number(user?.used_quota ?? 0),
     requestCount: Number(user?.request_count ?? 0),
     displayName: user?.display_name || user?.username || '',
+    group: (user?.group || 'default').trim() || 'default',
   }
 }
 
@@ -78,7 +80,8 @@ export function useAccountSnapshot(pollMs: number | false) {
     if (
       current.quota === fresh.quota &&
       current.used_quota === fresh.used_quota &&
-      current.request_count === fresh.request_count
+      current.request_count === fresh.request_count &&
+      current.group === (fresh.group ?? current.group)
     ) {
       return
     }
@@ -87,6 +90,7 @@ export function useAccountSnapshot(pollMs: number | false) {
       quota: fresh.quota,
       used_quota: fresh.used_quota,
       request_count: fresh.request_count,
+      group: fresh.group ?? current.group,
     })
   }, [fresh])
 

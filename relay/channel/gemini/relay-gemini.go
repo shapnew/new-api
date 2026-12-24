@@ -332,12 +332,12 @@ func observeGeminiResponse(c *gin.Context, info *relaycommon.RelayInfo, geminiRe
 		}
 		for _, part := range candidate.Content.Parts {
 			if part.Thought {
-				if strings.TrimSpace(part.Text) != "" {
+				if relaycommon.HasVisibleText(part.Text) {
 					info.MarkReasoningOutput()
 				}
 				continue
 			}
-			if strings.TrimSpace(part.Text) != "" || part.FunctionCall != nil || part.InlineData != nil || part.FileData != nil || part.ExecutableCode != nil || part.CodeExecutionResult != nil {
+			if relaycommon.HasVisibleText(part.Text) || part.FunctionCall != nil || part.InlineData != nil || part.FileData != nil || part.ExecutableCode != nil || part.CodeExecutionResult != nil {
 				info.MarkVisibleOutput()
 			}
 		}

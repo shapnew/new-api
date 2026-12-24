@@ -72,6 +72,30 @@ function greetingKey(hour: number) {
   return 'Good evening, {{name}}'
 }
 
+function vipGreetingKey(hour: number) {
+  if (hour < 5) return 'Working late, esteemed {{group}} member'
+  if (hour < 12) return 'Good morning, esteemed {{group}} member'
+  if (hour < 18) return 'Good afternoon, esteemed {{group}} member'
+  return 'Good evening, esteemed {{group}} member'
+}
+
+function vipBlessingKey(hour: number) {
+  if (hour < 5) {
+    return 'Remember to rest well — wishing you smooth progress and a peaceful night.'
+  }
+  if (hour < 12) return 'Wishing you a bright, productive, and joyful day ahead.'
+  if (hour < 18) return 'Wishing you a smooth and inspiring afternoon ahead.'
+  return 'Thank you for your continued support — wishing you a pleasant evening.'
+}
+
+function formatMemberGroupLabel(group: string): string {
+  const trimmed = group.trim()
+  const lower = trimmed.toLowerCase()
+  if (lower === 'vip') return 'VIP'
+  if (lower === 'svip') return 'SVIP'
+  return trimmed
+}
+
 /**
  * FoxAPI console overview ("today's bill"): the access stub with address and
  * key on top, the balance and a receipt of today's spend, then the keys as
@@ -146,10 +170,33 @@ function OverviewPage() {
     origin: window.location.origin,
   })
   const name = account.snapshot.displayName
+  const userGroup = account.snapshot.group
+  const isSpecialMemberGroup =
+    userGroup !== '' && userGroup.toLowerCase() !== 'default'
+  const memberGroupLabel = formatMemberGroupLabel(userGroup)
+  const currentHour = new Date().getHours()
   const today = new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(
     new Date()
   )
   const openCreate = () => setOpen('create')
+
+  let headerTitle: string
+  if (isSpecialMemberGroup) {
+    headerTitle = t(vipGreetingKey(currentHour), {
+      group: memberGroupLabel,
+    })
+  } else if (flow.showOnboarding) {
+    headerTitle = t('Welcome to {{site}}, {{name}}', { site: siteName, name })
+  } else {
+    headerTitle = t(greetingKey(currentHour), { name })
+  }
+
+  const blessingText = isSpecialMemberGroup ? t(vipBlessingKey(currentHour)) : ''
+  const primarySubtitle = flow.showOnboarding
+    ? t(
+        'Three steps to get started. When they are done, this page becomes your usage dashboard.'
+      )
+    : today
 
   return (
     <Main>
@@ -161,16 +208,15 @@ function OverviewPage() {
           <header className='mb-6 flex flex-wrap items-end justify-between gap-3'>
             <div className='min-w-0'>
               <h1 className='font-fox-serif text-foreground text-[clamp(1.6rem,2.6vw,2.2rem)] leading-tight font-semibold text-balance'>
-                {flow.showOnboarding
-                  ? t('Welcome to {{site}}, {{name}}', { site: siteName, name })
-                  : t(greetingKey(new Date().getHours()), { name })}
+                {headerTitle}
               </h1>
+              {blessingText ? (
+                <p className='text-foreground/80 mt-1 text-[14px]'>
+                  {blessingText}
+                </p>
+              ) : null}
               <p className='text-muted-foreground mt-1 text-[14px]'>
-                {flow.showOnboarding
-                  ? t(
-                      'Three steps to get started. When they are done, this page becomes your usage dashboard.'
-                    )
-                  : today}
+                {primarySubtitle}
               </p>
             </div>
             {!flow.showOnboarding && (

@@ -124,6 +124,10 @@ const defaultBillingSettings: BillingSettings = {
   'refund_claim_setting.allow_empty_reply': true,
   'refund_claim_setting.allow_safety_blocked': true,
   'refund_claim_setting.allow_truncated': true,
+  'group_upgrade_setting.enabled': false,
+  'group_upgrade_setting.include_redemption': false,
+  'group_upgrade_setting.upgrade_mode': 'manual',
+  'group_upgrade_setting.rules': '[]',
 }
 
 export function BillingSettings() {

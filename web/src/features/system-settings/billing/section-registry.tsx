@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { parseCurrencyDisplayType } from '@/lib/currency'
 
 import { CheckinSettingsSection } from '../general/checkin-settings-section'
+import { GroupUpgradeSettingsSection } from '../general/group-upgrade-settings-section'
 import { PricingSection } from '../general/pricing-section'
 import { QuotaSettingsSection } from '../general/quota-settings-section'
 import { RefundClaimSettingsSection } from '../general/refund-claim-settings-section'
@@ -127,6 +128,22 @@ const BILLING_SECTIONS = [
         groupDefaults={getGroupDefaults(settings)}
         toolPricesDefault={settings['tool_price_setting.prices']}
         visibleTabs={['groups']}
+      />
+    ),
+  },
+  {
+    id: 'group-upgrade',
+    titleKey: 'Group Auto-Upgrade',
+    build: (settings: BillingSettings) => (
+      <GroupUpgradeSettingsSection
+        defaultValues={{
+          enabled: settings['group_upgrade_setting.enabled'],
+          includeRedemption:
+            settings['group_upgrade_setting.include_redemption'],
+          upgradeMode: settings['group_upgrade_setting.upgrade_mode'],
+          rules: settings['group_upgrade_setting.rules'],
+        }}
+        groupRatio={settings.GroupRatio}
       />
     ),
   },

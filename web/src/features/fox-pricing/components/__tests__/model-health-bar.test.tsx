@@ -1,5 +1,9 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+import { ModelCard } from '@/features/pricing/components/model-card'
+import type { PricingModel } from '@/features/pricing/types'
 
 import type { ModelHealthEntry } from '../../hooks/use-model-health-map'
 import {
@@ -9,6 +13,7 @@ import {
 } from '../../lib/model-health'
 import { ModelHealthBar } from '../model-health-bar'
 import { ModelPerfLine } from '../model-perf-line'
+import { ModelRow } from '../model-row'
 
 const START = new Date(2026, 9, 11, 16, 0, 0).getTime() / 1000
 
@@ -176,5 +181,87 @@ describe('ModelPerfLine with status data', () => {
     const { container } = render(<ModelPerfLine perf={undefined} />)
     expect(container.querySelector('[data-health-bar]')).toBeNull()
     expect(container.textContent).toContain('No performance data yet')
+  })
+})
+
+function sampleModel(overrides: Partial<PricingModel> = {}): PricingModel {
+  return {
+    id: 1,
+    model_name: 'gpt-4o',
+    quota_type: 0,
+    model_ratio: 1,
+    completion_ratio: 3,
+    enable_groups: ['default'],
+    group_ratio: { default: 1 },
+    ...overrides,
+  }
+}
+
+describe('Mobile model status bar visibility', () => {
+  it('keeps the status bar visible on mobile in ModelRow', () => {
+    const onOpen = vi.fn()
+    const { container } = render(
+      <ul>
+        <ModelRow
+          model={sampleModel()}
+          priceOptions={{
+            tokenUnit: 'M',
+            priceRate: 1,
+            usdExchangeRate: 1,
+            showRechargePrice: false,
+            selectedGroup: 'all',
+          }}
+          perf={{
+            success_rate: 99.5,
+            avg_latency_ms: 800,
+            avg_tps: 60,
+          }}
+          health={entry({
+            calls: series({ 23: 20 }),
+            call_ok: series({ 23: 20 }),
+            now: { source: 'calls', total: 20, ok: 20, at: START + 23 * 3600 },
+          })}
+          onOpen={onOpen}
+        />
+      </ul>
+    )
+
+    const bar = container.querySelector('[data-health-bar]')
+    expect(bar).toBeTruthy()
+    let ancestor: HTMLElement | null = bar as HTMLElement | null
+    while (ancestor && ancestor.tagName !== 'LI') {
+      expect(ancestor.className.split(/\s+/)).not.toContain('hidden')
+      ancestor = ancestor.parentElement
+    }
+  })
+
+  it('renders the health status bar inside ModelCard when perfFooter is supplied', async () => {
+    const user = userEvent.setup()
+    const onOpen = vi.fn()
+    const { container } = render(
+      <ModelCard
+        model={sampleModel()}
+        onClick={onOpen}
+        perfFooter={
+          <ModelPerfLine
+            perf={{
+              success_rate: 98.4,
+              avg_latency_ms: 900,
+              avg_tps: 45,
+            }}
+            health={entry({
+              checks: series({ 23: 5 }),
+              passed: series({ 23: 5 }),
+            })}
+          />
+        }
+      />
+    )
+
+    expect(container.querySelector('[data-health-bar]')).toBeTruthy()
+    expect(container.textContent).toContain('Success rate 98.4%')
+
+    await user.click(screen.getByRole('button', { name: 'Details' }))
+    expect(onOpen).toHaveBeenCalledWith('gpt-4o')
   })
 })

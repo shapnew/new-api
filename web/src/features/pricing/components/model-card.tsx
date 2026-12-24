@@ -54,6 +54,8 @@ export interface ModelCardProps {
   showRechargePrice?: boolean
   selectedGroup?: string
   perf?: ModelPerfBadgeData
+  /** Optional replacement for the default performance badge in the card footer. */
+  perfFooter?: ReactNode
 }
 
 export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
@@ -400,19 +402,34 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         )}
       </CardContent>
       <CardFooter className='mt-auto border-0 bg-transparent pt-0'>
-        <ModelPerfBadge
-          perf={props.perf}
-          className='border-border/60 border-t pt-2'
-        >
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={() => props.onClick(props.model.model_name || '')}
+        {props.perfFooter !== undefined ? (
+          <div className='border-border/60 flex w-full min-w-0 items-center justify-between gap-3 border-t pt-2'>
+            <div className='min-w-0 flex-1'>{props.perfFooter}</div>
+            <Button
+              variant='ghost'
+              size='sm'
+              className='shrink-0'
+              onClick={() => props.onClick(props.model.model_name || '')}
+            >
+              {t('Details')}
+              <ChevronRight aria-hidden className='size-3.5' />
+            </Button>
+          </div>
+        ) : (
+          <ModelPerfBadge
+            perf={props.perf}
+            className='border-border/60 border-t pt-2'
           >
-            {t('Details')}
-            <ChevronRight aria-hidden className='size-3.5' />
-          </Button>
-        </ModelPerfBadge>
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => props.onClick(props.model.model_name || '')}
+            >
+              {t('Details')}
+              <ChevronRight aria-hidden className='size-3.5' />
+            </Button>
+          </ModelPerfBadge>
+        )}
       </CardFooter>
     </Card>
   )

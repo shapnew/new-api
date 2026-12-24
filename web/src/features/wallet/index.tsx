@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { SectionPageLayout } from '@/components/layout'
 import {
@@ -29,12 +30,17 @@ import {
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { getSelf } from '@/lib/api'
+import { handleServerError } from '@/lib/handle-server-error'
+import { useAuthStore } from '@/stores/auth-store'
+
+import { claimGroupUpgrade } from './api'
 
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
+import { GroupUpgradeProgressCard } from './components/group-upgrade-progress-card'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
 import { WalletStatsCard } from './components/wallet-stats-card'
@@ -91,10 +97,16 @@ export function Wallet(props: WalletProps) {
   const [selectedCreemProduct, setSelectedCreemProduct] =
     useState<CreemProduct | null>(null)
   const [showSubscriptionPanel, setShowSubscriptionPanel] = useState(true)
+  const [claimingUpgrade, setClaimingUpgrade] = useState(false)
 
   const { status } = useStatus()
   const { currency } = useSystemConfig()
-  const { topupInfo, presetAmounts, loading: topupLoading } = useTopupInfo()
+  const {
+    topupInfo,
+    presetAmounts,
+    loading: topupLoading,
+    refetch: refetchTopupInfo,
+  } = useTopupInfo()
 
   // Calculate effective exchange rate - when display type is USD, use rate of 1
   const effectiveUsdExchangeRate = useMemo(() => {
@@ -129,7 +141,18 @@ export function Wallet(props: WalletProps) {
       setUserLoading(true)
       const response = await getSelf()
       if (response.success && response.data) {
-        setUser(response.data as UserWalletData)
+        const freshUser = response.data as UserWalletData
+        setUser(freshUser)
+        const auth = useAuthStore.getState().auth
+        if (auth.user && auth.user.id === freshUser.id) {
+          auth.setUser({
+            ...auth.user,
+            quota: freshUser.quota,
+            used_quota: freshUser.used_quota,
+            request_count: freshUser.request_count,
+            group: freshUser.group ?? auth.user.group,
+          })
+        }
       }
     } catch (error) {
       // eslint-disable-next-line no-console
@@ -142,6 +165,25 @@ export function Wallet(props: WalletProps) {
   useEffect(() => {
     fetchUser()
   }, [fetchUser])
+
+  const notifiedUpgradeGroupRef = useRef<string | null>(null)
+  useEffect(() => {
+    const progress = topupInfo?.group_upgrade_progress
+    if (
+      progress?.upgraded &&
+      progress.current_group &&
+      notifiedUpgradeGroupRef.current !== progress.current_group
+    ) {
+      notifiedUpgradeGroupRef.current = progress.current_group
+      void fetchUser()
+      toast.success(
+        t(
+          'Your account group has been automatically upgraded to {{group}}',
+          { group: progress.current_group }
+        )
+      )
+    }
+  }, [topupInfo?.group_upgrade_progress, fetchUser, t])
 
   useEffect(() => {
     if (props.initialShowHistory) {
@@ -250,9 +292,37 @@ export function Wallet(props: WalletProps) {
 
     if (success) {
       setConfirmDialogOpen(false)
-      await fetchUser()
+      await Promise.all([fetchUser(), refetchTopupInfo()])
     }
   }
+
+  // Handle self-service group upgrade button
+  const handleClaimUpgrade = useCallback(async () => {
+    if (claimingUpgrade) return
+    setClaimingUpgrade(true)
+    try {
+      const response = await claimGroupUpgrade()
+      if (!response.success || !response.data) {
+        handleServerError(response)
+        return
+      }
+      const nextProgress = response.data
+      if (nextProgress.upgraded) {
+        notifiedUpgradeGroupRef.current = nextProgress.current_group
+        toast.success(
+          t(
+            'Congratulations! Your account group has been upgraded to {{group}}',
+            { group: nextProgress.current_group }
+          )
+        )
+      }
+      await Promise.all([fetchUser(), refetchTopupInfo()])
+    } catch (error) {
+      handleServerError(error)
+    } finally {
+      setClaimingUpgrade(false)
+    }
+  }, [claimingUpgrade, fetchUser, refetchTopupInfo, t])
 
   // Handle redemption
   const handleRedeem = async () => {
@@ -261,7 +331,7 @@ export function Wallet(props: WalletProps) {
     const success = await redeemCode(redemptionCode)
     if (success) {
       setRedemptionCode('')
-      await fetchUser()
+      await Promise.all([fetchUser(), refetchTopupInfo()])
     }
   }
 
@@ -288,7 +358,7 @@ export function Wallet(props: WalletProps) {
     if (success) {
       setCreemDialogOpen(false)
       setSelectedCreemProduct(null)
-      await fetchUser()
+      await Promise.all([fetchUser(), refetchTopupInfo()])
     }
   }
 
@@ -332,6 +402,12 @@ export function Wallet(props: WalletProps) {
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
             <WalletStatsCard user={user} loading={userLoading} />
+
+            <GroupUpgradeProgressCard
+              progress={topupInfo?.group_upgrade_progress}
+              onClaimUpgrade={handleClaimUpgrade}
+              claimingUpgrade={claimingUpgrade}
+            />
 
             <div
               className={

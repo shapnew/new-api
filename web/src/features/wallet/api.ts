@@ -24,6 +24,7 @@ import type {
   AmountRequest,
   AffiliateTransferRequest,
   ApiResponse,
+  GroupUpgradeProgress,
   TopupInfoResponse,
   RedemptionResponse,
   AmountResponse,
@@ -59,6 +60,16 @@ export function isApiSuccess(response: ApiResponse): boolean {
  */
 export async function getTopupInfo(): Promise<TopupInfoResponse> {
   const res = await api.get('/api/user/topup/info')
+  return res.data
+}
+
+/**
+ * Self-claim an unlocked group upgrade
+ */
+export async function claimGroupUpgrade(): Promise<
+  ApiResponse<GroupUpgradeProgress>
+> {
+  const res = await api.post('/api/user/group-upgrade/claim')
   return res.data
 }
 

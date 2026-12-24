@@ -215,5 +215,6 @@ func XunhuNotify(c *gin.Context) {
 
 	logger.LogInfo(c.Request.Context(), fmt.Sprintf("虎皮椒充值成功 trade_no=%s user_id=%d client_ip=%s quota_to_add=%d money=%.2f", tradeNo, topUp.UserId, c.ClientIP(), quotaToAdd, topUp.Money))
 	model.RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", topUp.Money)}), c.ClientIP(), topUp.PaymentMethod, "xunhu")
+	model.TryAutoUpgradeUserGroupBestEffort(topUp.UserId, "xunhu topup")
 	c.String(http.StatusOK, "success")
 }

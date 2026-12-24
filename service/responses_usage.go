@@ -46,13 +46,13 @@ func ObserveResponsesFinalResponse(info *relaycommon.RelayInfo, resp *dto.OpenAI
 				part := &item.Content[j]
 				switch part.Type {
 				case "output_text", "text":
-					if strings.TrimSpace(part.Text) != "" {
+					if relaycommon.HasVisibleText(part.Text) {
 						info.MarkVisibleOutput()
 					}
 				case "refusal":
 					info.MarkSafetyBlocked("openai_responses_refusal")
 				default:
-					if strings.TrimSpace(part.Text) != "" {
+					if relaycommon.HasVisibleText(part.Text) {
 						info.MarkVisibleOutput()
 					}
 				}
@@ -72,6 +72,43 @@ func ObserveResponsesFinalResponse(info *relaycommon.RelayInfo, resp *dto.OpenAI
 	}
 }
 
+// ObserveResponsesStreamEvent records content-free output/safety flags for a
+// single OpenAI Responses SSE event.
+func ObserveResponsesStreamEvent(info *relaycommon.RelayInfo, event *dto.ResponsesStreamResponse) {
+	if info == nil || event == nil {
+		return
+	}
+	switch event.Type {
+	case "response.completed", "response.done", "response.failed", "response.incomplete", "response.cancelled", "response.canceled":
+		if event.Response != nil {
+			ObserveResponsesFinalResponse(info, event.Response)
+		}
+	case "response.output_text.delta", "response.function_call_arguments.delta":
+		if relaycommon.HasVisibleText(event.Delta) {
+			info.MarkVisibleOutput()
+		}
+	case "response.reasoning_summary_text.delta", "response.reasoning_text.delta":
+		if relaycommon.HasVisibleText(event.Delta) {
+			info.MarkReasoningOutput()
+		}
+	case "response.refusal.delta":
+		if relaycommon.HasVisibleText(event.Delta) {
+			info.MarkSafetyBlocked("openai_responses_refusal")
+		}
+	case dto.ResponsesOutputTypeItemDone:
+		if event.Item == nil {
+			return
+		}
+		switch event.Item.Type {
+		case "reasoning":
+			info.MarkReasoningOutput()
+		case dto.BuildInCallWebSearchCall, dto.BuildInCallFileSearchCall, dto.BuildInCallFunctionCall,
+			dto.ResponsesOutputTypeImageGenerationCall:
+			info.MarkVisibleOutput()
+		}
+	}
+}
+
 // Observe feeds one decoded stream event. raw is the same event's wire bytes;
 // the vendor tool-usage reader runs on it once, at the terminal event.
 func (a *ResponsesUsageAccumulator) Observe(event *dto.ResponsesStreamResponse, raw []byte) {
@@ -83,10 +120,10 @@ func (a *ResponsesUsageAccumulator) Observe(event *dto.ResponsesStreamResponse, 
 	}
 	a.started = true
 	ObserveResponsesOutcome(a.info, event)
+	ObserveResponsesStreamEvent(a.info, event)
 	switch event.Type {
 	case "response.completed", "response.done", "response.failed", "response.incomplete", "response.cancelled", "response.canceled":
 		if event.Response != nil {
-			ObserveResponsesFinalResponse(a.info, event.Response)
 			ApplyResponsesUsage(a.usage, event.Response.Usage)
 			if a.outputText.Len() == 0 {
 				// Some upstreams carry the output only on the terminal event.
@@ -109,33 +146,18 @@ func (a *ResponsesUsageAccumulator) Observe(event *dto.ResponsesStreamResponse, 
 		}
 		a.imageCounter.Commit(a.info)
 		a.imageCommitted = true
-	case "response.output_text.delta", "response.function_call_arguments.delta":
-		if strings.TrimSpace(event.Delta) != "" {
-			a.info.MarkVisibleOutput()
-		}
-		a.outputText.WriteString(event.Delta)
-	case "response.reasoning_summary_text.delta", "response.reasoning_text.delta":
-		if strings.TrimSpace(event.Delta) != "" {
-			a.info.MarkReasoningOutput()
-		}
-		a.outputText.WriteString(event.Delta)
-	case "response.refusal.delta":
-		if strings.TrimSpace(event.Delta) != "" {
-			a.info.MarkSafetyBlocked("openai_responses_refusal")
-		}
+	case "response.output_text.delta", "response.function_call_arguments.delta",
+		"response.reasoning_summary_text.delta", "response.reasoning_text.delta",
+		"response.refusal.delta":
 		a.outputText.WriteString(event.Delta)
 	case dto.ResponsesOutputTypeItemDone:
 		if event.Item == nil {
 			return
 		}
 		switch event.Item.Type {
-		case "reasoning":
-			a.info.MarkReasoningOutput()
 		case dto.BuildInCallWebSearchCall, dto.BuildInCallFileSearchCall, dto.BuildInCallFunctionCall:
-			a.info.MarkVisibleOutput()
 			a.info.CountBillableToolCall(event.Item.Type, event.Item.Name)
 		case dto.ResponsesOutputTypeImageGenerationCall:
-			a.info.MarkVisibleOutput()
 			if !a.imageCommitted {
 				a.imageCounter.Observe(event.Item, event.OutputIndex)
 			}

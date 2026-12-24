@@ -167,6 +167,40 @@ export interface TopupInfo {
   payment_compliance_confirmed?: boolean
   /** Current compliance terms version */
   payment_compliance_terms_version?: string
+  /** Automatic group upgrade progress for the current user */
+  group_upgrade_progress?: GroupUpgradeProgress
+}
+
+/**
+ * Single tier rule in automatic group upgrade
+ */
+export interface GroupUpgradeTier {
+  group: string
+  threshold_usd: number
+  threshold_quota: number
+}
+
+/**
+ * User's automatic group upgrade status and progress
+ */
+export interface GroupUpgradeProgress {
+  enabled: boolean
+  include_redemption: boolean
+  upgrade_mode: 'manual' | 'auto'
+  current_group: string
+  cumulative_quota: number
+  eligible: boolean
+  protected: boolean
+  can_upgrade: boolean
+  upgrade_target_group?: string
+  reached_max_tier: boolean
+  upgraded: boolean
+  next_group?: string
+  next_threshold_usd?: number
+  next_threshold_quota?: number
+  remaining_quota: number
+  progress_percent: number
+  tiers: GroupUpgradeTier[]
 }
 
 /**

@@ -282,6 +282,7 @@ func awsStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, a *Adaptor) (
 		ResponseText: strings.Builder{},
 		Usage:        &dto.Usage{},
 	}
+	info.ResetResponseObservation()
 
 	events := stream.Events()
 streamLoop:
@@ -352,6 +353,10 @@ func handleNovaRequest(c *gin.Context, info *relaycommon.RelayInfo, a *Adaptor) 
 	}
 
 	// 构造OpenAI格式响应
+	info.ResetResponseObservation()
+	if len(novaResp.Output.Message.Content) > 0 && relaycommon.HasVisibleText(novaResp.Output.Message.Content[0].Text) {
+		info.MarkVisibleOutput()
+	}
 	response := dto.OpenAITextResponse{
 		Id:      helper.GetResponseID(c),
 		Object:  "chat.completion",

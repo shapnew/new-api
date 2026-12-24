@@ -1,6 +1,22 @@
 package common
 
-import "strings"
+import (
+	"strings"
+	"unicode"
+)
+
+// HasVisibleText reports whether s contains at least one rune that is neither
+// Unicode whitespace nor an invisible format/control character (such as
+// zero-width spaces, joiners, or BOMs).
+func HasVisibleText(s string) bool {
+	for _, r := range s {
+		if unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) || unicode.IsControl(r) {
+			continue
+		}
+		return true
+	}
+	return false
+}
 
 // ResponseObservation captures lightweight, content-free response outcome flags
 // during upstream relay handling so consume logs can accurately distinguish

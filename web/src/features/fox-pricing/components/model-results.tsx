@@ -37,6 +37,7 @@ import type { PricingModel } from '@/features/pricing/types'
 import { useModelHealthMap } from '../hooks/use-model-health-map'
 import { usePerfMap } from '../hooks/use-perf-map'
 import { MODEL_LIST_GRID } from '../lib/row-layout'
+import { ModelPerfLine } from './model-perf-line'
 import { ModelRow } from './model-row'
 
 const NO_COLUMNS: ColumnDef<PricingModel, unknown>[] = []
@@ -119,19 +120,24 @@ export function ModelResults(props: ModelResultsProps) {
     <>
       {props.viewMode === VIEW_MODES.CARD ? (
         <div className='grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3'>
-          {paged.map((model) => (
-            <ModelCard
-              key={model.id ?? model.model_name}
-              model={model}
-              tokenUnit={props.priceOptions.tokenUnit}
-              priceRate={props.priceOptions.priceRate}
-              usdExchangeRate={props.priceOptions.usdExchangeRate}
-              showRechargePrice={props.priceOptions.showRechargePrice}
-              selectedGroup={props.priceOptions.selectedGroup}
-              perf={perfMap.get(model.model_name || '')}
-              onClick={props.onOpen}
-            />
-          ))}
+          {paged.map((model) => {
+            const perf = perfMap.get(model.model_name || '')
+            const health = healthMap.get(model.model_name || '')
+            return (
+              <ModelCard
+                key={model.id ?? model.model_name}
+                model={model}
+                tokenUnit={props.priceOptions.tokenUnit}
+                priceRate={props.priceOptions.priceRate}
+                usdExchangeRate={props.priceOptions.usdExchangeRate}
+                showRechargePrice={props.priceOptions.showRechargePrice}
+                selectedGroup={props.priceOptions.selectedGroup}
+                perf={perf}
+                perfFooter={<ModelPerfLine perf={perf} health={health} />}
+                onClick={props.onOpen}
+              />
+            )
+          })}
         </div>
       ) : (
         <div className='bg-card overflow-hidden rounded-[20px] border shadow-[0_1px_2px_rgb(0_0_0/0.04)]'>

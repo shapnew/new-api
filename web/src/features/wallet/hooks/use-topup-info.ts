@@ -30,6 +30,8 @@ import type {
   TopupInfo,
   PresetAmount,
   CreemProduct,
+  GroupUpgradeProgress,
+  GroupUpgradeTier,
   PaymentMethod,
   WaffoPayMethod,
 } from '../types'
@@ -165,6 +167,66 @@ function parseDiscountMap(data: unknown): Record<number, number> {
   )
 }
 
+function parseGroupUpgradeProgress(
+  data: unknown
+): GroupUpgradeProgress | undefined {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return undefined
+  }
+  const raw = data as Record<string, unknown>
+  if (!raw.enabled) {
+    return undefined
+  }
+  const tiers: GroupUpgradeTier[] = parseJsonArray(raw.tiers)
+    .filter(
+      (item): item is Record<string, unknown> =>
+        !!item && typeof item === 'object'
+    )
+    .map((item) => ({
+      group: typeof item.group === 'string' ? item.group : '',
+      threshold_usd: Number(item.threshold_usd) || 0,
+      threshold_quota: Number(item.threshold_quota) || 0,
+    }))
+    .filter((item) => item.group !== '' && item.threshold_quota > 0)
+
+  if (tiers.length === 0) {
+    return undefined
+  }
+
+  return {
+    enabled: true,
+    include_redemption: Boolean(raw.include_redemption),
+    upgrade_mode: raw.upgrade_mode === 'auto' ? 'auto' : 'manual',
+    current_group:
+      typeof raw.current_group === 'string' && raw.current_group.trim() !== ''
+        ? raw.current_group
+        : 'default',
+    cumulative_quota: Math.max(0, Number(raw.cumulative_quota) || 0),
+    eligible: Boolean(raw.eligible),
+    protected: Boolean(raw.protected),
+    can_upgrade: Boolean(raw.can_upgrade),
+    upgrade_target_group:
+      typeof raw.upgrade_target_group === 'string' &&
+      raw.upgrade_target_group.trim() !== ''
+        ? raw.upgrade_target_group
+        : undefined,
+    reached_max_tier: Boolean(raw.reached_max_tier),
+    upgraded: Boolean(raw.upgraded),
+    next_group:
+      typeof raw.next_group === 'string' && raw.next_group.trim() !== ''
+        ? raw.next_group
+        : undefined,
+    next_threshold_usd: Number(raw.next_threshold_usd) || undefined,
+    next_threshold_quota: Number(raw.next_threshold_quota) || undefined,
+    remaining_quota: Math.max(0, Number(raw.remaining_quota) || 0),
+    progress_percent: Math.min(
+      100,
+      Math.max(0, Number(raw.progress_percent) || 0)
+    ),
+    tiers,
+  }
+}
+
 export function useTopupInfo() {
   const [topupInfo, setTopupInfo] = useState<TopupInfo | null>(null)
   const [presetAmounts, setPresetAmounts] = useState<PresetAmount[]>([])
@@ -192,6 +254,9 @@ export function useTopupInfo() {
         creem_products: parseCreemProducts(response.data.creem_products),
         waffo_pay_methods: parseWaffoPayMethods(
           response.data.waffo_pay_methods
+        ),
+        group_upgrade_progress: parseGroupUpgradeProgress(
+          response.data.group_upgrade_progress
         ),
       }
 

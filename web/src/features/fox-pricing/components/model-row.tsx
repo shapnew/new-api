@@ -158,7 +158,7 @@ export const ModelRow = memo(function ModelRow(props: ModelRowProps) {
         <ModelPrice model={model} options={props.priceOptions} />
       </div>
 
-      <div className='hidden md:block'>
+      <div className='col-span-2 min-w-0 pl-[30px] md:col-span-1 md:pl-0'>
         <ModelPerfLine perf={props.perf} health={props.health} />
       </div>
 

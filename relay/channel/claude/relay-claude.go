@@ -89,6 +89,50 @@ func FormatClaudeResponseInfo(claudeResponse *dto.ClaudeResponse, oaiResponse *d
 	return relayconvert.FormatClaudeResponseInfo(claudeResponse, oaiResponse, claudeInfo)
 }
 
+func ObserveClaudeStreamEvent(c *gin.Context, info *relaycommon.RelayInfo, claudeResponse *dto.ClaudeResponse) {
+	if info == nil || claudeResponse == nil {
+		return
+	}
+	if claudeResponse.StopReason != "" {
+		maybeMarkClaudeRefusal(c, info, claudeResponse.StopReason)
+	}
+	if claudeResponse.Delta != nil && claudeResponse.Delta.StopReason != nil {
+		maybeMarkClaudeRefusal(c, info, *claudeResponse.Delta.StopReason)
+	}
+	switch claudeResponse.Type {
+	case "content_block_start":
+		if claudeResponse.ContentBlock != nil {
+			switch claudeResponse.ContentBlock.Type {
+			case "thinking", "redacted_thinking":
+				info.MarkReasoningOutput()
+			case "tool_use", "server_tool_use", "web_search_tool_result", "image":
+				info.MarkVisibleOutput()
+			case "text":
+				if claudeResponse.ContentBlock.Text != nil && relaycommon.HasVisibleText(*claudeResponse.ContentBlock.Text) {
+					info.MarkVisibleOutput()
+				}
+			}
+		}
+	case "content_block_delta":
+		if claudeResponse.Delta != nil {
+			switch claudeResponse.Delta.Type {
+			case "thinking_delta":
+				if claudeResponse.Delta.Thinking != nil && relaycommon.HasVisibleText(*claudeResponse.Delta.Thinking) {
+					info.MarkReasoningOutput()
+				}
+			case "text_delta":
+				if claudeResponse.Delta.Text != nil && relaycommon.HasVisibleText(*claudeResponse.Delta.Text) {
+					info.MarkVisibleOutput()
+				}
+			case "input_json_delta":
+				if claudeResponse.Delta.PartialJson != nil && relaycommon.HasVisibleText(*claudeResponse.Delta.PartialJson) {
+					info.MarkVisibleOutput()
+				}
+			}
+		}
+	}
+}
+
 func HandleStreamResponseData(c *gin.Context, info *relaycommon.RelayInfo, claudeInfo *ClaudeResponseInfo, data string) *types.NewAPIError {
 	var claudeResponse dto.ClaudeResponse
 	err := common.UnmarshalJsonStr(data, &claudeResponse)
@@ -102,47 +146,10 @@ func HandleStreamResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 	if claudeResponse.Type == "message_start" && claudeResponse.Message != nil {
 		info.ObserveResponseModel(claudeResponse.Message.Model)
 	}
-	if claudeResponse.StopReason != "" {
-		maybeMarkClaudeRefusal(c, info, claudeResponse.StopReason)
-	}
-	if claudeResponse.Delta != nil && claudeResponse.Delta.StopReason != nil {
-		maybeMarkClaudeRefusal(c, info, *claudeResponse.Delta.StopReason)
-	}
 	if claudeResponse.Type == "message_stop" {
 		info.StreamStatus.MarkCompleted()
 	}
-	switch claudeResponse.Type {
-	case "content_block_start":
-		if claudeResponse.ContentBlock != nil {
-			switch claudeResponse.ContentBlock.Type {
-			case "thinking", "redacted_thinking":
-				info.MarkReasoningOutput()
-			case "tool_use", "server_tool_use", "web_search_tool_result", "image":
-				info.MarkVisibleOutput()
-			case "text":
-				if claudeResponse.ContentBlock.Text != nil && strings.TrimSpace(*claudeResponse.ContentBlock.Text) != "" {
-					info.MarkVisibleOutput()
-				}
-			}
-		}
-	case "content_block_delta":
-		if claudeResponse.Delta != nil {
-			switch claudeResponse.Delta.Type {
-			case "thinking_delta":
-				if claudeResponse.Delta.Thinking != nil && strings.TrimSpace(*claudeResponse.Delta.Thinking) != "" {
-					info.MarkReasoningOutput()
-				}
-			case "text_delta":
-				if claudeResponse.Delta.Text != nil && strings.TrimSpace(*claudeResponse.Delta.Text) != "" {
-					info.MarkVisibleOutput()
-				}
-			case "input_json_delta":
-				if claudeResponse.Delta.PartialJson != nil && strings.TrimSpace(*claudeResponse.Delta.PartialJson) != "" {
-					info.MarkVisibleOutput()
-				}
-			}
-		}
-	}
+	ObserveClaudeStreamEvent(c, info, &claudeResponse)
 	if info.RelayFormat == types.RelayFormatClaude {
 		FormatClaudeResponseInfo(&claudeResponse, nil, claudeInfo)
 
@@ -409,7 +416,7 @@ func HandleClaudeResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 		case "thinking", "redacted_thinking":
 			info.MarkReasoningOutput()
 		case "text":
-			if block.Text != nil && strings.TrimSpace(*block.Text) != "" {
+			if block.Text != nil && relaycommon.HasVisibleText(*block.Text) {
 				info.MarkVisibleOutput()
 			}
 		default:

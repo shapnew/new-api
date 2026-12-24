@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -9,7 +10,12 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/relay/channel/claude"
+	"github.com/QuantumNous/new-api/relay/channel/openai"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
@@ -338,4 +344,160 @@ func TestRefundClaimEndToEndGuardsAndIdempotency(t *testing.T) {
 
 	require.NoError(t, model.DB.First(&reloaded, user1.Id).Error)
 	assert.Equal(t, 15000, reloaded.Quota)
+}
+
+func TestHasVisibleTextAndEmptyReplyStreams(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	origTimeout := constant.StreamingTimeout
+	constant.StreamingTimeout = 30
+	t.Cleanup(func() {
+		constant.StreamingTimeout = origTimeout
+	})
+
+	assert.False(t, relaycommon.HasVisibleText(""))
+	assert.False(t, relaycommon.HasVisibleText(" "))
+	assert.False(t, relaycommon.HasVisibleText(" \t\r\n\u00a0\u3000"))
+	assert.False(t, relaycommon.HasVisibleText("\u200b\u200c\u200d\u2060\ufeff"))
+	assert.True(t, relaycommon.HasVisibleText("ok"))
+	assert.True(t, relaycommon.HasVisibleText("好"))
+
+	now := time.Now().Unix()
+	cfg := &operation_setting.RefundClaimSetting{
+		Enabled:            true,
+		DailyLimit:         3,
+		LookbackDays:       3,
+		AllowEmptyReply:    true,
+		AllowSafetyBlocked: true,
+		AllowTruncated:     true,
+	}
+
+	newSSE := func(body string) *http.Response {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+			Body:       io.NopCloser(strings.NewReader(body)),
+		}
+	}
+
+	newTestInfo := func(format types.RelayFormat) *relaycommon.RelayInfo {
+		return &relaycommon.RelayInfo{
+			RelayFormat:       format,
+			OriginModelName:   "claude-sonnet-4-6",
+			IsStream:          true,
+			StartTime:         time.Now(),
+			FirstResponseTime: time.Now(),
+			ChannelMeta: &relaycommon.ChannelMeta{
+				UpstreamModelName: "claude-sonnet-4-6",
+			},
+			StreamStatus: relaycommon.NewStreamStatus(),
+		}
+	}
+
+	t.Run("claude stream with single space and output_tokens=1 is empty_reply", func(t *testing.T) {
+		body := strings.Join([]string{
+			`data: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-4-6","content":[],"usage":{"input_tokens":4,"cache_creation_input_tokens":4181,"cache_read_input_tokens":14821,"output_tokens":0}}}`,
+			`data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`,
+			`data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" "}}`,
+			`data: {"type":"content_block_stop","index":0}`,
+			`data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":1}}`,
+			`data: {"type":"message_stop"}`,
+			"",
+		}, "\n\n")
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+		info := newTestInfo(types.RelayFormatOpenAI)
+
+		_, apiErr := claude.ClaudeStreamHandler(c, newSSE(body), info)
+		require.Nil(t, apiErr)
+
+		other := service.GenerateClaudeOtherInfo(c, info, 1, 1, 1, 14821, 0.1, 4181, 1.25, 0, 0, 4181, 2, 0, 1)
+		got := service.DetectRefundAnomaly(&model.Log{
+			Type: model.LogTypeConsume, Quota: 11824, RequestId: "req-claude-space",
+			PromptTokens: 19006, CompletionTokens: 1, IsStream: true, CreatedAt: now - 10,
+			Other: other.JSONString(),
+		}, cfg, now)
+		assert.True(t, got.Eligible)
+		assert.Equal(t, service.RefundAnomalyEmptyReply, got.AnomalyType)
+	})
+
+	t.Run("openai stream matching 3 samples with single space and completion_tokens=1 is empty_reply", func(t *testing.T) {
+		body := strings.Join([]string{
+			`data: {"id":"msg_01tKo4pPPkSOqYtLKQrR4MzYrT","object":"chat.completion.chunk","created":1797836753,"model":"claude-sonnet-4-6","system_fingerprint":null,"choices":[{"delta":{"content":"","role":"assistant"},"logprobs":null,"finish_reason":null,"index":0}],"usage":null}`,
+			`data: {"id":"msg_01tKo4pPPkSOqYtLKQrR4MzYrT","object":"chat.completion.chunk","created":1797836753,"model":"claude-sonnet-4-6","system_fingerprint":null,"choices":[{"delta":{"content":""},"logprobs":null,"finish_reason":null,"index":0}],"usage":null}`,
+			`data: {"id":"msg_01tKo4pPPkSOqYtLKQrR4MzYrT","object":"chat.completion.chunk","created":1797836753,"model":"claude-sonnet-4-6","system_fingerprint":null,"choices":[{"delta":{"content":" "},"logprobs":null,"finish_reason":null,"index":0}],"usage":null}`,
+			`data: {"id":"msg_01tKo4pPPkSOqYtLKQrR4MzYrT","object":"chat.completion.chunk","created":1797836753,"model":"claude-sonnet-4-6","system_fingerprint":null,"choices":[{"delta":{},"logprobs":null,"finish_reason":"stop","index":0}],"usage":null}`,
+			`data: {"id":"msg_01tKo4pPPkSOqYtLKQrR4MzYrT","object":"chat.completion.chunk","created":1797836753,"model":"claude-sonnet-4-6","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":19006,"completion_tokens":1,"total_tokens":19007}}`,
+			`data: [DONE]`,
+			"",
+		}, "\n\n")
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+		info := newTestInfo(types.RelayFormatOpenAI)
+
+		_, apiErr := openai.OaiStreamHandler(c, info, newSSE(body))
+		require.Nil(t, apiErr)
+
+		other := service.GenerateTextOtherInfo(c, info, 1, 1, 1, 0, 0, 0, 1)
+		got := service.DetectRefundAnomaly(&model.Log{
+			Type: model.LogTypeConsume, Quota: 11824, RequestId: "req-oai-space",
+			PromptTokens: 19006, CompletionTokens: 1, IsStream: true, CreatedAt: now - 10,
+			Other: other.JSONString(),
+		}, cfg, now)
+		assert.True(t, got.Eligible)
+		assert.Equal(t, service.RefundAnomalyEmptyReply, got.AnomalyType)
+	})
+
+	t.Run("claude responses stream with zero-width text only is empty_reply", func(t *testing.T) {
+		body := strings.Join([]string{
+			`data: {"type":"message_start","message":{"id":"msg_r","type":"message","role":"assistant","model":"claude-sonnet-4-6","content":[],"usage":{"input_tokens":10,"output_tokens":0}}}`,
+			`data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`,
+			`data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\u200b"}}`,
+			`data: {"type":"content_block_stop","index":0}`,
+			`data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":1}}`,
+			`data: {"type":"message_stop"}`,
+			"",
+		}, "\n\n")
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
+		info := newTestInfo(types.RelayFormatOpenAIResponses)
+
+		_, apiErr := claude.ClaudeResponsesStreamHandler(c, newSSE(body), info)
+		require.Nil(t, apiErr)
+
+		other := service.GenerateClaudeOtherInfo(c, info, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)
+		got := service.DetectRefundAnomaly(&model.Log{
+			Type: model.LogTypeConsume, Quota: 500, RequestId: "req-claude-resp-zwsp",
+			PromptTokens: 10, CompletionTokens: 1, IsStream: true, CreatedAt: now - 10,
+			Other: other.JSONString(),
+		}, cfg, now)
+		assert.True(t, got.Eligible)
+		assert.Equal(t, service.RefundAnomalyEmptyReply, got.AnomalyType)
+	})
+
+	t.Run("non-empty one-token reply is not empty_reply", func(t *testing.T) {
+		body := strings.Join([]string{
+			`data: {"id":"msg_ok","object":"chat.completion.chunk","created":1797836753,"model":"claude-sonnet-4-6","choices":[{"delta":{"content":"好","role":"assistant"},"finish_reason":"stop","index":0}]}`,
+			`data: {"id":"msg_ok","object":"chat.completion.chunk","created":1797836753,"model":"claude-sonnet-4-6","choices":[],"usage":{"prompt_tokens":10,"completion_tokens":1,"total_tokens":11}}`,
+			`data: [DONE]`,
+			"",
+		}, "\n\n")
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+		info := newTestInfo(types.RelayFormatOpenAI)
+
+		_, apiErr := openai.OaiStreamHandler(c, info, newSSE(body))
+		require.Nil(t, apiErr)
+
+		other := service.GenerateTextOtherInfo(c, info, 1, 1, 1, 0, 0, 0, 1)
+		got := service.DetectRefundAnomaly(&model.Log{
+			Type: model.LogTypeConsume, Quota: 500, RequestId: "req-oai-ok",
+			PromptTokens: 10, CompletionTokens: 1, IsStream: true, CreatedAt: now - 10,
+			Other: other.JSONString(),
+		}, cfg, now)
+		assert.False(t, got.Eligible)
+	})
 }

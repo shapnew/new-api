@@ -208,10 +208,10 @@ func observeStreamChoices(info *relaycommon.RelayInfo, data string, seen map[str
 		return
 	}
 	for _, choice := range streamResponse.Choices {
-		if strings.TrimSpace(choice.Delta.GetContentString()) != "" || len(choice.Delta.ToolCalls) > 0 {
+		if relaycommon.HasVisibleText(choice.Delta.GetContentString()) || len(choice.Delta.ToolCalls) > 0 {
 			info.MarkVisibleOutput()
 		}
-		if strings.TrimSpace(choice.Delta.GetReasoningContent()) != "" {
+		if relaycommon.HasVisibleText(choice.Delta.GetReasoningContent()) {
 			info.MarkReasoningOutput()
 		}
 		if choice.FinishReason != nil && *choice.FinishReason != "" {
@@ -300,16 +300,16 @@ func OpenaiHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Respo
 		hasMediaPart := false
 		if !choice.Message.IsStringContent() {
 			for _, part := range choice.Message.ParseContent() {
-				if part.Type != dto.ContentTypeText || strings.TrimSpace(part.Text) != "" {
+				if part.Type != dto.ContentTypeText || relaycommon.HasVisibleText(part.Text) {
 					hasMediaPart = true
 					break
 				}
 			}
 		}
-		if strings.TrimSpace(choice.Message.StringContent()) != "" || hasMediaPart || len(choice.Message.ParseToolCalls()) > 0 {
+		if relaycommon.HasVisibleText(choice.Message.StringContent()) || hasMediaPart || len(choice.Message.ParseToolCalls()) > 0 {
 			info.MarkVisibleOutput()
 		}
-		if strings.TrimSpace(choice.Message.GetReasoningContent()) != "" {
+		if relaycommon.HasVisibleText(choice.Message.GetReasoningContent()) {
 			info.MarkReasoningOutput()
 		}
 		if choice.FinishReason != "" {
