@@ -342,8 +342,8 @@ func BuildURL(base string, endpoint string) string {
 	return u.ResolveReference(ref).String()
 }
 
-// IsUniqueConstraintError checks if the error is a unique constraint violation
-// Works with SQLite, MySQL, and PostgreSQL
+// IsUniqueConstraintError checks if the error (or any wrapped cause) is a
+// unique constraint violation across SQLite, MySQL, and PostgreSQL.
 func IsUniqueConstraintError(err error) bool {
 	if err == nil {
 		return false
@@ -351,8 +351,27 @@ func IsUniqueConstraintError(err error) bool {
 	errStr := strings.ToLower(err.Error())
 	// SQLite: "UNIQUE constraint failed"
 	// MySQL: "Duplicate entry" or "Error 1062"
-	// PostgreSQL: "duplicate key value violates unique constraint"
-	return strings.Contains(errStr, "unique constraint") ||
+	// PostgreSQL: "duplicate key value violates unique constraint" or "SQLSTATE 23505"
+	// GORM: "duplicated key not allowed"
+	if strings.Contains(errStr, "unique constraint") ||
 		strings.Contains(errStr, "duplicate entry") ||
-		strings.Contains(errStr, "duplicate key")
+		strings.Contains(errStr, "duplicate key") ||
+		strings.Contains(errStr, "duplicated key") ||
+		strings.Contains(errStr, "error 1062") ||
+		strings.Contains(errStr, "sqlstate 23505") {
+		return true
+	}
+	if unwrapped, ok := err.(interface{ Unwrap() error }); ok {
+		if IsUniqueConstraintError(unwrapped.Unwrap()) {
+			return true
+		}
+	}
+	if unwrapped, ok := err.(interface{ Unwrap() []error }); ok {
+		for _, cause := range unwrapped.Unwrap() {
+			if IsUniqueConstraintError(cause) {
+				return true
+			}
+		}
+	}
+	return false
 }

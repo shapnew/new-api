@@ -308,3 +308,95 @@ func TestStopSystemTaskRunnerJoinsSettlementAndPreventsNewClaims(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, model.SystemTaskStatusPending, pending.Status)
 }
+
+type stubOnDemandHandler struct {
+	taskType string
+	onRun    func(ctx context.Context, task *model.SystemTask, runnerID string)
+}
+
+func (h *stubOnDemandHandler) Type() string { return h.taskType }
+
+func (h *stubOnDemandHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	if h.onRun != nil {
+		h.onRun(ctx, task, runnerID)
+	}
+}
+
+func TestQueuedCommissionTasksDrainConcurrentlyWithoutDrops(t *testing.T) {
+	truncate(t)
+	oldMaster := common.IsMasterNode
+	oldCommissionEnabled := common.CommissionEnabled
+	oldOnConsumeLog := model.OnConsumeLogRecorded
+	common.IsMasterNode = true
+	common.CommissionEnabled = true
+
+	var (
+		processedMu sync.Mutex
+		processed   = map[int64]int{}
+	)
+	onDemandHandler := &stubOnDemandHandler{
+		taskType: model.SystemTaskTypeCommissionProcess,
+		onRun: func(_ context.Context, task *model.SystemTask, runnerID string) {
+			var req CommissionRequest
+			err := task.DecodePayload(&req)
+			if err == nil {
+				processedMu.Lock()
+				processed[req.LogID]++
+				processedMu.Unlock()
+			}
+			_ = model.FinishSystemTask(task.TaskID, runnerID, model.SystemTaskStatusSucceeded, nil, "")
+		},
+	}
+	zeroIntervalScheduled := &stubScheduledHandler{
+		taskType: "test_zero_interval",
+		enabled:  true,
+		interval: 0,
+	}
+	withSystemTaskRegistry(t, onDemandHandler, zeroIntervalScheduled)
+
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		require.NoError(t, StopSystemTaskRunner(ctx))
+		systemTaskRunner.mu.Lock()
+		systemTaskRunner.cancel, systemTaskRunner.done, systemTaskRunner.stopped = nil, nil, false
+		systemTaskRunner.mu.Unlock()
+		common.IsMasterNode = oldMaster
+		common.CommissionEnabled = oldCommissionEnabled
+		model.OnConsumeLogRecorded = oldOnConsumeLog
+	})
+
+	// Neither an on-demand handler nor a zero-interval scheduled handler should
+	// have spurious tasks created by the periodic scheduler.
+	runSystemTaskScheduler()
+	assert.Equal(t, int64(0), countSystemTasks(t, model.SystemTaskTypeCommissionProcess))
+	assert.Equal(t, int64(0), countSystemTasks(t, zeroIntervalScheduled.taskType))
+
+	InitCommission()
+	require.NotNil(t, model.OnConsumeLogRecorded)
+
+	const totalTasks = 10
+	var wg sync.WaitGroup
+	for i := range totalTasks {
+		logID := int64(i + 1)
+		wg.Go(func() {
+			model.OnConsumeLogRecorded(logID, 42, "gpt-4o", 500)
+		})
+	}
+	wg.Wait()
+
+	require.Equal(t, int64(totalTasks), countSystemTasks(t, model.SystemTaskTypeCommissionProcess))
+
+	StartSystemTaskRunner()
+	require.Eventually(t, func() bool {
+		processedMu.Lock()
+		defer processedMu.Unlock()
+		return len(processed) == totalTasks
+	}, 3*time.Second, 20*time.Millisecond, "all queued commission tasks must drain immediately without waiting for idle ticks")
+
+	processedMu.Lock()
+	defer processedMu.Unlock()
+	for i := range totalTasks {
+		assert.Equal(t, 1, processed[int64(i+1)], "log_id=%d must be processed exactly once", i+1)
+	}
+}

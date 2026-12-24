@@ -539,3 +539,98 @@ func runUpdateSystemTaskStateIdenticalPayloadKeepsLock(t *testing.T, taskType st
 	require.NotNil(t, finished)
 	assert.Equal(t, SystemTaskStatusSucceeded, finished.Status)
 }
+
+func TestQueuedSystemTaskConcurrencyDatabaseMatrix(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			var dialector gorm.Dialector
+			switch dialect {
+			case "sqlite":
+				dialector = sqlite.Open(":memory:")
+			case "mysql":
+				dsn := os.Getenv("TEST_MYSQL_DSN")
+				if dsn == "" {
+					t.Skip("TEST_MYSQL_DSN is not configured")
+				}
+				dialector = mysql.Open(dsn)
+			case "postgres":
+				dsn := os.Getenv("TEST_POSTGRES_DSN")
+				if dsn == "" {
+					t.Skip("TEST_POSTGRES_DSN is not configured")
+				}
+				dialector = postgres.Open(dsn)
+			}
+			db, err := gorm.Open(dialector, &gorm.Config{})
+			require.NoError(t, err)
+			sqlDB, err := db.DB()
+			require.NoError(t, err)
+			sqlDB.SetMaxOpenConns(1)
+			previousDB := DB
+			DB = db
+			queuedType := "queued_matrix_" + SystemTaskTypeCommissionProcess
+			singletonType := "singleton_matrix_" + SystemTaskTypeCommissionSettlement
+			t.Cleanup(func() {
+				_ = db.Where("type IN ?", []string{queuedType, singletonType}).Delete(&SystemTaskLock{}).Error
+				_ = db.Where("type IN ?", []string{queuedType, singletonType}).Delete(&SystemTask{}).Error
+				DB = previousDB
+				require.NoError(t, sqlDB.Close())
+			})
+			require.NoError(t, db.AutoMigrate(&SystemTask{}, &SystemTaskLock{}))
+			var version string
+			versionQuery := "SELECT version()"
+			if dialect == "sqlite" {
+				versionQuery = "SELECT sqlite_version()"
+			}
+			require.NoError(t, db.Raw(versionQuery).Scan(&version).Error)
+			t.Logf("database version: %s", version)
+
+			first, err := CreateQueuedSystemTask(queuedType, map[string]int{"log_id": 101}, nil)
+			require.NoError(t, err)
+			assert.Nil(t, first.ActiveKey)
+
+			second, err := CreateQueuedSystemTask(queuedType, map[string]int{"log_id": 102}, nil)
+			require.NoError(t, err)
+			assert.Nil(t, second.ActiveKey)
+			assert.NotEqual(t, first.TaskID, second.TaskID)
+
+			pending, err := FindEarliestPendingSystemTasks([]string{queuedType})
+			require.NoError(t, err)
+			require.Contains(t, pending, queuedType)
+			assert.Equal(t, first.TaskID, pending[queuedType].TaskID)
+
+			claimedFirst, claimed, err := ClaimSystemTask(first.ID, queuedType, "runner-a", common.GetTimestamp()+60)
+			require.NoError(t, err)
+			require.True(t, claimed)
+			require.Equal(t, first.TaskID, claimedFirst.TaskID)
+
+			// While the first task holds the per-type lock, claiming the second must
+			// return claimed=false without surfacing a duplicate-key error.
+			_, claimed, err = ClaimSystemTask(second.ID, queuedType, "runner-b", common.GetTimestamp()+60)
+			require.NoError(t, err)
+			assert.False(t, claimed)
+
+			require.NoError(t, FinishSystemTask(first.TaskID, "runner-a", SystemTaskStatusSucceeded, nil, ""))
+
+			pending, err = FindEarliestPendingSystemTasks([]string{queuedType})
+			require.NoError(t, err)
+			require.Contains(t, pending, queuedType)
+			assert.Equal(t, second.TaskID, pending[queuedType].TaskID)
+
+			claimedSecond, claimed, err := ClaimSystemTask(second.ID, queuedType, "runner-b", common.GetTimestamp()+60)
+			require.NoError(t, err)
+			require.True(t, claimed)
+			var decoded map[string]int
+			require.NoError(t, claimedSecond.DecodePayload(&decoded))
+			assert.Equal(t, 102, decoded["log_id"])
+			require.NoError(t, FinishSystemTask(second.TaskID, "runner-b", SystemTaskStatusSucceeded, nil, ""))
+
+			// Singleton tasks must keep active_key uniqueness, and wrapped DB errors
+			// must still be recognized as unique constraint violations.
+			_, err = CreateSystemTask(singletonType, nil, nil)
+			require.NoError(t, err)
+			_, err = CreateSystemTask(singletonType, nil, nil)
+			require.Error(t, err)
+			assert.True(t, common.IsUniqueConstraintError(protectDatabaseError(err)))
+		})
+	}
+}

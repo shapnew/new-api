@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type SystemTaskStatus string
@@ -102,6 +103,18 @@ func GenerateSystemTaskID() (string, error) {
 }
 
 func CreateSystemTask(taskType string, payload any, state any) (*SystemTask, error) {
+	return createSystemTask(taskType, &taskType, payload, state)
+}
+
+// CreateQueuedSystemTask creates a pending system task without setting
+// ActiveKey, allowing multiple per-item tasks of the same type (such as
+// commission_process) to coexist in the queue without colliding on
+// idx_system_tasks_active_key.
+func CreateQueuedSystemTask(taskType string, payload any, state any) (*SystemTask, error) {
+	return createSystemTask(taskType, nil, payload, state)
+}
+
+func createSystemTask(taskType string, activeKey *string, payload any, state any) (*SystemTask, error) {
 	taskID, err := GenerateSystemTaskID()
 	if err != nil {
 		return nil, err
@@ -119,7 +132,7 @@ func CreateSystemTask(taskType string, payload any, state any) (*SystemTask, err
 		TaskID:    taskID,
 		Type:      taskType,
 		Status:    SystemTaskStatusPending,
-		ActiveKey: &taskType,
+		ActiveKey: activeKey,
 		Payload:   payloadText,
 		State:     stateText,
 	}
@@ -415,10 +428,12 @@ func acquireSystemTaskLock(taskType string, taskID string, lockedBy string, now 
 		LockedUntil: lockUntil,
 		UpdatedAt:   now,
 	}
-	if err := DB.Create(lock).Error; err == nil {
-		return true, "", nil
+	if err := DB.Clauses(clause.OnConflict{DoNothing: true}).Create(lock).Error; err != nil {
+		return false, "", err
 	}
 
+	// Read back ownership instead of trusting RowsAffected, which can differ
+	// across databases on duplicate-key no-ops (e.g. MySQL clientFoundRows).
 	var existing SystemTaskLock
 	err := DB.Where("type = ?", taskType).First(&existing).Error
 	if err != nil {
@@ -426,6 +441,9 @@ func acquireSystemTaskLock(taskType string, taskID string, lockedBy string, now 
 			return false, "", nil
 		}
 		return false, "", err
+	}
+	if existing.TaskID == taskID && existing.LockedBy == lockedBy {
+		return true, "", nil
 	}
 	if existing.LockedUntil >= now {
 		return false, "", nil

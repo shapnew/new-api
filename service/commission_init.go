@@ -22,20 +22,16 @@ func InitCommission() {
 			return
 		}
 
-		// ✅ 使用SystemTask代替goroutine，持久化任务
-		payload := map[string]interface{}{
-			"user_id":    userId,
-			"log_id":     logId,
-			"model_name": modelName,
-			"quota_used": quota,
+		// 使用队列型 SystemTask 持久化每笔消费返佣任务（active_key 为 NULL，支持并发入队）
+		payload := CommissionRequest{
+			UserID:    userId,
+			LogID:     logId,
+			ModelName: modelName,
+			QuotaUsed: quota,
 		}
 
-		// 创建任务（幂等：TaskID唯一索引，由CreateSystemTask自动生成）
-		if _, err := model.CreateSystemTask(model.SystemTaskTypeCommissionProcess, payload, nil); err != nil {
-			// 已存在的任务会因为唯一索引冲突而报错，这是正常的
-			if !common.IsUniqueConstraintError(err) {
-				common.SysError(fmt.Sprintf("创建返佣任务失败: log=%d err=%v", logId, err))
-			}
+		if _, err := EnqueueQueuedSystemTask(model.SystemTaskTypeCommissionProcess, payload); err != nil {
+			common.SysError(fmt.Sprintf("创建返佣任务失败: log=%d err=%v", logId, err))
 		}
 	}
 }

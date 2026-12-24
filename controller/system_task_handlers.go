@@ -232,20 +232,16 @@ func (asyncTaskPollHandler) Run(ctx context.Context, task *model.SystemTask, run
 	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
 }
 
-// commissionProcessHandler processes individual commission tasks created on each consume log
+// commissionProcessHandler processes individual commission tasks created on each
+// consume log. It intentionally implements only service.SystemTaskHandler (not
+// ScheduledSystemTaskHandler) so the scheduler never creates empty-payload runs.
 type commissionProcessHandler struct{}
 
 func (commissionProcessHandler) Type() string { return model.SystemTaskTypeCommissionProcess }
 
-func (commissionProcessHandler) Enabled() bool { return common.CommissionEnabled }
-
-func (commissionProcessHandler) Interval() time.Duration { return 0 } // On-demand task, no periodic scheduling
-
-func (commissionProcessHandler) NewPayload() any { return &service.CommissionRequest{} }
-
 func (commissionProcessHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
 	var req service.CommissionRequest
-	if err := common.UnmarshalJsonStr(task.Payload, &req); err != nil {
+	if err := task.DecodePayload(&req); err != nil {
 		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, fmt.Errorf("解析任务参数失败: %w", err))
 		return
 	}

@@ -247,6 +247,18 @@ func EnqueueSystemTask(taskType string, payload any) (*model.SystemTask, bool, e
 	return task, true, nil
 }
 
+// EnqueueQueuedSystemTask appends a pending task that can coexist with other
+// active tasks of the same type (each carrying its own payload) and wakes the
+// runner immediately.
+func EnqueueQueuedSystemTask(taskType string, payload any) (*model.SystemTask, error) {
+	task, err := model.CreateQueuedSystemTask(taskType, payload, nil)
+	if err != nil {
+		return nil, err
+	}
+	notifySystemTaskRunner()
+	return task, nil
+}
+
 // runSystemTaskClaimPass tries to claim one pending task per registered type
 // and dispatches each claimed task in its own goroutine so a long-running
 // handler (e.g. channel test) never blocks another type (e.g. log cleanup).
@@ -287,6 +299,11 @@ func runSystemTaskClaimPass(ctx context.Context, runnerID string, running *sync.
 			runWithLeaseHeartbeat(ctx, claimedTask, runnerID, func(ctx context.Context) {
 				handler.Run(ctx, claimedTask, runnerID)
 			})
+			// Wake the runner so queued tasks of the same type drain immediately
+			// instead of waiting for the next idle poll interval.
+			if ctx.Err() == nil {
+				notifySystemTaskRunner()
+			}
 		})
 	}
 }
@@ -302,7 +319,7 @@ func runSystemTaskScheduler() {
 	taskTypes := make([]string, 0, len(handlers))
 	for _, handler := range handlers {
 		scheduled, ok := handler.(ScheduledSystemTaskHandler)
-		if !ok || !scheduled.Enabled() {
+		if !ok || !scheduled.Enabled() || scheduled.Interval() <= 0 {
 			continue
 		}
 		scheduledHandlers = append(scheduledHandlers, scheduled)

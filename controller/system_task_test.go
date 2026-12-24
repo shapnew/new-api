@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
@@ -70,4 +71,12 @@ func TestSystemTaskInvalidFiltersAreRejected(t *testing.T) {
 			assert.JSONEq(t, `{"success":false,"message":"invalid system task filters"}`, recorder.Body.String())
 		})
 	}
+}
+
+func TestCommissionProcessHandlerIsOnDemandOnly(t *testing.T) {
+	var handler any = commissionProcessHandler{}
+	_, isTaskHandler := handler.(service.SystemTaskHandler)
+	assert.True(t, isTaskHandler)
+	_, isScheduled := handler.(service.ScheduledSystemTaskHandler)
+	assert.False(t, isScheduled, "commissionProcessHandler must not be scheduled periodically")
 }
