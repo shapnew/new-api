@@ -252,12 +252,16 @@ const BILLING_SECTIONS = [
           enabled: settings['refund_claim_setting.enabled'],
           tabTitle: settings['refund_claim_setting.tab_title'],
           dailyLimit: settings['refund_claim_setting.daily_limit'],
+          groupDailyLimits: settings['refund_claim_setting.group_daily_limits'],
           lookbackDays: settings['refund_claim_setting.lookback_days'],
           allowEmptyReply: settings['refund_claim_setting.allow_empty_reply'],
           allowSafetyBlocked:
             settings['refund_claim_setting.allow_safety_blocked'],
           allowTruncated: settings['refund_claim_setting.allow_truncated'],
         }}
+        groupRatio={settings.GroupRatio}
+        userUsableGroups={settings.UserUsableGroups}
+        groupUpgradeRules={settings['group_upgrade_setting.rules']}
       />
     ),
   },

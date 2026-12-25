@@ -127,14 +127,33 @@ func GetConsumeLogByUserAndRequestId(userId int, requestId string) (*Log, error)
 	return &logEntry, nil
 }
 
-// CreateRefundClaimAndCreditQuota atomically enforces per-request uniqueness and
-// per-user daily claim limits while crediting refunded quota back to the wallet.
-func CreateRefundClaimAndCreditQuota(claim *RefundClaim, dailyLimit int) error {
-	if claim == nil || claim.UserId <= 0 || strings.TrimSpace(claim.RequestId) == "" || claim.QuotaRefunded <= 0 {
-		return errors.New("invalid refund claim")
+func GetUserGroupForRefundClaim(userId int) (string, error) {
+	var user User
+	if err := DB.Select("id", userGroupColumn()).Where("id = ?", userId).First(&user).Error; err != nil {
+		return "", err
 	}
-	if dailyLimit <= 0 {
-		return ErrRefundClaimDailyLimitExceeded
+	group := strings.TrimSpace(user.Group)
+	if group == "" {
+		group = "default"
+	}
+	return group, nil
+}
+
+type RefundClaimCreateResult struct {
+	DailyLimit   int
+	UserGroup    string
+	GroupMatched bool
+	UsedToday    int64
+}
+
+// CreateRefundClaimAndCreditQuota atomically enforces per-request uniqueness and
+// per-user group-aware daily claim limits while crediting refunded quota back to the wallet.
+func CreateRefundClaimAndCreditQuota(
+	claim *RefundClaim,
+	resolveDailyLimit func(group string) (int, string),
+) (RefundClaimCreateResult, error) {
+	if claim == nil || claim.UserId <= 0 || strings.TrimSpace(claim.RequestId) == "" || claim.QuotaRefunded <= 0 || resolveDailyLimit == nil {
+		return RefundClaimCreateResult{}, errors.New("invalid refund claim")
 	}
 	if claim.ClaimDate == "" {
 		claim.ClaimDate = RefundClaimDateString(time.Now())
@@ -143,13 +162,24 @@ func CreateRefundClaimAndCreditQuota(claim *RefundClaim, dailyLimit int) error {
 		claim.CreatedAt = common.GetTimestamp()
 	}
 
+	var result RefundClaimCreateResult
+
 	err := DB.Transaction(func(tx *gorm.DB) error {
 		var user User
-		if err := lockForUpdate(tx).Select("id", "username").Where("id = ?", claim.UserId).First(&user).Error; err != nil {
+		if err := lockForUpdate(tx).Select("id", "username", userGroupColumn()).Where("id = ?", claim.UserId).First(&user).Error; err != nil {
 			return err
 		}
 		if claim.Username == "" {
 			claim.Username = user.Username
+		}
+
+		resolvedUserGroup := strings.TrimSpace(user.Group)
+		if resolvedUserGroup == "" {
+			resolvedUserGroup = "default"
+		}
+		effectiveDailyLimit, matchedGroup := resolveDailyLimit(resolvedUserGroup)
+		if effectiveDailyLimit <= 0 {
+			return ErrRefundClaimDailyLimitExceeded
 		}
 
 		var existing int64
@@ -166,7 +196,7 @@ func CreateRefundClaimAndCreditQuota(claim *RefundClaim, dailyLimit int) error {
 			Count(&todayCount).Error; err != nil {
 			return err
 		}
-		if todayCount >= int64(dailyLimit) {
+		if todayCount >= int64(effectiveDailyLimit) {
 			return ErrRefundClaimDailyLimitExceeded
 		}
 
@@ -181,16 +211,26 @@ func CreateRefundClaimAndCreditQuota(claim *RefundClaim, dailyLimit int) error {
 			return ErrRefundClaimAlreadyExists
 		}
 
-		return creditTopUpQuota(tx, claim.UserId, claim.QuotaRefunded, nil)
+		if err := creditTopUpQuota(tx, claim.UserId, claim.QuotaRefunded, nil); err != nil {
+			return err
+		}
+
+		result = RefundClaimCreateResult{
+			DailyLimit:   effectiveDailyLimit,
+			UserGroup:    resolvedUserGroup,
+			GroupMatched: matchedGroup != "",
+			UsedToday:    todayCount + 1,
+		}
+		return nil
 	})
 	if err != nil {
-		return err
+		return RefundClaimCreateResult{}, err
 	}
 
 	syncCreditUserQuotaCache(claim.UserId, claim.QuotaRefunded, "refund claim")
 	UpdateUserUsedQuota(claim.UserId, -claim.QuotaRefunded)
 	RecordRefundClaimLog(claim)
-	return nil
+	return result, nil
 }
 
 func RecordRefundClaimLog(claim *RefundClaim) {

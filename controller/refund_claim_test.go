@@ -34,6 +34,20 @@ func TestValidateRefundClaimOption(t *testing.T) {
 	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimDailyLimitOptionKey, "-1"))
 	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimDailyLimitOptionKey, "1001"))
 
+	require.NoError(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, ""))
+	require.NoError(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{}`))
+	require.NoError(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"default":2,"vip":5,"svip":10,"blocked":0}`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `null`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `[{"group":"vip","daily_limit":5}]`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"vip":3.5}`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"vip":"5"}`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"vip":null}`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"vip":-1}`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"vip":1001}`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"":5}`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"bad group":5}`))
+	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"vip":5," vip ":6}`))
+
 	require.NoError(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimLookbackDaysOptionKey, "3"))
 	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimLookbackDaysOptionKey, "0"))
 	require.Error(t, operation_setting.ValidateRefundClaimOption(operation_setting.RefundClaimLookbackDaysOptionKey, "31"))
@@ -227,6 +241,7 @@ func setupRefundClaimTestDB(t *testing.T) {
 	cfg := operation_setting.GetRefundClaimSetting()
 	cfg.Enabled = true
 	cfg.DailyLimit = 2
+	cfg.GroupDailyLimits = "{}"
 	cfg.LookbackDays = 3
 	cfg.AllowEmptyReply = true
 	cfg.AllowSafetyBlocked = true
@@ -353,6 +368,123 @@ func TestRefundClaimEndToEndGuardsAndIdempotency(t *testing.T) {
 
 	require.NoError(t, model.DB.First(&reloaded, user1.Id).Error)
 	assert.Equal(t, 15000, reloaded.Quota)
+}
+
+func TestRefundClaimGroupDailyLimits(t *testing.T) {
+	setupRefundClaimTestDB(t)
+
+	// Persist through real UpdateOption -> OptionMap -> GlobalConfig hot-reload path.
+	common.OptionMapRWMutex.Lock()
+	if common.OptionMap == nil {
+		common.OptionMap = make(map[string]string)
+	}
+	common.OptionMapRWMutex.Unlock()
+	require.NoError(t, model.UpdateOption(operation_setting.RefundClaimDailyLimitOptionKey, "0"))
+	require.NoError(t, model.UpdateOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"vip":3,"restricted":0}`))
+	require.Error(t, model.UpdateOption(operation_setting.RefundClaimGroupDailyLimitsOptionKey, `{"vip":-2}`))
+
+	defaultUser := &model.User{Username: "normal_user", Password: "x", AffCode: "AFN", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "default", Quota: 10000}
+	vipUser := &model.User{Username: "vip_user", Password: "x", AffCode: "AFV", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "vip", Quota: 10000}
+	restrictedUser := &model.User{Username: "restricted_user", Password: "x", AffCode: "AFR", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "restricted", Quota: 10000}
+	require.NoError(t, model.DB.Create(defaultUser).Error)
+	require.NoError(t, model.DB.Create(vipUser).Error)
+	require.NoError(t, model.DB.Create(restrictedUser).Error)
+
+	now := time.Now().Unix()
+	createEmptyLog := func(user *model.User, reqID string) {
+		require.NoError(t, model.LOG_DB.Create(&model.Log{
+			UserId: user.Id, Username: user.Username, CreatedAt: now - 60, Type: model.LogTypeConsume,
+			ModelName: "o3-mini", Quota: 1000, CompletionTokens: 0, RequestId: reqID,
+			Other: `{"response_quality":{"empty":true}}`,
+		}).Error)
+	}
+	createEmptyLog(defaultUser, "REQ_DEF_1")
+	createEmptyLog(vipUser, "REQ_VIP_1")
+	createEmptyLog(vipUser, "REQ_VIP_2")
+	createEmptyLog(vipUser, "REQ_VIP_3")
+	createEmptyLog(vipUser, "REQ_VIP_4")
+	createEmptyLog(restrictedUser, "REQ_RES_1")
+
+	// 1. Global DailyLimit=0 still allows VIP user with group override=3.
+	vipListRec := httptest.NewRecorder()
+	vipListCtx, _ := gin.CreateTestContext(vipListRec)
+	vipListCtx.Set("id", vipUser.Id)
+	vipListCtx.Set("username", vipUser.Username)
+	vipListCtx.Request = httptest.NewRequest(http.MethodGet, "/api/user/refund-claims/eligible", nil)
+	GetEligibleRefundClaims(vipListCtx)
+	require.Equal(t, http.StatusOK, vipListRec.Code)
+
+	var vipListResp struct {
+		Success bool `json:"success"`
+		Data    struct {
+			DailyLimit             int    `json:"daily_limit"`
+			DefaultDailyLimit      int    `json:"default_daily_limit"`
+			UserGroup              string `json:"user_group"`
+			GroupDailyLimitMatched bool   `json:"group_daily_limit_matched"`
+			RemainingToday         int    `json:"remaining_today"`
+		} `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(vipListRec.Body.Bytes(), &vipListResp))
+	assert.True(t, vipListResp.Success)
+	assert.Equal(t, 3, vipListResp.Data.DailyLimit)
+	assert.Equal(t, 0, vipListResp.Data.DefaultDailyLimit)
+	assert.Equal(t, "vip", vipListResp.Data.UserGroup)
+	assert.True(t, vipListResp.Data.GroupDailyLimitMatched)
+	assert.Equal(t, 3, vipListResp.Data.RemainingToday)
+
+	// 2. Default user falls back to global DailyLimit=0 and cannot claim.
+	defClaimRec := httptest.NewRecorder()
+	defClaimCtx, _ := gin.CreateTestContext(defClaimRec)
+	defClaimCtx.Set("id", defaultUser.Id)
+	defClaimCtx.Set("username", defaultUser.Username)
+	defClaimCtx.Request = httptest.NewRequest(http.MethodPost, "/api/user/refund-claims", strings.NewReader(`{"request_id":"REQ_DEF_1"}`))
+	SubmitRefundClaim(defClaimCtx)
+	assert.Contains(t, defClaimRec.Body.String(), `"success":false`)
+	assert.Contains(t, defClaimRec.Body.String(), "Daily refund claim limit reached")
+
+	// 3. VIP user claims 3 times successfully; 4th claim is rejected at group limit 3.
+	for _, reqID := range []string{"REQ_VIP_1", "REQ_VIP_2", "REQ_VIP_3"} {
+		rec := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(rec)
+		ctx.Set("id", vipUser.Id)
+		ctx.Set("username", vipUser.Username)
+		ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/refund-claims", strings.NewReader(`{"request_id":"`+reqID+`"}`))
+		SubmitRefundClaim(ctx)
+		require.Contains(t, rec.Body.String(), `"success":true`)
+		assert.Contains(t, rec.Body.String(), `"daily_limit":3`)
+		assert.Contains(t, rec.Body.String(), `"user_group":"vip"`)
+	}
+
+	vip4Rec := httptest.NewRecorder()
+	vip4Ctx, _ := gin.CreateTestContext(vip4Rec)
+	vip4Ctx.Set("id", vipUser.Id)
+	vip4Ctx.Set("username", vipUser.Username)
+	vip4Ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/refund-claims", strings.NewReader(`{"request_id":"REQ_VIP_4"}`))
+	SubmitRefundClaim(vip4Ctx)
+	assert.Contains(t, vip4Rec.Body.String(), `"success":false`)
+	assert.Contains(t, vip4Rec.Body.String(), "Daily refund claim limit reached")
+
+	// 4. Explicit 0 override on restricted group blocks claims even when global DailyLimit > 0.
+	require.NoError(t, model.UpdateOption(operation_setting.RefundClaimDailyLimitOptionKey, "2"))
+	resClaimRec := httptest.NewRecorder()
+	resClaimCtx, _ := gin.CreateTestContext(resClaimRec)
+	resClaimCtx.Set("id", restrictedUser.Id)
+	resClaimCtx.Set("username", restrictedUser.Username)
+	resClaimCtx.Request = httptest.NewRequest(http.MethodPost, "/api/user/refund-claims", strings.NewReader(`{"request_id":"REQ_RES_1"}`))
+	SubmitRefundClaim(resClaimCtx)
+	assert.Contains(t, resClaimRec.Body.String(), `"success":false`)
+	assert.Contains(t, resClaimRec.Body.String(), "Daily refund claim limit reached")
+
+	// Meanwhile default user now inherits global DailyLimit=2 and succeeds.
+	defClaim2Rec := httptest.NewRecorder()
+	defClaim2Ctx, _ := gin.CreateTestContext(defClaim2Rec)
+	defClaim2Ctx.Set("id", defaultUser.Id)
+	defClaim2Ctx.Set("username", defaultUser.Username)
+	defClaim2Ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/refund-claims", strings.NewReader(`{"request_id":"REQ_DEF_1"}`))
+	SubmitRefundClaim(defClaim2Ctx)
+	require.Contains(t, defClaim2Rec.Body.String(), `"success":true`)
+	assert.Contains(t, defClaim2Rec.Body.String(), `"daily_limit":2`)
+	assert.Contains(t, defClaim2Rec.Body.String(), `"group_daily_limit_matched":false`)
 }
 
 func TestHasVisibleTextAndEmptyReplyStreams(t *testing.T) {

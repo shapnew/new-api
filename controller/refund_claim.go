@@ -44,7 +44,7 @@ type submitRefundClaimRequest struct {
 }
 
 func GetEligibleRefundClaims(c *gin.Context) {
-	cfg := operation_setting.GetRefundClaimSetting()
+	cfg := operation_setting.GetRefundClaimSettingSnapshot()
 	if !cfg.Enabled {
 		common.ApiErrorT(c, "Self-service refund claims are currently disabled")
 		return
@@ -56,12 +56,23 @@ func GetEligibleRefundClaims(c *gin.Context) {
 
 	now := time.Now()
 	today := model.RefundClaimDateString(now)
+	userGroup, err := model.GetUserGroupForRefundClaim(userId)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			common.ApiErrorT(c, "User not found")
+			return
+		}
+		common.ApiError(c, err)
+		return
+	}
+	dailyLimit, matchedGroup := cfg.ResolveDailyLimitForGroup(userGroup)
+
 	usedToday, err := model.CountUserRefundClaimsOnDate(userId, today)
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	remaining := max(cfg.DailyLimit-int(usedToday), 0)
+	remaining := max(dailyLimit-int(usedToday), 0)
 
 	lookbackDays := cfg.LookbackDays
 	if lookbackDays <= 0 {
@@ -85,7 +96,7 @@ func GetEligibleRefundClaims(c *gin.Context) {
 		if _, dup := seenRequestIds[entry.RequestId]; dup {
 			continue
 		}
-		detected := service.DetectRefundAnomaly(entry, cfg, now.Unix())
+		detected := service.DetectRefundAnomaly(entry, &cfg, now.Unix())
 		if !detected.Eligible {
 			continue
 		}
@@ -126,10 +137,13 @@ func GetEligibleRefundClaims(c *gin.Context) {
 		"success": true,
 		"message": "",
 		"data": gin.H{
-			"daily_limit":     cfg.DailyLimit,
-			"used_today":      usedToday,
-			"remaining_today": remaining,
-			"lookback_days":   lookbackDays,
+			"daily_limit":               dailyLimit,
+			"default_daily_limit":       max(cfg.DailyLimit, 0),
+			"user_group":                userGroup,
+			"group_daily_limit_matched": matchedGroup != "",
+			"used_today":                usedToday,
+			"remaining_today":           remaining,
+			"lookback_days":             lookbackDays,
 			"enabled_types": gin.H{
 				"empty_reply":    cfg.AllowEmptyReply,
 				"safety_blocked": cfg.AllowSafetyBlocked,
@@ -141,13 +155,9 @@ func GetEligibleRefundClaims(c *gin.Context) {
 }
 
 func SubmitRefundClaim(c *gin.Context) {
-	cfg := operation_setting.GetRefundClaimSetting()
+	cfg := operation_setting.GetRefundClaimSettingSnapshot()
 	if !cfg.Enabled {
 		common.ApiErrorT(c, "Self-service refund claims are currently disabled")
-		return
-	}
-	if cfg.DailyLimit <= 0 {
-		common.ApiErrorT(c, "Daily refund claim limit reached")
 		return
 	}
 
@@ -174,7 +184,7 @@ func SubmitRefundClaim(c *gin.Context) {
 	}
 
 	now := time.Now()
-	detected := service.DetectRefundAnomaly(logEntry, cfg, now.Unix())
+	detected := service.DetectRefundAnomaly(logEntry, &cfg, now.Unix())
 	if !detected.Eligible {
 		common.ApiErrorT(c, detected.RejectMessage)
 		return
@@ -194,7 +204,8 @@ func SubmitRefundClaim(c *gin.Context) {
 		CreatedAt:     now.Unix(),
 	}
 
-	if err := model.CreateRefundClaimAndCreditQuota(claim, cfg.DailyLimit); err != nil {
+	result, err := model.CreateRefundClaimAndCreditQuota(claim, cfg.ResolveDailyLimitForGroup)
+	if err != nil {
 		switch {
 		case errors.Is(err, model.ErrRefundClaimAlreadyExists):
 			common.ApiErrorT(c, "This request has already been refunded")
@@ -202,23 +213,27 @@ func SubmitRefundClaim(c *gin.Context) {
 			common.ApiErrorT(c, "Daily refund claim limit reached")
 		case errors.Is(err, model.ErrTopUpQuotaLimitExceeded):
 			common.ApiErrorT(c, "Wallet quota limit exceeded")
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			common.ApiErrorT(c, "User not found")
 		default:
 			common.ApiError(c, err)
 		}
 		return
 	}
 
-	usedToday, _ := model.CountUserRefundClaimsOnDate(userId, claim.ClaimDate)
-	remaining := max(cfg.DailyLimit-int(usedToday), 0)
+	remaining := max(result.DailyLimit-int(result.UsedToday), 0)
 
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
 		"data": gin.H{
-			"claim":           claim,
-			"daily_limit":     cfg.DailyLimit,
-			"used_today":      usedToday,
-			"remaining_today": remaining,
+			"claim":                     claim,
+			"daily_limit":               result.DailyLimit,
+			"default_daily_limit":       max(cfg.DailyLimit, 0),
+			"user_group":                result.UserGroup,
+			"group_daily_limit_matched": result.GroupMatched,
+			"used_today":                result.UsedToday,
+			"remaining_today":           remaining,
 		},
 	})
 }

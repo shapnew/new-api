@@ -44,7 +44,12 @@ import { useIsAdmin } from '@/hooks/use-admin'
 import { useStatus } from '@/hooks/use-status'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
-import { resolveRefundClaimConfig } from '@/lib/refund-claims'
+import {
+  DEFAULT_REFUND_CLAIM_DAILY_LIMIT,
+  DEFAULT_REFUND_CLAIM_LOOKBACK_DAYS,
+  resolveRefundClaimConfig,
+} from '@/lib/refund-claims'
+import { useAuthStore } from '@/stores/auth-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import {
@@ -83,6 +88,7 @@ export function RefundClaimsPage() {
   const storedRefundClaim = useSystemConfigStore(
     (state) => state.config.refundClaim
   )
+  const currentUserGroup = useAuthStore((state) => state.auth.user?.group ?? '')
   const refundClaimConfig = resolveRefundClaimConfig(status, storedRefundClaim)
   const resolvedTitle = refundClaimConfig.tabTitle.trim() || t('Refund Claims')
 
@@ -101,7 +107,13 @@ export function RefundClaimsPage() {
   const [guideOpen, setGuideOpen] = useState(true)
 
   const eligibleQuery = useQuery({
-    queryKey: ['refund-claims', 'eligible', anomalyFilter, appliedRequestId],
+    queryKey: [
+      'refund-claims',
+      'eligible',
+      currentUserGroup,
+      anomalyFilter,
+      appliedRequestId,
+    ],
     queryFn: () =>
       getEligibleRefundClaims({
         anomaly_type: anomalyFilter || undefined,
@@ -141,6 +153,9 @@ export function RefundClaimsPage() {
     onSuccess: (res) => {
       if (!res.success || !res.data) {
         handleServerError(res, t('Refund claim failed'))
+        queryClient.invalidateQueries({
+          queryKey: ['refund-claims', 'eligible'],
+        })
         return
       }
       toast.success(
@@ -153,6 +168,9 @@ export function RefundClaimsPage() {
     },
     onError: (err) => {
       handleServerError(err, t('Refund claim failed'))
+      queryClient.invalidateQueries({
+        queryKey: ['refund-claims', 'eligible'],
+      })
     },
     onSettled: () => {
       setClaimingRequestId(null)
@@ -187,9 +205,33 @@ export function RefundClaimsPage() {
 
   const eligibleData = eligibleQuery.data?.data
   const eligibleItems = eligibleData?.items ?? []
-  const dailyLimit = eligibleData?.daily_limit ?? 3
+  const isQuotaLoading = eligibleQuery.isLoading && !eligibleData
+  const dailyLimit =
+    eligibleData?.daily_limit ?? DEFAULT_REFUND_CLAIM_DAILY_LIMIT
   const remainingToday = eligibleData?.remaining_today ?? dailyLimit
-  const lookbackDays = eligibleData?.lookback_days ?? 3
+  const lookbackDays =
+    eligibleData?.lookback_days ?? DEFAULT_REFUND_CLAIM_LOOKBACK_DAYS
+  const userGroup = eligibleData?.user_group?.trim() ?? ''
+  const groupDailyLimitMatched = Boolean(
+    eligibleData?.group_daily_limit_matched && userGroup
+  )
+
+  let dailyLimitGuideText: string
+  if (isQuotaLoading) {
+    dailyLimitGuideText = t(
+      'Daily claim allowance depends on your account group; each Request ID can only be refunded once. Client cancellations, max_tokens length cutoffs, and subscription-billed calls are not eligible.'
+    )
+  } else if (groupDailyLimitMatched) {
+    dailyLimitGuideText = t(
+      'Current group ({{group}}) allows up to {{limit}} claims per day; each Request ID can only be refunded once. Client cancellations, max_tokens length cutoffs, and subscription-billed calls are not eligible.',
+      { group: userGroup, limit: dailyLimit }
+    )
+  } else {
+    dailyLimitGuideText = t(
+      'Up to {{limit}} claims per day; each Request ID can only be refunded once. Client cancellations, max_tokens length cutoffs, and subscription-billed calls are not eligible.',
+      { limit: dailyLimit }
+    )
+  }
 
   const historyItems = historyQuery.data?.data?.items ?? []
   const adminItems = adminQuery.data?.data?.items ?? []
@@ -297,12 +339,7 @@ export function RefundClaimsPage() {
                         'Click "One-Click Refund" on a matching record to immediately credit the deducted quota back to your wallet.'
                       )}
                     </li>
-                    <li>
-                      {t(
-                        'Up to {{limit}} claims per day; each Request ID can only be refunded once. Client cancellations, max_tokens length cutoffs, and subscription-billed calls are not eligible.',
-                        { limit: dailyLimit }
-                      )}
-                    </li>
+                    <li>{dailyLimitGuideText}</li>
                   </ol>
                 </div>
               </div>
@@ -315,11 +352,23 @@ export function RefundClaimsPage() {
               <span className='text-muted-foreground'>
                 {t('Remaining claims today')}:
               </span>
-              <StatusBadge
-                label={`${remainingToday} / ${dailyLimit}`}
-                variant={remainingToday > 0 ? 'success' : 'warning'}
-                copyable={false}
-              />
+              {isQuotaLoading ? (
+                <Skeleton className='h-5 w-14 rounded-full' />
+              ) : (
+                <StatusBadge
+                  label={`${remainingToday} / ${dailyLimit}`}
+                  variant={remainingToday > 0 ? 'success' : 'warning'}
+                  copyable={false}
+                />
+              )}
+              {!isQuotaLoading && groupDailyLimitMatched && (
+                <StatusBadge
+                  label={t('Group: {{group}}', { group: userGroup })}
+                  variant='info'
+                  size='sm'
+                  copyable={false}
+                />
+              )}
               <span className='text-muted-foreground text-xs'>
                 {t('Wallet-billed requests within the last {{days}} days only', {
                   days: lookbackDays,

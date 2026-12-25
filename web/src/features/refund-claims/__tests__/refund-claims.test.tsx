@@ -224,6 +224,97 @@ describe('RefundClaimsPage', () => {
     })
   })
 
+  it('shows dynamic group allowance in the intro and summary bar for matched groups', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        message: '',
+        data: {
+          daily_limit: 8,
+          default_daily_limit: 3,
+          user_group: 'vip',
+          group_daily_limit_matched: true,
+          used_today: 2,
+          remaining_today: 6,
+          lookback_days: 3,
+          enabled_types: {
+            empty_reply: true,
+            safety_blocked: true,
+            truncated: true,
+          },
+          items: [],
+        },
+      },
+    })
+
+    await renderRefundClaimsPage({
+      refund_claim_enabled: true,
+      refund_claim_tab_title: '异常补款',
+    })
+
+    expect(await screen.findByText('6 / 8')).toBeInTheDocument()
+    expect(screen.getByText('Group: vip')).toBeInTheDocument()
+    expect(
+      screen.getByText(/Current group \(vip\) allows up to 8 claims per day/i)
+    ).toBeInTheDocument()
+  })
+
+  it('disables refund button and shows 0 limit when group limit is 0', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        message: '',
+        data: {
+          daily_limit: 0,
+          default_daily_limit: 3,
+          user_group: 'restricted',
+          group_daily_limit_matched: true,
+          used_today: 0,
+          remaining_today: 0,
+          lookback_days: 3,
+          enabled_types: {
+            empty_reply: true,
+            safety_blocked: true,
+            truncated: true,
+          },
+          items: [
+            {
+              log_id: 202,
+              request_id: 'REQ_EMPTY_ZERO',
+              model_name: 'o3-mini',
+              quota: 5000,
+              prompt_tokens: 100,
+              completion_tokens: 0,
+              is_stream: false,
+              created_at: 1734000000,
+              anomaly_type: 'empty_reply',
+              anomaly_types: ['empty_reply'],
+              anomaly_detail: 'empty_output',
+              reasoning_only: false,
+              claimed: false,
+            },
+          ],
+        },
+      },
+    })
+
+    await renderRefundClaimsPage({
+      refund_claim_enabled: true,
+      refund_claim_tab_title: '异常补款',
+    })
+
+    expect(await screen.findByText('REQ_EMPTY_ZERO')).toBeInTheDocument()
+    expect(screen.getByText('0 / 0')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /Current group \(restricted\) allows up to 0 claims per day/i
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /One-Click Refund/i })
+    ).toBeDisabled()
+  })
+
   it('shows unavailable EmptyState when disabled', async () => {
     await renderRefundClaimsPage({ refund_claim_enabled: false })
     expect(

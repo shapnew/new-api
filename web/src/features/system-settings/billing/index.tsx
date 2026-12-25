@@ -120,6 +120,7 @@ const defaultBillingSettings: BillingSettings = {
   'refund_claim_setting.enabled': false,
   'refund_claim_setting.tab_title': '',
   'refund_claim_setting.daily_limit': 3,
+  'refund_claim_setting.group_daily_limits': '{}',
   'refund_claim_setting.lookback_days': 3,
   'refund_claim_setting.allow_empty_reply': true,
   'refund_claim_setting.allow_safety_blocked': true,

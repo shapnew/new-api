@@ -51,6 +51,7 @@ const STATUS_RELATED_KEYS = new Set([
   'refund_claim_setting.enabled',
   'refund_claim_setting.tab_title',
   'refund_claim_setting.daily_limit',
+  'refund_claim_setting.group_daily_limits',
   'refund_claim_setting.lookback_days',
   'refund_claim_setting.allow_empty_reply',
   'refund_claim_setting.allow_safety_blocked',
@@ -75,6 +76,10 @@ export function useUpdateOption() {
       if (data.success) {
         // Always refresh system-options
         queryClient.invalidateQueries({ queryKey: ['system-options'] })
+
+        if (variables.key.startsWith('refund_claim_setting.')) {
+          queryClient.invalidateQueries({ queryKey: ['refund-claims'] })
+        }
 
         // If updating frontend-display-related config, also refresh status
         if (STATUS_RELATED_KEYS.has(variables.key)) {

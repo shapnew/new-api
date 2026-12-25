@@ -49,6 +49,8 @@ func GetStatus(c *gin.Context) {
 
 	legalSetting := system_setting.GetLegalSettings()
 
+	refundClaimSetting := operation_setting.GetRefundClaimSettingSnapshot()
+
 	data := gin.H{
 		"version":                     common.Version,
 		"start_time":                  common.StartTime,
@@ -135,7 +137,7 @@ func GetStatus(c *gin.Context) {
 		"commission_max_level":     common.CommissionMaxLevel,
 		"qq_support_group_enabled": operation_setting.GetGeneralSetting().QQSupportGroupEnabled,
 		"recharge_store_enabled":   operation_setting.GetGeneralSetting().RechargeStoreEnabled,
-		"refund_claim_enabled":     operation_setting.GetRefundClaimSetting().Enabled,
+		"refund_claim_enabled":     refundClaimSetting.Enabled,
 	}
 
 	if generalSetting := operation_setting.GetGeneralSetting(); generalSetting.QQSupportGroupEnabled {
@@ -153,7 +155,7 @@ func GetStatus(c *gin.Context) {
 		data["recharge_store_display_mode"] = mode
 	}
 
-	if refundClaimSetting := operation_setting.GetRefundClaimSetting(); refundClaimSetting.Enabled {
+	if refundClaimSetting.Enabled {
 		data["refund_claim_tab_title"] = strings.TrimSpace(refundClaimSetting.TabTitle)
 	}
 

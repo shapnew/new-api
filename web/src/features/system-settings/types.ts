@@ -376,6 +376,7 @@ export type BillingSettings = {
   'refund_claim_setting.enabled': boolean
   'refund_claim_setting.tab_title': string
   'refund_claim_setting.daily_limit': number
+  'refund_claim_setting.group_daily_limits': string
   'refund_claim_setting.lookback_days': number
   'refund_claim_setting.allow_empty_reply': boolean
   'refund_claim_setting.allow_safety_blocked': boolean

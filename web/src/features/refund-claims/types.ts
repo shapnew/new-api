@@ -37,6 +37,9 @@ export interface RefundClaimEligibleItem {
 
 export interface RefundClaimEligibleResponse {
   daily_limit: number
+  default_daily_limit?: number
+  user_group?: string
+  group_daily_limit_matched?: boolean
   used_today: number
   remaining_today: number
   lookback_days: number
@@ -73,6 +76,9 @@ export interface RefundClaimHistoryResponse {
 export interface SubmitRefundClaimResponse {
   claim: RefundClaimRecord
   daily_limit: number
+  default_daily_limit?: number
+  user_group?: string
+  group_daily_limit_matched?: boolean
   used_today: number
   remaining_today: number
 }
