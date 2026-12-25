@@ -635,7 +635,42 @@ func TestAutoUpgradeUserGroupEndToEnd(t *testing.T) {
 	assert.True(t, exactProgress.CanUpgrade)
 	assert.Equal(t, "vip", exactProgress.UpgradeTargetGroup)
 
-	// 8. Disabled feature returns nil progress.
+	// 8. Legacy NULL payment_provider/payment_method, zero credit_quota, and NULL user group
+	// are all scanned and upgraded cleanly by SyncAllEligibleUsersGroupUpgrade.
+	operation_setting.GetGroupUpgradeSetting().UpgradeMode = operation_setting.GroupUpgradeModeAuto
+	nullLegacyUser := &User{
+		Username: "null_legacy_upgrade_user",
+		Password: "hashed-password-placeholder",
+		Status:   common.UserStatusEnabled,
+		Group:    "default",
+		AffCode:  "UPG8",
+	}
+	require.NoError(t, DB.Create(nullLegacyUser).Error)
+	t.Cleanup(func() { _ = DB.Unscoped().Delete(&User{}, nullLegacyUser.Id).Error })
+	require.NoError(t, DB.Exec("UPDATE users SET "+userGroupColumn()+" = NULL WHERE id = ?", nullLegacyUser.Id).Error)
+	zeroCredit := 0
+	nullTopUp := &TopUp{
+		UserId:          nullLegacyUser.Id,
+		Amount:          60, // $60 at 500,000 quota/USD -> qualifies for vip ($50)
+		CreditQuota:     &zeroCredit,
+		Money:           420,
+		TradeNo:         "UPG_NULL_LEGACY_60",
+		PaymentMethod:   "",
+		PaymentProvider: "",
+		CreateTime:      time.Now().Unix(),
+		Status:          common.TopUpStatusSuccess,
+	}
+	require.NoError(t, nullTopUp.Insert())
+	require.NoError(t, DB.Exec("UPDATE top_ups SET payment_provider = NULL, payment_method = NULL WHERE trade_no = ?", nullTopUp.TradeNo).Error)
+
+	synced, err := SyncAllEligibleUsersGroupUpgrade()
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, synced, 1)
+	stored = User{}
+	require.NoError(t, DB.First(&stored, nullLegacyUser.Id).Error)
+	assert.Equal(t, "vip", stored.Group)
+
+	// 9. Disabled feature returns nil progress.
 	operation_setting.GetGroupUpgradeSetting().Enabled = false
 	nilProgress, err := GetUserGroupUpgradeProgress(user.Id)
 	require.NoError(t, err)

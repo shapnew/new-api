@@ -88,9 +88,9 @@ func getUserCumulativeTopUpQuota(db *gorm.DB, userId int, includeRedemption bool
 
 	var providerSums []topUpProviderSum
 	if err := db.Model(&TopUp{}).
-		Select("payment_provider, payment_method, COALESCE(SUM(amount), 0) AS sum_amount, COALESCE(SUM(money), 0) AS sum_money").
-		Where("user_id = ? AND status = ? AND credit_quota IS NULL", userId, common.TopUpStatusSuccess).
-		Group("payment_provider, payment_method").
+		Select("COALESCE(payment_provider, '') AS payment_provider, COALESCE(payment_method, '') AS payment_method, COALESCE(SUM(amount), 0) AS sum_amount, COALESCE(SUM(money), 0) AS sum_money").
+		Where("user_id = ? AND status = ? AND (credit_quota IS NULL OR credit_quota <= 0)", userId, common.TopUpStatusSuccess).
+		Group("COALESCE(payment_provider, ''), COALESCE(payment_method, '')").
 		Scan(&providerSums).Error; err != nil {
 		return 0, err
 	}
@@ -188,9 +188,13 @@ func executeUserGroupUpgrade(userId int, manualClaim bool) (upgraded bool, fromG
 			return nil
 		}
 
-		result := tx.Model(&User{}).
-			Where("id = ? AND "+groupCol+" = ?", userId, user.Group).
-			Update("group", decision.TargetGroup)
+		updateQuery := tx.Model(&User{})
+		if user.Group == "" {
+			updateQuery = updateQuery.Where("id = ? AND ("+groupCol+" = '' OR "+groupCol+" IS NULL)", userId)
+		} else {
+			updateQuery = updateQuery.Where("id = ? AND "+groupCol+" = ?", userId, user.Group)
+		}
+		result := updateQuery.Update("group", decision.TargetGroup)
 		if result.Error != nil {
 			return result.Error
 		}
@@ -415,19 +419,23 @@ func SyncAllEligibleUsersGroupUpgrade() (int, error) {
 	slices.Sort(candidateIDs)
 
 	groupCol := userGroupColumn()
+	eligibleCount := 0
 	upgradedCount := 0
+	failedCount := 0
 	const batchSize = 500
 	for start := 0; start < len(candidateIDs); start += batchSize {
 		end := min(start+batchSize, len(candidateIDs))
 		var eligibleIDs []int
 		if err := DB.Model(&User{}).
-			Where("id IN ? AND status = ? AND "+groupCol+" IN ?", candidateIDs[start:end], common.UserStatusEnabled, upgradeableGroups).
+			Where("id IN ? AND status = ? AND ("+groupCol+" IS NULL OR "+groupCol+" IN ?)", candidateIDs[start:end], common.UserStatusEnabled, upgradeableGroups).
 			Pluck("id", &eligibleIDs).Error; err != nil {
 			return upgradedCount, err
 		}
+		eligibleCount += len(eligibleIDs)
 		for _, userId := range eligibleIDs {
 			upgraded, _, _, _, err := TryAutoUpgradeUserGroup(userId)
 			if err != nil {
+				failedCount++
 				common.SysError(common.LogText("failed to auto-upgrade user_id=%d during sync: %s", userId, err.Error()))
 				continue
 			}
@@ -437,9 +445,7 @@ func SyncAllEligibleUsersGroupUpgrade() (int, error) {
 		}
 	}
 
-	if upgradedCount > 0 {
-		common.SysLog(common.LogText("group auto-upgrade sync completed: upgraded %d user(s)", upgradedCount))
-	}
+	common.SysLog(common.LogText("group auto-upgrade sync completed: candidates=%d eligible=%d upgraded=%d failed=%d", len(candidateIDs), eligibleCount, upgradedCount, failedCount))
 	return upgradedCount, nil
 }
 
