@@ -467,6 +467,11 @@ func TriggerAsyncGroupUpgradeSync() {
 	groupUpgradeSyncMu.Unlock()
 
 	gopool.Go(func() {
+		defer func() {
+			groupUpgradeSyncMu.Lock()
+			groupUpgradeSyncRunning = false
+			groupUpgradeSyncMu.Unlock()
+		}()
 		for {
 			if _, err := SyncAllEligibleUsersGroupUpgrade(); err != nil {
 				common.SysError(common.LogText("failed to sync group auto-upgrades: %s", err.Error()))

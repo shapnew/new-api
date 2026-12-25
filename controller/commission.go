@@ -604,7 +604,7 @@ func AdminGetCommissionStatistics(c *gin.Context) {
 	var dailyStats []DailyStats
 	if err := model.DB.Model(&model.CommissionLog{}).
 		Where("status = ? AND created_at BETWEEN ? AND ?", "settled", start, end).
-		Select("DATE(created_at) as date, SUM(commission_quota) as commission, COUNT(*) as transactions").
+		Select("DATE(created_at) as date, COALESCE(SUM(commission_quota), 0) as commission, COUNT(*) as transactions").
 		Group("DATE(created_at)").
 		Order("date ASC").
 		Scan(&dailyStats).Error; err != nil {
@@ -621,10 +621,10 @@ func AdminGetCommissionStatistics(c *gin.Context) {
 	}
 	var topInviters []TopInviter
 	if err := model.DB.Table("commission_logs cl").
-		Select("cl.inviter_id as user_id, u.username, SUM(cl.commission_quota) as total_commission, COUNT(DISTINCT cl.user_id) as invite_count").
+		Select("cl.inviter_id as user_id, COALESCE(u.username, '') as username, COALESCE(SUM(cl.commission_quota), 0) as total_commission, COUNT(DISTINCT cl.user_id) as invite_count").
 		Joins("LEFT JOIN users u ON cl.inviter_id = u.id").
 		Where("cl.deleted_at IS NULL AND cl.status = ? AND cl.created_at BETWEEN ? AND ?", "settled", start, end).
-		Group("cl.inviter_id, u.username").
+		Group("cl.inviter_id, COALESCE(u.username, '')").
 		Order("total_commission DESC").
 		Limit(10).
 		Scan(&topInviters).Error; err != nil {
