@@ -79,13 +79,36 @@ function vipGreetingKey(hour: number) {
   return 'Good evening, esteemed {{group}} member'
 }
 
-function vipBlessingKey(hour: number) {
+const MORNING_BLESSING_KEYS = [
+  'Wishing you a bright, productive, and joyful day ahead.',
+  'May the morning breeze bring fresh ideas and smooth progress all day.',
+  'A brand-new day begins — wishing you high spirits and great results.',
+  'Thank you for being with us — may every plan today unfold effortlessly.',
+] as const
+
+const AFTERNOON_BLESSING_KEYS = [
+  'Wishing you a smooth and inspiring afternoon ahead.',
+  'Take a short breather when needed — wishing you steady focus this afternoon.',
+  'May your afternoon flow smoothly and bring every task to a great finish.',
+  'Cheers to a productive afternoon — wishing you good mood and great output.',
+] as const
+
+const EVENING_BLESSING_KEYS = [
+  'Thank you for your continued support — wishing you a pleasant evening.',
+  'After a busy day, may your evening be calm, warm, and rewarding.',
+  'Wishing you a peaceful evening with smooth work and gentle rest ahead.',
+  'May the quiet night spark great ideas and leave you well rested.',
+] as const
+
+function vipBlessingKeys(hour: number): readonly string[] {
   if (hour < 5) {
-    return 'Remember to rest well — wishing you smooth progress and a peaceful night.'
+    return [
+      'Remember to rest well — wishing you smooth progress and a peaceful night.',
+    ]
   }
-  if (hour < 12) return 'Wishing you a bright, productive, and joyful day ahead.'
-  if (hour < 18) return 'Wishing you a smooth and inspiring afternoon ahead.'
-  return 'Thank you for your continued support — wishing you a pleasant evening.'
+  if (hour < 12) return MORNING_BLESSING_KEYS
+  if (hour < 18) return AFTERNOON_BLESSING_KEYS
+  return EVENING_BLESSING_KEYS
 }
 
 function formatMemberGroupLabel(group: string): string {
@@ -117,6 +140,7 @@ function OverviewPage() {
   const storeUser = useAuthStore((state) => state.auth.user)
   const isAdmin = (storeUser?.role ?? 0) >= ROLE.ADMIN
   const [range, setRange] = useState<BillRange>('today')
+  const [blessingSeed] = useState(() => Math.random())
   const scrollerRef = useRef<HTMLDivElement>(null)
   const panelsRef = useRef<HTMLDivElement>(null)
   const panels = useContentPanelVisibility()
@@ -191,7 +215,11 @@ function OverviewPage() {
     headerTitle = t(greetingKey(currentHour), { name })
   }
 
-  const blessingText = isSpecialMemberGroup ? t(vipBlessingKey(currentHour)) : ''
+  const blessingCandidates = vipBlessingKeys(currentHour)
+  const blessingKey =
+    blessingCandidates[Math.floor(blessingSeed * blessingCandidates.length)] ??
+    blessingCandidates[0]
+  const blessingText = isSpecialMemberGroup ? t(blessingKey) : ''
   const primarySubtitle = flow.showOnboarding
     ? t(
         'Three steps to get started. When they are done, this page becomes your usage dashboard.'
