@@ -1,10 +1,13 @@
 package model
 
 import (
+	"math"
 	"math/rand"
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"gorm.io/gorm"
 )
@@ -48,11 +51,66 @@ func HasCheckedInToday(userId int) (bool, error) {
 	return count > 0, err
 }
 
+type CheckinTopUpRequirement struct {
+	MinTopUpUSD          float64 `json:"min_topup_usd"`
+	MinTopUpQuota        int64   `json:"min_topup_quota"`
+	IncludeRedemption    bool    `json:"include_redemption"`
+	CumulativeTopUpQuota int64   `json:"cumulative_topup_quota"`
+	RemainingTopUpQuota  int64   `json:"remaining_topup_quota"`
+	Eligible             bool    `json:"eligible"`
+}
+
+func formatCheckinQuotaForMessage(quota int64) string {
+	clamped := int(min(max(quota, int64(0)), int64(math.MaxInt)))
+	formatted := logger.FormatQuota(clamped)
+	if dotIdx := strings.LastIndex(formatted, "."); dotIdx >= 0 {
+		frac := strings.TrimRight(formatted[dotIdx+1:], "0")
+		if frac == "" {
+			return formatted[:dotIdx]
+		}
+		return formatted[:dotIdx+1] + frac
+	}
+	return formatted
+}
+
+// GetUserCheckinTopUpRequirement evaluates whether a user meets the configured
+// cumulative top-up threshold required to perform daily check-in.
+func GetUserCheckinTopUpRequirement(userId int, cfg operation_setting.CheckinSetting) (*CheckinTopUpRequirement, error) {
+	minTopUpQuota := operation_setting.ResolveCheckinMinTopUpQuota(cfg.MinTopUpUSD, common.QuotaPerUnit)
+	if minTopUpQuota <= 0 {
+		return &CheckinTopUpRequirement{
+			MinTopUpUSD:          0,
+			MinTopUpQuota:        0,
+			IncludeRedemption:    cfg.IncludeRedemption,
+			CumulativeTopUpQuota: 0,
+			RemainingTopUpQuota:  0,
+			Eligible:             true,
+		}, nil
+	}
+
+	cumulativeQuota, err := getUserCumulativeTopUpQuota(DB, userId, cfg.IncludeRedemption)
+	if err != nil {
+		return nil, err
+	}
+	if cumulativeQuota < 0 {
+		cumulativeQuota = 0
+	}
+	remainingQuota := max(minTopUpQuota-cumulativeQuota, int64(0))
+	return &CheckinTopUpRequirement{
+		MinTopUpUSD:          cfg.MinTopUpUSD,
+		MinTopUpQuota:        minTopUpQuota,
+		IncludeRedemption:    cfg.IncludeRedemption,
+		CumulativeTopUpQuota: cumulativeQuota,
+		RemainingTopUpQuota:  remainingQuota,
+		Eligible:             cumulativeQuota >= minTopUpQuota,
+	}, nil
+}
+
 // UserCheckin 执行用户签到
 // MySQL 和 PostgreSQL 使用事务保证原子性
 // SQLite 不支持嵌套事务，使用顺序操作 + 手动回滚
 func UserCheckin(userId int) (*Checkin, error) {
-	setting := operation_setting.GetCheckinSetting()
+	setting := operation_setting.GetCheckinSettingSnapshot()
 	if !setting.Enabled {
 		return nil, common.NewMessage("Check-in feature is not enabled")
 	}
@@ -66,10 +124,27 @@ func UserCheckin(userId int) (*Checkin, error) {
 		return nil, common.NewMessage("Already checked in today")
 	}
 
-	// 计算随机额度奖励
-	quotaAwarded := setting.MinQuota
-	if setting.MaxQuota > setting.MinQuota {
-		quotaAwarded = setting.MinQuota + rand.Intn(setting.MaxQuota-setting.MinQuota+1)
+	// 检查累计充值门槛（服务端强制校验）
+	req, err := GetUserCheckinTopUpRequirement(userId, setting)
+	if err != nil {
+		return nil, err
+	}
+	if !req.Eligible {
+		return nil, common.NewMessage(
+			"You need a cumulative top-up of at least {{required}} to check in (current: {{current}})",
+			map[string]any{
+				"required": formatCheckinQuotaForMessage(req.MinTopUpQuota),
+				"current":  formatCheckinQuotaForMessage(req.CumulativeTopUpQuota),
+			},
+		)
+	}
+
+	// 计算随机额度奖励（安全边界，防止配置异常导致 rand.Intn 溢出 panic）
+	minQuota := min(max(setting.MinQuota, 0), math.MaxInt32)
+	maxQuota := min(max(setting.MaxQuota, minQuota), math.MaxInt32)
+	quotaAwarded := minQuota
+	if maxQuota > minQuota {
+		quotaAwarded = minQuota + int(rand.Int63n(int64(maxQuota)-int64(minQuota)+1))
 	}
 
 	today := time.Now().Format("2006-01-02")

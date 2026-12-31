@@ -17,23 +17,27 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import {
   CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Lock,
   Sparkles,
 } from 'lucide-react'
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Dialog } from '@/components/dialog'
 import { Turnstile } from '@/components/turnstile'
-import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { IconBadge } from '@/components/ui/icon-badge'
+import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Tooltip,
@@ -56,11 +60,7 @@ interface CheckinCalendarCardProps {
   turnstileSiteKey: string
 }
 
-export function CheckinCalendarCard({
-  checkinEnabled,
-  turnstileEnabled,
-  turnstileSiteKey,
-}: CheckinCalendarCardProps) {
+export function CheckinCalendarCard(props: CheckinCalendarCardProps) {
   const { t } = useTranslation()
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
@@ -69,8 +69,9 @@ export function CheckinCalendarCard({
   const [checkinLoading, setCheckinLoading] = useState(false)
   const [turnstileModalVisible, setTurnstileModalVisible] = useState(false)
   const [turnstileWidgetKey, setTurnstileWidgetKey] = useState(0)
-  const [initialLoaded, setInitialLoaded] = useState(false)
-  const [collapsed, setCollapsed] = useState<boolean>(false)
+  const [collapsedOverride, setCollapsedOverride] = useState<boolean | null>(
+    null
+  )
 
   const currentMonthStr = useMemo(() => {
     const y = currentMonth.getFullYear()
@@ -93,8 +94,10 @@ export function CheckinCalendarCard({
       }
       throw createServerError(res, t('Failed to fetch checkin status'))
     },
-    enabled: checkinEnabled,
+    enabled: props.checkinEnabled,
     staleTime: 30000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   })
   /* eslint-enable @tanstack/query/exhaustive-deps */
 
@@ -115,29 +118,34 @@ export function CheckinCalendarCard({
     )
   }, [checkinData?.stats?.records])
 
-  const todayString = useMemo(() => {
+  const [todayString] = useState(() => {
     const d = new Date()
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  }, [])
+  })
 
   const checkedToday = checkinData?.stats?.checked_in_today === true
   const todayAward = checkinRecordsMap[todayString]
+  const collapsed = collapsedOverride ?? checkedToday
 
-  useEffect(() => {
-    if (initialLoaded) return
-    if (isLoading) return
-    if (!checkinData) return
-    setCollapsed(checkedToday)
-    setInitialLoaded(true)
-  }, [checkinData, checkedToday, initialLoaded, isLoading])
+  const minTopupQuota = checkinData?.min_topup_quota ?? 0
+  const cumulativeTopupQuota = checkinData?.cumulative_topup_quota ?? 0
+  const remainingTopupQuota =
+    checkinData?.remaining_topup_quota ??
+    Math.max(minTopupQuota - cumulativeTopupQuota, 0)
+  const eligibleToCheckin = checkinData?.eligible_to_checkin ?? true
+  const lockedByTopup = minTopupQuota > 0 && !eligibleToCheckin && !checkedToday
+  const topupProgressPercent =
+    minTopupQuota > 0
+      ? Math.min(100, Math.max(0, (cumulativeTopupQuota / minTopupQuota) * 100))
+      : 100
 
   const shouldTriggerTurnstile = useCallback(
     (message?: string) => {
-      if (!turnstileEnabled) return false
+      if (!props.turnstileEnabled) return false
       if (typeof message !== 'string') return true
       return message.includes('Turnstile')
     },
-    [turnstileEnabled]
+    [props.turnstileEnabled]
   )
 
   const doCheckin = useCallback(
@@ -153,7 +161,7 @@ export function CheckinCalendarCard({
           setTurnstileModalVisible(false)
         } else {
           if (!token && shouldTriggerTurnstile(res.message)) {
-            if (!turnstileSiteKey) {
+            if (!props.turnstileSiteKey) {
               toast.error(t('Turnstile is enabled but site key is empty.'))
               return
             }
@@ -164,14 +172,16 @@ export function CheckinCalendarCard({
             setTurnstileWidgetKey((v) => v + 1)
           }
           handleServerError(res, t('Check-in failed'))
+          refetch()
         }
       } catch (error) {
         handleServerError(error, t('Check-in failed'))
+        refetch()
       } finally {
         setCheckinLoading(false)
       }
     },
-    [refetch, shouldTriggerTurnstile, t, turnstileSiteKey]
+    [props.turnstileSiteKey, refetch, shouldTriggerTurnstile, t]
   )
 
   const handlePrevMonth = () => {
@@ -221,7 +231,7 @@ export function CheckinCalendarCard({
 
   const weekDays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
-  if (!checkinEnabled) {
+  if (!props.checkinEnabled) {
     return null
   }
 
@@ -249,6 +259,8 @@ export function CheckinCalendarCard({
     checkinButtonLabel = t('Loading...')
   } else if (checkedToday) {
     checkinButtonLabel = t('Checked in')
+  } else if (lockedByTopup) {
+    checkinButtonLabel = t('Top up to unlock')
   }
 
   return (
@@ -272,7 +284,7 @@ export function CheckinCalendarCard({
         <div className='flex justify-center py-4'>
           <Turnstile
             key={turnstileWidgetKey}
-            siteKey={turnstileSiteKey}
+            siteKey={props.turnstileSiteKey}
             onVerify={(token) => {
               doCheckin(token)
             }}
@@ -290,7 +302,7 @@ export function CheckinCalendarCard({
             <button
               type='button'
               className='flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left whitespace-normal outline-none'
-              onClick={() => setCollapsed((v) => !v)}
+              onClick={() => setCollapsedOverride((v) => !(v ?? checkedToday))}
             >
               <IconBadge tone='neutral' size='lg' className='sm:size-11'>
                 <CalendarDays
@@ -326,7 +338,7 @@ export function CheckinCalendarCard({
             </button>
             <Button
               onClick={() => doCheckin()}
-              disabled={checkinLoading || checkedToday}
+              disabled={checkinLoading || checkedToday || lockedByTopup}
               size='sm'
               className='w-full shrink-0 sm:w-auto'
             >
@@ -334,6 +346,42 @@ export function CheckinCalendarCard({
             </Button>
           </div>
         </div>
+
+        {lockedByTopup && (
+          <div className='border-b p-4 sm:px-6'>
+            <Alert>
+              <Lock className='size-4' aria-hidden='true' />
+              <AlertTitle>
+                {t('Top up at least {{amount}} to unlock daily check-in', {
+                  amount: formatQuotaWithCurrency(minTopupQuota),
+                })}
+              </AlertTitle>
+              <AlertDescription className='mt-1.5 space-y-2.5'>
+                <p>
+                  {t(
+                    'Current cumulative top-up: {{current}}, {{remaining}} remaining to unlock.',
+                    {
+                      current: formatQuotaWithCurrency(cumulativeTopupQuota),
+                      remaining: formatQuotaWithCurrency(remainingTopupQuota),
+                    }
+                  )}
+                </p>
+                <Progress value={topupProgressPercent} className='h-2' />
+                <div>
+                  <Link
+                    to='/wallet'
+                    className={buttonVariants({
+                      size: 'sm',
+                      variant: 'outline',
+                    })}
+                  >
+                    {t('Go to Wallet')}
+                  </Link>
+                </div>
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
 
         {!collapsed ? (
           <>
@@ -477,6 +525,14 @@ export function CheckinCalendarCard({
                       {t('Rewards will be added directly to your balance')}
                     </li>
                     <li>{t('Do not repeat check-in; only once per day')}</li>
+                    {minTopupQuota > 0 && (
+                      <li>
+                        {t(
+                          'Requires cumulative top-up of at least {{amount}} to unlock daily check-in',
+                          { amount: formatQuotaWithCurrency(minTopupQuota) }
+                        )}
+                      </li>
+                    )}
                   </ul>
                 </div>
               </div>

@@ -136,6 +136,42 @@ func TestDetectRefundAnomaly(t *testing.T) {
 			wantEligible: false,
 		},
 		{
+			name: "empty reply with finish_reason=length excluded",
+			log: &model.Log{
+				Type: model.LogTypeConsume, Quota: 5000, RequestId: "req-empty-length",
+				PromptTokens: 20000, CompletionTokens: 1, IsStream: true, CreatedAt: now - 60,
+				Other: `{"response_quality":{"empty":true,"finish_reason":"length"}}`,
+			},
+			wantEligible: false,
+		},
+		{
+			name: "reasoning-only empty reply with finish_reason=max_tokens excluded",
+			log: &model.Log{
+				Type: model.LogTypeConsume, Quota: 5000, RequestId: "req-empty-max-tokens",
+				PromptTokens: 10000, CompletionTokens: 16, IsStream: false, CreatedAt: now - 60,
+				Other: `{"response_quality":{"empty":true,"reasoning_only":true,"finish_reason":"max_tokens"}}`,
+			},
+			wantEligible: false,
+		},
+		{
+			name: "empty reply with gemini finish_reason=MAX_TOKENS excluded",
+			log: &model.Log{
+				Type: model.LogTypeConsume, Quota: 5000, RequestId: "req-empty-gemini-max-tokens",
+				PromptTokens: 10000, CompletionTokens: 1, IsStream: false, CreatedAt: now - 60,
+				Other: `{"response_quality":{"empty":true,"finish_reason":"MAX_TOKENS"}}`,
+			},
+			wantEligible: false,
+		},
+		{
+			name: "empty reply with stream incomplete_reason=max_output_tokens excluded",
+			log: &model.Log{
+				Type: model.LogTypeConsume, Quota: 5000, RequestId: "req-empty-max-output-tokens",
+				PromptTokens: 15000, CompletionTokens: 1, IsStream: true, CreatedAt: now - 60,
+				Other: `{"response_quality":{"empty":true},"stream_status":{"status":"error","end_reason":"eof","response_status":"incomplete","incomplete_reason":"max_output_tokens"}}`,
+			},
+			wantEligible: false,
+		},
+		{
 			name: "subscription billed excluded",
 			log: &model.Log{
 				Type: model.LogTypeConsume, Quota: 5000, RequestId: "req-sub",
@@ -616,6 +652,30 @@ func TestHasVisibleTextAndEmptyReplyStreams(t *testing.T) {
 		}, cfg, now)
 		assert.True(t, got.Eligible)
 		assert.Equal(t, service.RefundAnomalyEmptyReply, got.AnomalyType)
+	})
+
+	t.Run("openai stream with single space cut off by finish_reason=length is excluded", func(t *testing.T) {
+		body := strings.Join([]string{
+			`data: {"id":"msg_len","object":"chat.completion.chunk","created":1797836753,"model":"gpt-4o","choices":[{"delta":{"content":" ","role":"assistant"},"finish_reason":"length","index":0}]}`,
+			`data: {"id":"msg_len","object":"chat.completion.chunk","created":1797836753,"model":"gpt-4o","choices":[],"usage":{"prompt_tokens":20000,"completion_tokens":1,"total_tokens":20001}}`,
+			`data: [DONE]`,
+			"",
+		}, "\n\n")
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+		info := newTestInfo(types.RelayFormatOpenAI)
+
+		_, apiErr := openai.OaiStreamHandler(c, info, newSSE(body))
+		require.Nil(t, apiErr)
+
+		other := service.GenerateTextOtherInfo(c, info, 1, 1, 1, 0, 0, 0, 1)
+		got := service.DetectRefundAnomaly(&model.Log{
+			Type: model.LogTypeConsume, Quota: 15000, RequestId: "req-oai-space-length",
+			PromptTokens: 20000, CompletionTokens: 1, IsStream: true, CreatedAt: now - 10,
+			Other: other.JSONString(),
+		}, cfg, now)
+		assert.False(t, got.Eligible)
 	})
 
 	t.Run("non-empty one-token reply is not empty_reply", func(t *testing.T) {

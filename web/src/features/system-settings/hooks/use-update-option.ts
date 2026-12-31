@@ -56,6 +56,11 @@ const STATUS_RELATED_KEYS = new Set([
   'refund_claim_setting.allow_empty_reply',
   'refund_claim_setting.allow_safety_blocked',
   'refund_claim_setting.allow_truncated',
+  'checkin_setting.enabled',
+  'checkin_setting.min_quota',
+  'checkin_setting.max_quota',
+  'checkin_setting.min_topup_usd',
+  'checkin_setting.include_redemption',
   'oidc.display_name',
   'ServerAddress',
   'passkey.enabled',
@@ -79,6 +84,9 @@ export function useUpdateOption() {
 
         if (variables.key.startsWith('refund_claim_setting.')) {
           queryClient.invalidateQueries({ queryKey: ['refund-claims'] })
+        }
+        if (variables.key.startsWith('checkin_setting.')) {
+          queryClient.invalidateQueries({ queryKey: ['checkin-status'] })
         }
 
         // If updating frontend-display-related config, also refresh status

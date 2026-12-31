@@ -373,6 +373,8 @@ export type BillingSettings = {
   'checkin_setting.enabled': boolean
   'checkin_setting.min_quota': number
   'checkin_setting.max_quota': number
+  'checkin_setting.min_topup_usd': number
+  'checkin_setting.include_redemption': boolean
   'refund_claim_setting.enabled': boolean
   'refund_claim_setting.tab_title': string
   'refund_claim_setting.daily_limit': number

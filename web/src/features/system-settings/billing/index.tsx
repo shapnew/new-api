@@ -117,6 +117,8 @@ const defaultBillingSettings: BillingSettings = {
   'checkin_setting.enabled': false,
   'checkin_setting.min_quota': 1000,
   'checkin_setting.max_quota': 10000,
+  'checkin_setting.min_topup_usd': 5,
+  'checkin_setting.include_redemption': false,
   'refund_claim_setting.enabled': false,
   'refund_claim_setting.tab_title': '',
   'refund_claim_setting.daily_limit': 3,

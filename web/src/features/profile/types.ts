@@ -228,6 +228,22 @@ export interface CheckinStats {
 export interface CheckinStatusResponse {
   /** Whether check-in feature is enabled */
   enabled: boolean
+  /** Minimum random check-in reward quota */
+  min_quota?: number
+  /** Maximum random check-in reward quota */
+  max_quota?: number
+  /** Minimum cumulative top-up threshold in USD (0 = no requirement) */
+  min_topup_usd?: number
+  /** Minimum cumulative top-up threshold in raw quota units */
+  min_topup_quota?: number
+  /** Whether redemption codes count toward the top-up threshold */
+  include_redemption?: boolean
+  /** User's cumulative top-up quota */
+  cumulative_topup_quota?: number
+  /** Remaining top-up quota needed to unlock check-in */
+  remaining_topup_quota?: number
+  /** Whether the user meets the cumulative top-up requirement */
+  eligible_to_checkin?: boolean
   /** Check-in statistics */
   stats: CheckinStats
 }

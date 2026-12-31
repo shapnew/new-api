@@ -160,6 +160,9 @@ func detectSafetyBlocked(other *refundLogOtherView, rejectReason string) (bool, 
 }
 
 func detectEmptyReply(logEntry *model.Log, other *refundLogOtherView, rejectReason string) (bool, bool, string) {
+	if hasLengthLimitCutoff(other) {
+		return false, false, ""
+	}
 	if other.EmptyFailure {
 		return true, false, "empty_output"
 	}
@@ -223,18 +226,25 @@ func isLengthLimitFinish(reason string) bool {
 	}
 }
 
+func hasLengthLimitCutoff(other *refundLogOtherView) bool {
+	if other == nil {
+		return false
+	}
+	if other.ResponseQuality != nil && isLengthLimitFinish(other.ResponseQuality.FinishReason) {
+		return true
+	}
+	if other.StreamStatus != nil && isLengthLimitFinish(other.StreamStatus.IncompleteReason) {
+		return true
+	}
+	return false
+}
+
 func detectTruncatedStream(logEntry *model.Log, other *refundLogOtherView) (bool, string) {
 	if !logEntry.IsStream || other.StreamStatus == nil {
 		return false, ""
 	}
 	ss := other.StreamStatus
-	if ss.EndReason == "client_gone" {
-		return false, ""
-	}
-	if other.ResponseQuality != nil && isLengthLimitFinish(other.ResponseQuality.FinishReason) {
-		return false, ""
-	}
-	if isLengthLimitFinish(ss.IncompleteReason) {
+	if ss.EndReason == "client_gone" || hasLengthLimitCutoff(other) {
 		return false, ""
 	}
 
